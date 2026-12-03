@@ -15,3 +15,5 @@ Measured from the tables as written, 2026-12-03. Rebuild with `scripts/build_cat
 | [`unosat-pakistan-flood-2025`](single-snapshot/unosat-pakistan-flood-2025/collection.json) | single-snapshot | 45 | 13 | 31 | 553.6 MB | OGC:CRS84 | multipolygon | 1 | polygons, huge-geometries, timestamptz, few-rows |
 | [`firms-detections-2025`](single-snapshot/firms-detections-2025/collection.json) | single-snapshot | 58,352,900 | 18 | 1584 | 1,156.9 MB | OGC:CRS84 | point | 1 | points, very-large, timestamp, date |
 | [`airports-edits`](versioned/airports-edits/collection.json) | versioned | 2,290 | 5 | 5 | 2.5 MB | OGC:CRS84 | multipolygon, point, polygon | 6 | snapshots, time-travel, append, delete, update, schema-evolution |
+| [`mangrove-extent-annual`](versioned/mangrove-extent-annual/collection.json) | versioned | 1,551,714 | 25 | 341 | 616.6 MB | EPSG:4326 | polygon | 3 | snapshots, time-travel, overwrite, polygons, annual-releases |
+| [`firms-detections-live`](versioned/firms-detections-live/collection.json) | versioned | 281,201 | 1 | 65 | 9.3 MB | OGC:CRS84 | point | 1 | snapshots, time-travel, append-only, points, growing, scheduled |

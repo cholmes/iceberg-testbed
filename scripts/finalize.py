@@ -256,7 +256,16 @@ def main() -> int:
     ap.add_argument("names", nargs="*")
     ap.add_argument("--all", action="store_true")
     args = ap.parse_args()
-    names = ["airports-edits", "mangrove-extent-annual"] if args.all else args.names
+    if args.all:
+        config = json.loads((REPO / "scripts" / "tables.json").read_text())
+        names = [
+            t["name"]
+            for t in config["tables"]
+            if t["group"] == "versioned" and (TABLES / t["name"] / "metadata").is_dir()
+        ]
+        print(f"versioned tables built locally: {', '.join(names) or '(none)'}")
+    else:
+        names = args.names
     if not names:
         ap.error("name a table, or pass --all")
     rc = 0

@@ -8,7 +8,7 @@
     },
     "versioned": {
       "title": "Versioned",
-      "description": "Tables with several snapshots, for testing snapshot listing and time travel. DuckDB cannot append to a catalog-free table, so these were written by DuckDB through a small local REST catalog and then relocated to their published URL."
+      "description": "Tables with several snapshots, for testing snapshot listing and time travel. DuckDB cannot append to a catalog-free table, so these were written by DuckDB through a small local REST catalog and then relocated to their published URL. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it every day, without rewriting any file it has already published."
     }
   },
   "wild": [
@@ -103,6 +103,30 @@
       "source": "global-mangrove-watch/annual-extent/extent-vector/collection.json",
       "keywords": ["snapshots", "time-travel", "overwrite", "polygons", "annual-releases"],
       "tests": "Past releases as snapshots: each year's mangrove extent replaces the last, so time travel shows the 2023, 2024 or 2025 extent."
+    },
+    {
+      "name": "firms-detections-live",
+      "group": "versioned",
+      "source": "firms-catalog/detections/collection.json",
+      "source_note": "Read from the mirror's rolling 7-day window file (year=<YYYY>/live.parquet), not the 938 MB year archive.",
+      "keywords": ["snapshots", "time-travel", "append-only", "points", "growing", "scheduled"],
+      "tests": "A table that keeps growing: a scheduled workflow appends one snapshot of newer fire detections per run, so the snapshot list is never the same twice.",
+      "live": {
+        "iceberg_table": "firms_detections_live",
+        "namespace": "testbed",
+        "time_column": "acq_datetime",
+        "geometry_column": "geometry",
+        "hilbert_frame": "ST_Extent(ST_MakeEnvelope(-180, -90, 180, 90))",
+        "source_template": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/year={year}/live.parquet",
+        "source_collection": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
+        "staleness_warn_hours": 12,
+        "columns": [
+          "acq_datetime", "acq_date", "sensor", "satellite", "instrument",
+          "quality", "version", "brightness", "bright_t31", "bright_ti4",
+          "bright_ti5", "scan", "track", "frp", "daynight", "confidence",
+          "confidence_pct", "type", "geometry"
+        ]
+      }
     }
   ]
 }

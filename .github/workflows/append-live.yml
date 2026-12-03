@@ -1,0 +1,136 @@
+name: Append to the live table
+
+# `firms-detections-live` is the one table here that keeps growing. Once a day
+# this reads the FIRMS mirror's rolling 7-day window file (13.8 MB), takes only
+# the detections newer than the table's own watermark, and commits them as one
+# new Iceberg snapshot.
+#
+# The published table is append-only. A run adds data files, a manifest, a
+# manifest list and a new metadata.json, and moves version-hint.text; it never
+# rewrites a file that is already public, because clients cache them and their
+# lengths are recorded in manifest lists this run does not touch. The upload
+# order below is load-bearing: content first, then metadata.json, then the
+# version hint that names it.
+#
+# A run with nothing newer commits nothing and uploads nothing. That is also
+# what happens while the upstream mirror is behind, so upstream staleness is
+# reported as a warning and never fails the job -- a cron that goes red every
+# day for somebody else's outage is a cron people stop reading.
+
+on:
+  schedule:
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Plan the append but upload nothing'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # to commit the refreshed collection.json back
+  id-token: write   # to mint the OIDC token Source Cooperative trusts
+
+# Two runs must never interleave: they would race on both the bucket and the
+# commit-back, and the second would plan against a metadata.json the first has
+# already superseded.
+concurrency:
+  group: iceberg-testbed-append-live
+  cancel-in-progress: false
+
+env:
+  TABLE: firms-detections-live
+  S3_ROOT: s3://portolan-mirrors/iceberg-testbed
+  AWS_ENDPOINT_URL_S3: https://data.source.coop
+  # The Source Cooperative S3 proxy rejects a request carrying a content-md5
+  # header it did not sign ("headers present in the request which were not
+  # signed"); recent AWS CLIs add one by default. The preflight step below
+  # proves this runner's CLI actually honours these two.
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+
+jobs:
+  append:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      # Source Cooperative mints credentials from the GitHub OIDC token. The
+      # service account must separately TRUST this repository and ref
+      # (subject repo:cholmes/iceberg-testbed:ref:refs/heads/main); if it does
+      # not, this step fails, which is exactly where the failure belongs.
+      - name: Sign in to Source Cooperative
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: arn:aws:iam::portolan-mirrors--github-syncs:role/FullAccess
+          role-session-name: iceberg-testbed-append-${{ github.run_id }}
+          audience: https://data.source.coop
+          sts-endpoint: https://data.source.coop/.sts
+          aws-region: us-west-2
+
+      # Reading proves the role; writing proves the role AND the checksum
+      # settings. Both are cheap, and finding out here is far better than
+      # finding out after a snapshot has been planned.
+      - name: Preflight the bucket (read, then write)
+        run: |
+          set -euo pipefail
+          aws --version
+          echo "--- read ---"
+          aws s3 ls "$S3_ROOT/tables/" >/dev/null
+          echo "--- write ---"
+          printf 'run %s at %s\n' "${{ github.run_id }}" "$(date -u +%FT%TZ)" > preflight.txt
+          aws s3 cp preflight.txt "$S3_ROOT/_ci/last-append-preflight.txt"
+          rm -f preflight.txt
+          echo "sign-in and upload both work"
+
+      - name: Plan and commit the append
+        id: append
+        run: |
+          set -euo pipefail
+          uv run --no-project --with "duckdb==2.0.1" --with fastavro \
+            python scripts/append_live.py --config "$TABLE" \
+            ${{ inputs.dry_run && ' ' || '--upload' }}
+
+      - name: Publish the collection
+        if: steps.append.outputs.appended == 'true' && !inputs.dry_run
+        run: |
+          set -euo pipefail
+          aws s3 cp "versioned/$TABLE/collection.json" \
+            "$S3_ROOT/versioned/$TABLE/collection.json" \
+            --content-type application/json
+
+      - name: Commit the collection back
+        if: steps.append.outputs.appended == 'true' && !inputs.dry_run
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- "versioned/$TABLE/collection.json"; then
+            echo "collection.json unchanged"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "versioned/$TABLE/collection.json"
+          git commit -m "chore($TABLE): snapshot ${{ steps.append.outputs.snapshot_id }} (+${{ steps.append.outputs.rows }} rows)"
+          # Another run cannot be mid-push (see `concurrency`), but a human
+          # might have; rebase rather than fail the whole append over it.
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### ${TABLE}"
+            echo
+            if [ "${{ steps.append.outputs.appended }}" = 'true' ]; then
+              echo "- appended **${{ steps.append.outputs.rows }}** rows"
+              echo "- table now **${{ steps.append.outputs.total_rows }}** rows in **${{ steps.append.outputs.snapshots }}** snapshots"
+              echo "- new metadata: \`${{ steps.append.outputs.new_metadata }}\`"
+              echo "- snapshot id: \`${{ steps.append.outputs.snapshot_id }}\`"
+            else
+              echo "- nothing newer upstream: no snapshot committed"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

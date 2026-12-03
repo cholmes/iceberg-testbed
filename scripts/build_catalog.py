@@ -20,7 +20,7 @@ import re
 import struct
 import sys
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import duckdb
@@ -99,7 +99,7 @@ def read_avro(path: Path) -> list[dict]:
         return list(fastavro.reader(handle))
 
 
-def table_facts(name: str) -> dict:
+def table_facts(name: str, entry: dict | None = None) -> dict:
     table_dir = TABLES / name
     metadata_name, metadata = current_metadata(table_dir)
     schema = next(s for s in metadata["schemas"] if s["schema-id"] == metadata["current-schema-id"])
@@ -109,12 +109,24 @@ def table_facts(name: str) -> dict:
     geom = geoms[0]
     snapshot = next(s for s in metadata["snapshots"] if s["snapshot-id"] == metadata["current-snapshot-id"])
 
+    # A live table's own temporal extent, read from the same manifest bounds.
+    # The source collection's extent spans the whole archive (FIRMS starts in
+    # 2000), which would be wildly wrong for a table holding a recent window.
+    time_column = ((entry or {}).get("live") or {}).get("time_column")
+    time_field = (
+        next((f["id"] for f in schema["fields"] if f["name"] == time_column), None)
+        if time_column
+        else None
+    )
+    time_lo: int | None = None
+    time_hi: int | None = None
+
     data_files, delete_files, bounds = [], 0, []
     for manifest in read_avro(local_path(table_dir, name, snapshot["manifest-list"])):
-        for entry in read_avro(local_path(table_dir, name, manifest["manifest_path"])):
-            if entry["status"] == 2:  # deleted
+        for row in read_avro(local_path(table_dir, name, manifest["manifest_path"])):
+            if row["status"] == 2:  # deleted
                 continue
-            data_file = entry["data_file"]
+            data_file = row["data_file"]
             if data_file["content"] != 0:
                 delete_files += 1
                 continue
@@ -125,6 +137,12 @@ def table_facts(name: str) -> dict:
                 lo = struct.unpack("<2d", lower[geom["id"]][:16])
                 hi = struct.unpack("<2d", upper[geom["id"]][:16])
                 bounds.append((lo[0], lo[1], hi[0], hi[1]))
+            if time_field is not None and time_field in lower and time_field in upper:
+                # An Iceberg timestamp bound is int64 microseconds since epoch.
+                one = struct.unpack("<q", lower[time_field][:8])[0]
+                two = struct.unpack("<q", upper[time_field][:8])[0]
+                time_lo = one if time_lo is None else min(time_lo, one)
+                time_hi = two if time_hi is None else max(time_hi, two)
 
     paths = [str(local_path(table_dir, name, f["file_path"])) for f in data_files]
     con = duckdb.connect()
@@ -152,6 +170,15 @@ def table_facts(name: str) -> dict:
         "codec": codec,
         "geometry_types": geo_types or [],
         "files_with_bounds": len(bounds),
+        "time_extent": (
+            [
+                (datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=v))
+                .strftime("%Y-%m-%dT%H:%M:%SZ")
+                for v in (time_lo, time_hi)
+            ]
+            if time_lo is not None and time_hi is not None
+            else None
+        ),
         "native_bounds": (
             [min(b[0] for b in bounds), min(b[1] for b in bounds), max(b[2] for b in bounds), max(b[3] for b in bounds)]
             if bounds
@@ -189,7 +216,7 @@ def snapshot_lines(name: str) -> tuple[list[dict], str]:
 
 def build_collection(entry: dict) -> tuple[dict, dict]:
     name = entry["name"]
-    facts = table_facts(name)
+    facts = table_facts(name, entry)
     source_url = f"{CONFIG['source_root']}/{entry['source']}"
     source = fetch_json(source_url)
     metadata_url = f"{ROOT}/tables/{name}/metadata/{facts['metadata_name']}"
@@ -222,6 +249,14 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         parts.append("**Snapshots, oldest first.**\n\n" + snapshot_text)
     if entry.get("outcome"):
         parts.append(f"**Browser outcome.** {entry['outcome']}")
+    if entry.get("live"):
+        # The line `scripts/append_live.py` replaces after every append. Seeded
+        # here so the collection is complete before the first CI run.
+        parts.append(
+            f"**Live.** {n_snapshots} snapshots, {live_rows:,} rows, "
+            f"newest detection {facts['time_extent'][1] if facts['time_extent'] else 'unknown'}, "
+            "seeded (no append yet)."
+        )
 
     collection = {
         "type": "Collection",
@@ -243,7 +278,13 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         ],
         "extent": {
             "spatial": {"bbox": [lonlat_bbox(name, facts, source)]},
-            "temporal": source["extent"]["temporal"],
+            # A live table holds a recent window, not the source's whole
+            # archive, so its own manifest time bounds are the honest extent.
+            "temporal": (
+                {"interval": [facts["time_extent"]]}
+                if entry.get("live") and facts["time_extent"]
+                else source["extent"]["temporal"]
+            ),
         },
         "proj:code": facts["crs"],
         "iceberg:catalog_type": "static",
@@ -293,17 +334,62 @@ def write_json(path: Path, doc: dict) -> None:
     path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
 
 
+def live_summary(entry: dict, doc: dict) -> dict:
+    """A TABLES.md row for a live table, read from its own committed collection.
+
+    A live table grows in CI, where there is no local build to measure, and
+    `scripts/append_live.py` owns its collection.json. The numbers that need
+    the data files (file count, row groups, bytes) are therefore unavailable
+    here and are left as None rather than guessed; rows and snapshots come
+    from what the last append wrote.
+    """
+    snapshots = None
+    for part in doc.get("description", "").split("\n\n"):
+        if part.startswith("**Live.**"):
+            try:
+                snapshots = int(part.split()[1])
+            except (IndexError, ValueError):
+                pass
+    return {
+        "name": entry["name"],
+        "group": entry["group"],
+        "rows": doc.get("table:row_count", 0),
+        "data_files": None,
+        "row_groups": None,
+        "table_bytes": None,
+        "crs": doc.get("proj:code", "OGC:CRS84"),
+        "geometry_types": ["Point"],
+        "snapshots": snapshots,
+        "keywords": entry["keywords"],
+        "metadata_url": doc.get("iceberg:metadata_location", ""),
+        "live": True,
+    }
+
+
 def main() -> None:
     only_built = "--only-built" in sys.argv
+    seed_live = "--seed-live" in sys.argv
     summaries, children = [], {group: [] for group in CONFIG["groups"]}
     for entry in CONFIG["tables"]:
+        collection_path = HERE / entry["group"] / entry["name"] / "collection.json"
+        # A live table's collection.json is rewritten by every CI append (new
+        # metadata location, snapshot id, row count, temporal end). Regenerating
+        # it from a local build would silently roll those back, so it is left
+        # exactly as committed and only linked into the catalog. `--seed-live`
+        # is the one-time bootstrap, run against the freshly built seed.
+        if entry.get("live") and collection_path.exists() and not seed_live:
+            doc = json.loads(collection_path.read_text())
+            children[entry["group"]].append((entry["name"], doc["title"]))
+            summaries.append(live_summary(entry, doc))
+            print(f"live {entry['name']}: collection left alone (the append workflow owns it)")
+            continue
         if not (TABLES / entry["name"] / "metadata").exists():
             if only_built:
                 print(f"skip {entry['name']}: not built")
                 continue
             raise SystemExit(f"{entry['name']}: not built (pass --only-built to skip)")
         collection, summary = build_collection(entry)
-        write_json(HERE / entry["group"] / entry["name"] / "collection.json", collection)
+        write_json(collection_path, collection)
         children[entry["group"]].append((entry["name"], collection["title"]))
         summaries.append(summary)
         print(f"ok   {entry['name']}: {summary['rows']:,} rows, {summary['data_files']} files, {summary['row_groups']} row groups")
@@ -349,7 +435,8 @@ def main() -> None:
                 "Each table is real published data converted from GeoParquet, hosted on Source Cooperative "
                 "and readable with no catalog server: a client needs only the metadata.json URL. "
                 "The tables are chosen to differ: 87 rows to 58 million, points, lines and polygons, "
-                "three coordinate reference systems, and two tables with snapshot histories."
+                "three coordinate reference systems, and three tables with snapshot histories, "
+                "one of which a scheduled job appends a new snapshot to every day."
             ),
             "links": root_links,
         },
@@ -360,9 +447,15 @@ def main() -> None:
         "| ----- | ----- | ---: | ---------: | ---------: | ---: | --- | -------- | --------: | ------------- |",
     ]
     for s in summaries:
+        # A live table has no local build to measure, so those cells are empty
+        # rather than a stale or invented number.
+        files = "—" if s["data_files"] is None else str(s["data_files"])
+        groups = "—" if s["row_groups"] is None else str(s["row_groups"])
+        size = "—" if s["table_bytes"] is None else mb(s["table_bytes"])
+        snaps = "—" if s["snapshots"] is None else str(s["snapshots"])
         lines.append(
-            f"| [`{s['name']}`]({s['group']}/{s['name']}/collection.json) | {s['group']} | {s['rows']:,} | {s['data_files']} | "
-            f"{s['row_groups']} | {mb(s['table_bytes'])} | {s['crs']} | {', '.join(s['geometry_types'])} | {s['snapshots']} | {', '.join(s['keywords'])} |"
+            f"| [`{s['name']}`]({s['group']}/{s['name']}/collection.json) | {s['group']} | {s['rows']:,} | {files} | "
+            f"{groups} | {size} | {s['crs']} | {', '.join(s['geometry_types'])} | {snaps} | {', '.join(s['keywords'])} |"
         )
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     (HERE / "TABLES.md").write_text(

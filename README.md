@@ -13,10 +13,10 @@ It is the companion of the [wild Zarr testbed](https://github.com/cholmes/zarr-t
 That one describes other people's stores. This one had to make its own data,
 because geospatial Iceberg tables that a browser can reach are still rare.
 
-> **Status, 2026-12-03: work in progress.** The tables are built and
-> validated locally. The upload to Source Cooperative, the second versioned
-> table and the measured browser outcomes are not done yet. Until the upload
-> lands, the table URLs in the collections return 404.
+> **Status, 2026-12-04.** All 13 tables are published and read back correctly
+> with DuckDB `iceberg_scan` over HTTPS, the versioned ones at every snapshot.
+> Browser outcomes are not measured yet. [`STATUS.md`](STATUS.md) has the last
+> liveness check.
 
 **The catalog:**
 
@@ -56,7 +56,7 @@ second writer: DuckDB.
 | Group | Tables | Written by |
 | ----- | -----: | ---------- |
 | [`single-snapshot`](single-snapshot/catalog.json) | 10 | `gpio convert iceberg`, which uses DuckDB's catalog-free `COPY ... (FORMAT iceberg)` |
-| [`versioned`](versioned/catalog.json) | 2 planned, 1 built | DuckDB, through a small REST catalog in this repository, then relocated |
+| [`versioned`](versioned/catalog.json) | 3 | DuckDB, through a small REST catalog in this repository, then relocated |
 | fixtures (external link) | 7 | iceberg-go, by Colton Loftus |
 
 [`TABLES.md`](TABLES.md) has the measured facts for every table: rows, data
@@ -82,7 +82,37 @@ files, row groups, size, CRS, geometry types and snapshots.
 | Table | Snapshots | What it tests |
 | ----- | --------: | ------------- |
 | `airports-edits` | 6 | An edit history: two appends, a delete written as a v3 deletion vector, an update, added columns, and a rename with a drop. 2,290 live rows. |
-| `mangrove-extent-annual` | 3 | Not built yet. Global Mangrove Watch extents for 2023, 2024 and 2025, each replacing the last. |
+| `mangrove-extent-annual` | 3 | Global Mangrove Watch extents for 2023, 2024 and 2025, each replacing the last wholesale. Time travel shows an older year's extent. |
+| `firms-detections-live` | grows daily | The only table here that is never the same twice: a scheduled workflow appends one snapshot of new fire detections per run. |
+
+#### The live table
+
+`firms-detections-live` is kept growing by
+[`.github/workflows/append-live.yml`](.github/workflows/append-live.yml),
+daily. Each run reads the FIRMS mirror's rolling 7-day window file
+(`year=<YYYY>/live.parquet`, 13.8 MB), takes only the detections newer than
+the table's own watermark, Hilbert-orders them and commits them as one new
+snapshot. The watermark is read from the current snapshot's manifest bounds —
+a few kB, not a table scan — which is also what makes a re-run idempotent: no
+newer rows means no commit and no upload.
+
+It deliberately does **not** read the mirror's year archive. That file is
+sorted purely along a Hilbert curve, so a time predicate prunes about 5% of
+its 530 row groups; one day of detections costs roughly 500 MB of range reads
+against it, versus 13.8 MB for the window file.
+
+The published table is **append-only**. A run adds data files, a manifest, a
+manifest list and a new `metadata.json`, and moves `version-hint.text`; it
+never rewrites a file that is already public, because clients cache them and
+their lengths are recorded in manifest lists the run does not touch. To do
+that it fetches only the published `metadata.json`, stages a copy whose
+`location` points at a local directory while every existing snapshot keeps its
+`https://` manifest-list path, lets DuckDB append, and then rewrites the
+`file://` paths in the newly written files alone.
+
+`scripts/dryrun_live.py` rehearses the whole loop against a local
+Range-capable server, including the nothing-new no-op, and checks after every
+run that previously published files are still byte-identical.
 
 Every collection links to the collection its data came from with a `via`
 link, and keeps that collection's license and providers. The original
@@ -115,6 +145,20 @@ writing: data files, manifests and deletion vectors.
 `scripts/build_airports_edits.py` and `scripts/build_mangrove_annual.py` drive
 it, and `scripts/relocate.py` rewrites the recorded `file://` paths to the
 published URL.
+
+```sh
+# The versioned tables, each re-runnable from scratch.
+uv run --no-project --with "duckdb==2.0.1" python scripts/build_airports_edits.py
+uv run --no-project --with "duckdb==2.0.1" python scripts/build_mangrove_annual.py
+uv run --no-project --with "duckdb==2.0.1" python scripts/build_firms_live_seed.py
+
+# Rehearse each one over real HTTP from its own recorded location, then stamp
+# the published URL and write <name>.snapshots.json.
+uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/finalize.py --all
+
+# The live table's daily loop, rehearsed locally end to end.
+uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/dryrun_live.py
+```
 
 ## What building it has shown so far
 
