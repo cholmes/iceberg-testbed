@@ -1,0 +1,215 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+  ],
+  "id": "census-blocks-ca",
+  "title": "2020 Census Counts — Blocks",
+  "description": "519,723 census block polygons for California: large and dense. A client cannot draw this whole, and has to prune to the view.\n\n**Source.** 2020 Census Counts — Blocks. 2020 Decennial Census counts for all **8,174,955** census blocks in the 50 states, the District of Columbia and Puerto Rico — the smallest geography the Census Bureau publishes anything for. From the [2020 Census P.L. 94-171 Redistricting Data Summary Files](https://www.census.gov/programs-surveys/decennial-census/about/rdo/summary-files.html): total population and the seven race-alone counts plus two or more races ([P1](https://data.census.gov/table/DECENNIALPL2020.P1)), Hispanic or Latino and White-alone-not-Hispanic ([P2](https://data.census.gov/table/DECENNIALPL2020.P2)), the voting-age population 18 and over ([P3](https://data.census.gov/table/DECENNIALPL2020.P3)), housing units occupied and vacant ([H1](https://data.census.gov/table/DECENNIALPL2020.H1)), and the group-quarters population ([P5](https://data.census.gov/table/DECENNIALPL2020.P5)), with derived shares and population density. One partition of the source collection: California (state_fips=06).\n\n**The table, as written.** 519,723 rows in 10 data files (307.9 MB, 167 row groups, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding multipolygon, polygon. 25 top-level columns. 1 snapshot. 10 of 10 data files carry geometry bounds in the manifest.",
+  "keywords": [
+    "single-snapshot",
+    "polygons",
+    "large",
+    "dense"
+  ],
+  "license": "CC0-1.0",
+  "providers": [
+    {
+      "name": "U.S. Census Bureau",
+      "description": "Produces the American Community Survey, the Decennial Census, and the TIGER/cartographic boundary geographies this catalog is built from.",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.census.gov/"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "description": "Converted the published summary files and boundary files to cloud-native formats and maintains this mirror. Not an official Census Bureau product.",
+      "roles": [
+        "processor",
+        "host"
+      ],
+      "url": "https://github.com/portolan-mirrors/us-census-catalog"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -124.482003,
+          32.529508,
+          -114.131209,
+          42.009505
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2020-04-01T00:00:00Z",
+          "2020-04-01T00:00:00Z"
+        ]
+      ]
+    }
+  },
+  "proj:code": "OGC:CRS84",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.census_blocks_ca",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/census-blocks-ca/metadata/dec4d723-3072-4e55-ae41-fd6eb23e0635.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "5419901601665271419",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 519723,
+  "table:columns": [
+    {
+      "name": "geoid",
+      "type": "string"
+    },
+    {
+      "name": "state",
+      "type": "string"
+    },
+    {
+      "name": "pop_total",
+      "type": "int"
+    },
+    {
+      "name": "pop_white",
+      "type": "int"
+    },
+    {
+      "name": "pop_black",
+      "type": "int"
+    },
+    {
+      "name": "pop_aian",
+      "type": "int"
+    },
+    {
+      "name": "pop_asian",
+      "type": "int"
+    },
+    {
+      "name": "pop_nhpi",
+      "type": "int"
+    },
+    {
+      "name": "pop_other",
+      "type": "int"
+    },
+    {
+      "name": "pop_two_plus",
+      "type": "int"
+    },
+    {
+      "name": "pop_hispanic",
+      "type": "int"
+    },
+    {
+      "name": "pop_white_nh",
+      "type": "int"
+    },
+    {
+      "name": "vap_total",
+      "type": "int"
+    },
+    {
+      "name": "housing_units",
+      "type": "int"
+    },
+    {
+      "name": "housing_occupied",
+      "type": "int"
+    },
+    {
+      "name": "housing_vacant",
+      "type": "int"
+    },
+    {
+      "name": "group_quarters_pop",
+      "type": "int"
+    },
+    {
+      "name": "pct_white_nh",
+      "type": "double"
+    },
+    {
+      "name": "pct_black",
+      "type": "double"
+    },
+    {
+      "name": "pct_hispanic",
+      "type": "double"
+    },
+    {
+      "name": "pct_vacant",
+      "type": "double"
+    },
+    {
+      "name": "pop_density",
+      "type": "double"
+    },
+    {
+      "name": "aland_sqkm",
+      "type": "double"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(OGC:CRS84)"
+    },
+    {
+      "name": "bbox",
+      "type": "struct"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/census-blocks-ca/metadata/dec4d723-3072-4e55-ae41-fd6eb23e0635.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Single snapshot"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "license",
+      "href": "https://www.census.gov/about/policies/open-gov/open-data.html",
+      "type": "text/html",
+      "title": "U.S. Census Bureau open data policy — U.S. Government work, public domain"
+    }
+  ]
+}

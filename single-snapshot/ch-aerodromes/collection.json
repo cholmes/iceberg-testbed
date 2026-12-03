@@ -1,0 +1,211 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+  ],
+  "id": "ch-aerodromes",
+  "title": "Aerodromes of Switzerland (FOCA)",
+  "description": "The smallest table here: 87 points. A client should draw all of it from one small read.\n\n**Source.** Aerodromes of Switzerland (FOCA). The 87 aerodromes and heliports of Switzerland in the Federal Office of Civil Aviation's (FOCA, BAZL) layer 'Civil and military aerodromes', as points. FOCA classifies each in four languages (public-use aerodrome, private airfield, military, joint civil-military, water aerodrome, heliport) and, for airfields, says whether the runway is paved. This catalog adds English-derived classes for type, surface and access, and a join to OurAirports. FOCA states that the layer is not an official aeronautical data publication. Open use, source must be provided.\n\n**The table, as written.** 87 rows in 1 data file (16.8 kB, 1 row group, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding point. 24 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.",
+  "keywords": [
+    "single-snapshot",
+    "points",
+    "tiny",
+    "one-row-group"
+  ],
+  "license": "other",
+  "providers": [
+    {
+      "name": "Federal Office of Civil Aviation FOCA (BAZL)",
+      "description": "Swiss federal civil aviation authority. Publishes the list of civil and military aerodromes and heliports as open government data via geo.admin.ch and opendata.swiss.",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.bazl.admin.ch/bazl/en/home.html"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "description": "Republishes open airport and aerodrome data as cloud-native GeoParquet and PMTiles with documentation, map styles and cross-source crosswalks. Converts formats, builds geometry from each source's own coordinates and renames columns to snake_case; derived columns are marked 'Derived.' in their descriptions.",
+      "roles": [
+        "processor",
+        "host"
+      ],
+      "url": "https://github.com/portolan-mirrors/global-airports-catalog"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          6.109519,
+          46.003615,
+          9.884081,
+          47.69035
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2026-03-19T00:00:00Z",
+          "2026-03-19T00:00:00Z"
+        ]
+      ]
+    }
+  },
+  "proj:code": "OGC:CRS84",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.ch_aerodromes",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/ch-aerodromes/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "7026158470797148354",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 87,
+  "table:columns": [
+    {
+      "name": "icao",
+      "type": "string"
+    },
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "type_d",
+      "type": "string"
+    },
+    {
+      "name": "type_f",
+      "type": "string"
+    },
+    {
+      "name": "type_i",
+      "type": "string"
+    },
+    {
+      "name": "type_e",
+      "type": "string"
+    },
+    {
+      "name": "location",
+      "type": "string"
+    },
+    {
+      "name": "canton",
+      "type": "string"
+    },
+    {
+      "name": "elevation",
+      "type": "double"
+    },
+    {
+      "name": "arp_east",
+      "type": "double"
+    },
+    {
+      "name": "arp_north",
+      "type": "double"
+    },
+    {
+      "name": "type_class",
+      "type": "string"
+    },
+    {
+      "name": "runway_surface",
+      "type": "string"
+    },
+    {
+      "name": "access",
+      "type": "string"
+    },
+    {
+      "name": "is_heliport",
+      "type": "boolean"
+    },
+    {
+      "name": "point_lon",
+      "type": "double"
+    },
+    {
+      "name": "point_lat",
+      "type": "double"
+    },
+    {
+      "name": "ourairports_id",
+      "type": "long"
+    },
+    {
+      "name": "ourairports_ident",
+      "type": "string"
+    },
+    {
+      "name": "ourairports_match",
+      "type": "string"
+    },
+    {
+      "name": "ourairports_distance_m",
+      "type": "double"
+    },
+    {
+      "name": "ourairports_type",
+      "type": "string"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(OGC:CRS84)"
+    },
+    {
+      "name": "bbox",
+      "type": "struct"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/ch-aerodromes/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Single snapshot"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "license",
+      "href": "https://opendata.swiss/en/terms-of-use/",
+      "type": "text/html",
+      "title": "opendata.swiss terms of use: Open use. Must provide the source. (OPEN BY)"
+    }
+  ]
+}

@@ -1,0 +1,240 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+  ],
+  "id": "osm-airfield-features",
+  "title": "Runways, taxiways and aprons (OpenStreetMap)",
+  "description": "Mixed geometry types in one column (points, lines, polygons, multipolygons), a MAP(string, string) column of OSM tags, and a timestamp. 527,293 rows.\n\n**Source.** Runways, taxiways and aprons (OpenStreetMap). The inside of the world's airfields as mapped in [OpenStreetMap](https://www.openstreetmap.org/): 527,293 runways, taxiways, taxilanes, stopways, aprons, helipads, gates and launch pads, as lines, areas and points, from the [Overture Maps](https://overturemaps.org/) base theme. Each feature keeps its OSM tags (runway designator, surface, width), a derived paved/unpaved surface class and length, and a link to the OSM aerodrome outline it lies in, and through it to OurAirports. © OpenStreetMap contributors, under the ODbL. Read the AGENTS.md guide before you query.\n\n**The table, as written.** 527,293 rows in 3 data files (85.6 MB, 91 row groups, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding linestring, multipolygon, point, polygon. 29 top-level columns. 1 snapshot. 3 of 3 data files carry geometry bounds in the manifest.",
+  "keywords": [
+    "single-snapshot",
+    "mixed-geometry",
+    "map-column",
+    "timestamp",
+    "share-alike"
+  ],
+  "license": "ODbL-1.0",
+  "providers": [
+    {
+      "name": "OpenStreetMap contributors",
+      "description": "Volunteers who map runways, taxiways, aprons, helipads and gates in OpenStreetMap.",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
+      "name": "Overture Maps Foundation",
+      "description": "Republishes OpenStreetMap features in the Overture schema as GeoParquet each month.",
+      "roles": [
+        "processor"
+      ],
+      "url": "https://overturemaps.org/"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "description": "Republishes open airport and aerodrome data as cloud-native GeoParquet and PMTiles with documentation, map styles and cross-source crosswalks. Converts formats, builds geometry from each source's own coordinates and renames columns to snake_case; derived columns are marked 'Derived.' in their descriptions.",
+      "roles": [
+        "processor",
+        "host"
+      ],
+      "url": "https://github.com/portolan-mirrors/global-airports-catalog"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -179.881275,
+          -79.785036,
+          179.95222,
+          83.091993
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2007-04-14T00:00:00Z",
+          "2026-11-18T00:00:00Z"
+        ]
+      ]
+    }
+  },
+  "proj:code": "OGC:CRS84",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.osm_airfield_features",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/osm-airfield-features/metadata/0755361d-4cfa-4b1d-a9d9-1e946162945d.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "6410760095484626917",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 527293,
+  "table:columns": [
+    {
+      "name": "id",
+      "type": "string"
+    },
+    {
+      "name": "osm_type",
+      "type": "string"
+    },
+    {
+      "name": "osm_id",
+      "type": "long"
+    },
+    {
+      "name": "osm_version",
+      "type": "int"
+    },
+    {
+      "name": "osm_url",
+      "type": "string"
+    },
+    {
+      "name": "osm_updated",
+      "type": "timestamp"
+    },
+    {
+      "name": "class",
+      "type": "string"
+    },
+    {
+      "name": "aeroway",
+      "type": "string"
+    },
+    {
+      "name": "name",
+      "type": "string"
+    },
+    {
+      "name": "ref",
+      "type": "string"
+    },
+    {
+      "name": "surface",
+      "type": "string"
+    },
+    {
+      "name": "width",
+      "type": "string"
+    },
+    {
+      "name": "length",
+      "type": "string"
+    },
+    {
+      "name": "ele",
+      "type": "string"
+    },
+    {
+      "name": "operator",
+      "type": "string"
+    },
+    {
+      "name": "level",
+      "type": "int"
+    },
+    {
+      "name": "source_tags",
+      "type": "map"
+    },
+    {
+      "name": "surface_class",
+      "type": "string"
+    },
+    {
+      "name": "geometry_kind",
+      "type": "string"
+    },
+    {
+      "name": "length_m",
+      "type": "double"
+    },
+    {
+      "name": "area_m2",
+      "type": "double"
+    },
+    {
+      "name": "edit_year",
+      "type": "int"
+    },
+    {
+      "name": "aerodrome_osm_type",
+      "type": "string"
+    },
+    {
+      "name": "aerodrome_osm_id",
+      "type": "long"
+    },
+    {
+      "name": "aerodrome_name",
+      "type": "string"
+    },
+    {
+      "name": "ourairports_id",
+      "type": "long"
+    },
+    {
+      "name": "class_rank",
+      "type": "int"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(OGC:CRS84)"
+    },
+    {
+      "name": "bbox",
+      "type": "struct"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/osm-airfield-features/metadata/0755361d-4cfa-4b1d-a9d9-1e946162945d.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Single snapshot"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "license",
+      "href": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "type": "text/html",
+      "title": "Open Database License 1.0"
+    }
+  ]
+}

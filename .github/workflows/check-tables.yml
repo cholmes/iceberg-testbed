@@ -1,0 +1,36 @@
+name: Check tables
+
+# A static Iceberg table is only as available as its least available file.
+# This asks each table for its metadata, its CORS header and a byte range of
+# its manifest list, weekly, so that a hosting change is noticed here and not
+# reported as a client defect.
+
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '**/collection.json'
+      - 'scripts/check-tables.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - name: Probe every table
+        run: node scripts/check-tables.mjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: table-status
+          path: STATUS.md

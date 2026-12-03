@@ -1,0 +1,443 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+  ],
+  "id": "sandy-parcels",
+  "title": "Parcels",
+  "description": "A second projected CRS, geometry(EPSG:3566) (Utah Central State Plane, US survey feet), on 106,087 parcels with 84 columns.\n\n**Source.** Parcels. Parcels in and around Sandy City, Utah as of July, 2022. The service describes itself as current to July 2022, so it lags the county's live parcel fabric by more than three years. 106,087 multipolygon features, mirrored as GeoParquet in EPSG:3566 (NAD83(HARN) / Utah Central (ftUS)) with Web Mercator vector tiles for display. See the agent guide for the schema, the coded-value lists and queries that run.\n\n**The table, as written.** 106,087 rows in 1 data file (21.8 MB, 48 row groups, ZSTD). Geometry column `geometry` of type `geometry(EPSG:3566)`, holding multipolygon, polygon. 84 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.",
+  "keywords": [
+    "single-snapshot",
+    "polygons",
+    "projected-crs",
+    "epsg-3566",
+    "wide-schema"
+  ],
+  "license": "other",
+  "providers": [
+    {
+      "name": "Salt Lake County Recorder",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://slco.org/recorder/"
+    },
+    {
+      "name": "Chris Holmes — Portolan mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://github.com/cholmes/sandy-utah-catalog/issues"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -111.972924,
+          40.496643,
+          -111.746465,
+          40.650177
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          null,
+          null
+        ]
+      ]
+    }
+  },
+  "proj:code": "EPSG:3566",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.sandy_parcels",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/sandy-parcels/metadata/a3faca47-3d53-4cca-8288-b77975166bc8.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "2874924367116714727",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 106087,
+  "table:columns": [
+    {
+      "name": "OBJECTID",
+      "type": "long"
+    },
+    {
+      "name": "RECORDER_DATA_AS_OF",
+      "type": "string"
+    },
+    {
+      "name": "parcel_id",
+      "type": "string"
+    },
+    {
+      "name": "parent_parcel",
+      "type": "string"
+    },
+    {
+      "name": "num_old_prcls",
+      "type": "int"
+    },
+    {
+      "name": "source_doc",
+      "type": "string"
+    },
+    {
+      "name": "date_created",
+      "type": "string"
+    },
+    {
+      "name": "last_vesting",
+      "type": "int"
+    },
+    {
+      "name": "parcel_acres",
+      "type": "double"
+    },
+    {
+      "name": "own_name",
+      "type": "string"
+    },
+    {
+      "name": "multi_names",
+      "type": "int"
+    },
+    {
+      "name": "tax_dist",
+      "type": "string"
+    },
+    {
+      "name": "care_of",
+      "type": "string"
+    },
+    {
+      "name": "own_addr",
+      "type": "string"
+    },
+    {
+      "name": "own_apt_num",
+      "type": "string"
+    },
+    {
+      "name": "own_citystate",
+      "type": "string"
+    },
+    {
+      "name": "own_country_code",
+      "type": "string"
+    },
+    {
+      "name": "own_zip",
+      "type": "string"
+    },
+    {
+      "name": "own_zip_four",
+      "type": "string"
+    },
+    {
+      "name": "prop_location",
+      "type": "string"
+    },
+    {
+      "name": "HouseNum",
+      "type": "string"
+    },
+    {
+      "name": "PreDir",
+      "type": "string"
+    },
+    {
+      "name": "StreetName",
+      "type": "string"
+    },
+    {
+      "name": "StreetType",
+      "type": "string"
+    },
+    {
+      "name": "StreetDir",
+      "type": "string"
+    },
+    {
+      "name": "exempt_type",
+      "type": "string"
+    },
+    {
+      "name": "property_type",
+      "type": "string"
+    },
+    {
+      "name": "Property_Type_Desc",
+      "type": "string"
+    },
+    {
+      "name": "Property_Type_Simple_Desc",
+      "type": "string"
+    },
+    {
+      "name": "Community",
+      "type": "string"
+    },
+    {
+      "name": "Quadrant",
+      "type": "string"
+    },
+    {
+      "name": "CityCouncil",
+      "type": "string"
+    },
+    {
+      "name": "Abnormal",
+      "type": "string"
+    },
+    {
+      "name": "Mun_Tax_Agency",
+      "type": "string"
+    },
+    {
+      "name": "Township",
+      "type": "string"
+    },
+    {
+      "name": "Range",
+      "type": "string"
+    },
+    {
+      "name": "Section",
+      "type": "int"
+    },
+    {
+      "name": "Annexation",
+      "type": "string"
+    },
+    {
+      "name": "Lot",
+      "type": "string"
+    },
+    {
+      "name": "Subdivision",
+      "type": "string"
+    },
+    {
+      "name": "ASSESSOR_DATA_VALID_FOR",
+      "type": "string"
+    },
+    {
+      "name": "neighborhood_code",
+      "type": "int"
+    },
+    {
+      "name": "nbhrd_low_sale",
+      "type": "int"
+    },
+    {
+      "name": "nbhrd_high_sale",
+      "type": "int"
+    },
+    {
+      "name": "nbhrd_av_sale",
+      "type": "int"
+    },
+    {
+      "name": "new_growth_value",
+      "type": "int"
+    },
+    {
+      "name": "nbrhd_av_home_sf",
+      "type": "int"
+    },
+    {
+      "name": "abv_grnd_sf",
+      "type": "int"
+    },
+    {
+      "name": "multi_structure",
+      "type": "string"
+    },
+    {
+      "name": "tax_year",
+      "type": "string"
+    },
+    {
+      "name": "greenbelt_acres",
+      "type": "double"
+    },
+    {
+      "name": "full_mkt_prcl_total",
+      "type": "double"
+    },
+    {
+      "name": "full_mkt_total_land",
+      "type": "double"
+    },
+    {
+      "name": "adjusted_prcl_total",
+      "type": "double"
+    },
+    {
+      "name": "adjusted_total_land",
+      "type": "double"
+    },
+    {
+      "name": "full_mkt_total_bldg",
+      "type": "double"
+    },
+    {
+      "name": "adjusted_total_bldg",
+      "type": "double"
+    },
+    {
+      "name": "total_full_mkt",
+      "type": "double"
+    },
+    {
+      "name": "total_adjusted",
+      "type": "double"
+    },
+    {
+      "name": "total_assessed",
+      "type": "double"
+    },
+    {
+      "name": "taxable_value",
+      "type": "double"
+    },
+    {
+      "name": "year_built",
+      "type": "double"
+    },
+    {
+      "name": "total_sq_ft",
+      "type": "double"
+    },
+    {
+      "name": "num_housing_units",
+      "type": "double"
+    },
+    {
+      "name": "lot_use",
+      "type": "string"
+    },
+    {
+      "name": "zip_two",
+      "type": "string"
+    },
+    {
+      "name": "tax_class1",
+      "type": "string"
+    },
+    {
+      "name": "Tax_Class1_Desc",
+      "type": "string"
+    },
+    {
+      "name": "tax_class2",
+      "type": "string"
+    },
+    {
+      "name": "Tax_Class2_Desc",
+      "type": "string"
+    },
+    {
+      "name": "tax_class3",
+      "type": "string"
+    },
+    {
+      "name": "Tax_Class3_Desc",
+      "type": "string"
+    },
+    {
+      "name": "tax_rate",
+      "type": "double"
+    },
+    {
+      "name": "Garbage",
+      "type": "string"
+    },
+    {
+      "name": "Legal_Description",
+      "type": "string"
+    },
+    {
+      "name": "Shape__Area",
+      "type": "double"
+    },
+    {
+      "name": "Shape__Length",
+      "type": "double"
+    },
+    {
+      "name": "Tax_District_2022",
+      "type": "string"
+    },
+    {
+      "name": "Sensitive_Overlay",
+      "type": "string"
+    },
+    {
+      "name": "Historic_Tiers",
+      "type": "string"
+    },
+    {
+      "name": "Wildland_Interface",
+      "type": "string"
+    },
+    {
+      "name": "Floodplain",
+      "type": "string"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(EPSG:3566)"
+    },
+    {
+      "name": "bbox",
+      "type": "struct"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/sandy-parcels/metadata/a3faca47-3d53-4cca-8288-b77975166bc8.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Single snapshot"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    }
+  ]
+}

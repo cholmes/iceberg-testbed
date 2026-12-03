@@ -1,0 +1,155 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+  ],
+  "id": "geoboundaries-adm2",
+  "title": "CGAZ ADM2 - Second-Level Administrative Boundaries",
+  "description": "49,349 polygons with global extent. Spatially ordered, so a regional view should need a fraction of the table.\n\n**Source.** CGAZ ADM2 - Second-Level Administrative Boundaries. 49,349 second-level administrative units worldwide (counties, districts, municipalities, communes) from the geoBoundaries CGAZ composite, as GeoParquet 1.1 with bbox covering metadata and spatially sorted into 193 row groups of 256 rows, so one unit's geometry costs about 325 KB to fetch rather than the whole 104 MB file. A second GeoParquet file, `cgaz_adm2_display.parquet`, carries the same rows in the same order and the same row groups with geometry simplified and buffered outward, 42 MB against 104, which halves that again to about 151 KB for one unit's outline. 49,015 rows are genuine second-level units; 312 are first-level units standing in for 22 countries that have no second-level data, 20 are disputed areas and 2 are countries. Brazil alone contributes 5,570 rows. Read the agent guide: 37 rows have no name, and `shapeType` is what tells you whether a row is really an ADM2 unit.\n\n**The table, as written.** 49,349 rows in 4 data files (98.1 MB, 54 row groups, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding multipolygon, polygon. 10 top-level columns. 1 snapshot. 4 of 4 data files carry geometry bounds in the manifest.",
+  "keywords": [
+    "single-snapshot",
+    "polygons",
+    "global",
+    "medium"
+  ],
+  "license": "CC-BY-4.0",
+  "providers": [
+    {
+      "name": "geoBoundaries, William & Mary geoLab",
+      "description": "The geoBoundaries Global Database of Political Administrative Boundaries, built by the community and William & Mary geoLab. CGAZ composites country submissions against US Department of State international boundaries.",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.geoboundaries.org/"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "description": "Republishes the CGAZ release as cloud-native GeoParquet and PMTiles. Adds no boundaries and changes no geometry.",
+      "roles": [
+        "processor",
+        "host"
+      ],
+      "url": "https://github.com/portolan-mirrors/geoboundaries-catalog"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -180.0,
+          -89.998926,
+          180.0,
+          83.615926
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2024-04-20T10:23:58Z",
+          "2024-04-20T10:23:58Z"
+        ]
+      ]
+    }
+  },
+  "proj:code": "OGC:CRS84",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.geoboundaries_adm2",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/geoboundaries-adm2/metadata/3dc318a0-9acf-47ef-9bcb-d519dd110a60.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "6004872539197687556",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 49349,
+  "table:columns": [
+    {
+      "name": "shapeName",
+      "type": "string"
+    },
+    {
+      "name": "shapeID",
+      "type": "string"
+    },
+    {
+      "name": "shapeGroup",
+      "type": "string"
+    },
+    {
+      "name": "shapeType",
+      "type": "string"
+    },
+    {
+      "name": "country_units",
+      "type": "int"
+    },
+    {
+      "name": "area_km2",
+      "type": "double"
+    },
+    {
+      "name": "perimeter_km",
+      "type": "double"
+    },
+    {
+      "name": "compactness",
+      "type": "double"
+    },
+    {
+      "name": "bbox",
+      "type": "struct"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(OGC:CRS84)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/geoboundaries-adm2/metadata/3dc318a0-9acf-47ef-9bcb-d519dd110a60.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Single snapshot"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International"
+    }
+  ]
+}

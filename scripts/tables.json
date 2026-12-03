@@ -1,0 +1,108 @@
+{
+  "root": "https://data.source.coop/portolan-mirrors/iceberg-testbed",
+  "source_root": "https://data.source.coop/portolan-mirrors",
+  "groups": {
+    "single-snapshot": {
+      "title": "Single snapshot",
+      "description": "Tables with one snapshot, each converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and three coordinate reference systems."
+    },
+    "versioned": {
+      "title": "Versioned",
+      "description": "Tables with several snapshots, for testing snapshot listing and time travel. DuckDB cannot append to a catalog-free table, so these were written by DuckDB through a small local REST catalog and then relocated to their published URL."
+    }
+  },
+  "wild": [
+    {
+      "href": "https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/catalog.json",
+      "title": "Iceberg v3 geospatial test fixtures (Colton Loftus, written with iceberg-go)"
+    }
+  ],
+  "tables": [
+    {
+      "name": "ch-aerodromes",
+      "group": "single-snapshot",
+      "source": "global-airports-catalog/national/ch-foca-aerodromes/collection.json",
+      "keywords": ["points", "tiny", "one-row-group"],
+      "tests": "The smallest table here: 87 points. A client should draw all of it from one small read."
+    },
+    {
+      "name": "gem-oil-ngl-pipelines",
+      "group": "single-snapshot",
+      "source": "global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
+      "keywords": ["lines", "multilinestring", "wide-schema", "date", "boolean"],
+      "tests": "Lines rather than polygons or points, in a wide table: 54 columns, with DATE and BOOLEAN among them."
+    },
+    {
+      "name": "east-hampton-flood-zones",
+      "group": "single-snapshot",
+      "source": "east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json",
+      "keywords": ["polygons", "projected-crs", "epsg-2263", "us-survey-foot"],
+      "tests": "A geometry(EPSG:2263) column: New York Long Island State Plane, in US survey feet. A client must reproject, and must not read the manifest bounds as degrees."
+    },
+    {
+      "name": "sandy-parcels",
+      "group": "single-snapshot",
+      "source": "sandy-utah-catalog/property-and-land-use/parcels/collection.json",
+      "keywords": ["polygons", "projected-crs", "epsg-3566", "wide-schema"],
+      "tests": "A second projected CRS, geometry(EPSG:3566) (Utah Central State Plane, US survey feet), on 106,087 parcels with 84 columns."
+    },
+    {
+      "name": "geoboundaries-adm0",
+      "group": "single-snapshot",
+      "source": "geoboundaries-catalog/adm0/collection.json",
+      "keywords": ["polygons", "huge-geometries", "few-rows", "antimeridian"],
+      "tests": "Few rows, very large geometries: 218 country multipolygons in about 100 MB. Row count says nothing about the cost of a read here."
+    },
+    {
+      "name": "geoboundaries-adm2",
+      "group": "single-snapshot",
+      "source": "geoboundaries-catalog/adm2/collection.json",
+      "keywords": ["polygons", "global", "medium"],
+      "tests": "49,349 polygons with global extent. Spatially ordered, so a regional view should need a fraction of the table."
+    },
+    {
+      "name": "osm-airfield-features",
+      "group": "single-snapshot",
+      "source": "global-airports-catalog/openstreetmap/osm-airfield-features/collection.json",
+      "keywords": ["mixed-geometry", "map-column", "timestamp", "share-alike"],
+      "tests": "Mixed geometry types in one column (points, lines, polygons, multipolygons), a MAP(string, string) column of OSM tags, and a timestamp. 527,293 rows."
+    },
+    {
+      "name": "census-blocks-ca",
+      "group": "single-snapshot",
+      "source": "us-census-catalog/blocks/collection.json",
+      "source_note": "One partition of the source collection: California (state_fips=06).",
+      "keywords": ["polygons", "large", "dense"],
+      "tests": "519,723 census block polygons for California: large and dense. A client cannot draw this whole, and has to prune to the view."
+    },
+    {
+      "name": "unosat-pakistan-flood-2025",
+      "group": "single-snapshot",
+      "source": "unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
+      "keywords": ["polygons", "huge-geometries", "timestamptz", "few-rows"],
+      "tests": "45 rows in more than 500 MB: flood-extent multipolygons of about 13 MB each, with timestamptz columns. The hardest per-row case in the set."
+    },
+    {
+      "name": "firms-detections-2025",
+      "group": "single-snapshot",
+      "source": "firms-catalog/detections/collection.json",
+      "source_note": "One partition of the source collection: the year 2025.",
+      "keywords": ["points", "very-large", "timestamp", "date"],
+      "tests": "The largest table: 58,352,900 fire detections for 2025. Only metadata-driven pruning makes any view of it affordable."
+    },
+    {
+      "name": "airports-edits",
+      "group": "versioned",
+      "source": "global-airports-catalog/openstreetmap/osm-aerodromes/collection.json",
+      "keywords": ["snapshots", "time-travel", "append", "delete", "update", "schema-evolution"],
+      "tests": "An edit history: appends, a delete, an update and a schema change, one per snapshot."
+    },
+    {
+      "name": "mangrove-extent-annual",
+      "group": "versioned",
+      "source": "global-mangrove-watch/annual-extent/extent-vector/collection.json",
+      "keywords": ["snapshots", "time-travel", "overwrite", "polygons", "annual-releases"],
+      "tests": "Past releases as snapshots: each year's mangrove extent replaces the last, so time travel shows the 2023, 2024 or 2025 extent."
+    }
+  ]
+}

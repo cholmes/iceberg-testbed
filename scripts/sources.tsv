@@ -1,0 +1,10 @@
+ch-aerodromes	global-airports-catalog/national/ch-foca-aerodromes/ch-foca-aerodromes.parquet	
+geoboundaries-adm0	geoboundaries-catalog/adm0/cgaz_adm0.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+geoboundaries-adm2	geoboundaries-catalog/adm2/cgaz_adm2.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+gem-oil-ngl-pipelines	global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/oil-ngl-pipelines.parquet	
+osm-airfield-features	global-airports-catalog/openstreetmap/osm-airfield-features/osm-airfield-features.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+firms-detections-2025	firms-catalog/detections/year=2025/detections.parquet	--row-group-size-mb 8 --target-file-size-mb 64
+sandy-parcels	sandy-utah-catalog/property-and-land-use/parcels/parcels.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+east-hampton-flood-zones	east-hampton-catalog/fema-dfirm-2009/flood-zones/flood-zones.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+census-blocks-ca	us-census-catalog/blocks/state_fips=06/06.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+unosat-pakistan-flood-2025	unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/fl20250630pak-water-extent.parquet	--row-group-size-mb 4 --target-file-size-mb 32

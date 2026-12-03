@@ -1,0 +1,33 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.1.0",
+  "id": "iceberg-testbed",
+  "title": "Iceberg testbed",
+  "description": "11 static Apache Iceberg v3 tables with native geometry columns, 59,564,714 rows in all, for testing Iceberg support in Portolan and in browser clients. Each table is real published data converted from GeoParquet, hosted on Source Cooperative and readable with no catalog server: a client needs only the metadata.json URL. The tables are chosen to differ: 87 rows to 58 million, points, lines and polygons, three coordinate reference systems, and two tables with snapshot histories.",
+  "links": [
+    {
+      "rel": "root",
+      "href": "./catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "child",
+      "href": "./single-snapshot/catalog.json",
+      "type": "application/json",
+      "title": "Single snapshot"
+    },
+    {
+      "rel": "child",
+      "href": "./versioned/catalog.json",
+      "type": "application/json",
+      "title": "Versioned"
+    },
+    {
+      "rel": "child",
+      "href": "https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/catalog.json",
+      "type": "application/json",
+      "title": "Iceberg v3 geospatial test fixtures (Colton Loftus, written with iceberg-go)"
+    }
+  ]
+}

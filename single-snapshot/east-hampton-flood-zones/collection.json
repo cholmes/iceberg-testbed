@@ -1,0 +1,150 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+  ],
+  "id": "east-hampton-flood-zones",
+  "title": "FEMA Flood Zones, 2009",
+  "description": "A geometry(EPSG:2263) column: New York Long Island State Plane, in US survey feet. A client must reproject, and must not read the manifest bounds as degrees.\n\n**Source.** FEMA Flood Zones, 2009. Flood hazard zones from the Suffolk County Flood Insurance Rate Map effective September 25, 2009. The layer covers all of Suffolk County. FEMA publishes the current flood zones in the [National Flood Hazard Layer](https://www.fema.gov/flood-maps/national-flood-hazard-layer). Use it for any flood insurance or permit question. Read AGENTS.md for the column meanings and tested queries.\n\n**The table, as written.** 4,796 rows in 1 data file (21.2 MB, 9 row groups, ZSTD). Geometry column `geometry` of type `geometry(EPSG:2263)`, holding polygon. 8 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.",
+  "keywords": [
+    "single-snapshot",
+    "polygons",
+    "projected-crs",
+    "epsg-2263",
+    "us-survey-foot"
+  ],
+  "license": "other",
+  "providers": [
+    {
+      "name": "Federal Emergency Management Agency",
+      "roles": [
+        "producer"
+      ],
+      "url": "https://www.fema.gov/flood-maps/national-flood-hazard-layer"
+    },
+    {
+      "name": "Town of East Hampton, Department of Information Technology, GIS Division",
+      "roles": [
+        "processor"
+      ],
+      "url": "https://www.ehamptonny.gov/1955/Geographic-Information-System-GIS"
+    },
+    {
+      "name": "Nissim Lebovits",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/east-hampton-catalog"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -73.4986039,
+          40.608592,
+          -71.8543639,
+          41.292987138815334
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          null,
+          null
+        ]
+      ]
+    }
+  },
+  "proj:code": "EPSG:2263",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.east_hampton_flood_zones",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/east-hampton-flood-zones/metadata/cb53f4b7-634b-4247-8180-63a48e49f158.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "8333191250042570717",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 4796,
+  "table:columns": [
+    {
+      "name": "OBJECTID",
+      "type": "long"
+    },
+    {
+      "name": "FLD_ZONE",
+      "type": "string"
+    },
+    {
+      "name": "SFHA_TF",
+      "type": "string"
+    },
+    {
+      "name": "STATIC_BFE",
+      "type": "double"
+    },
+    {
+      "name": "V_DATUM",
+      "type": "string"
+    },
+    {
+      "name": "LEN_UNIT",
+      "type": "string"
+    },
+    {
+      "name": "bbox",
+      "type": "struct"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(EPSG:2263)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/east-hampton-flood-zones/metadata/cb53f4b7-634b-4247-8180-63a48e49f158.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Single snapshot"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "license",
+      "href": "https://source.coop/portolan-mirrors/east-hampton-catalog/LICENSE.md",
+      "title": "License"
+    }
+  ]
+}
