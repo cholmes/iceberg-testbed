@@ -20,6 +20,7 @@ import re
 import struct
 import sys
 import urllib.request
+from urllib.parse import urljoin
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -34,6 +35,7 @@ TABLES = HERE / "build" / "tables"
 ICEBERG_EXT = "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json"
 TABLE_EXT = "https://stac-extensions.github.io/table/v1.2.0/schema.json"
 PROJ_EXT = "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+FILE_EXT = "https://stac-extensions.github.io/file/v2.1.0/schema.json"
 ICEBERG_MEDIA_TYPE = "application/vnd.apache.iceberg+json"
 
 
@@ -310,6 +312,9 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
             {"rel": "via", "href": source_url, "type": "application/json", "title": "The source collection this table was converted from"},
         ],
     }
+    collection["assets"].update(source_visual_assets(entry, source, source_url))
+    if any("file:size" in a for a in collection["assets"].values()):
+        collection["stac_extensions"].append(FILE_EXT)
     for link in source.get("links", []):
         if link.get("rel") == "license" and link.get("href", "").startswith("http"):
             collection["links"].append(link)
@@ -327,6 +332,38 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         "metadata_url": metadata_url,
     }
     return collection, summary
+
+
+PMTILES_MEDIA_TYPE = "application/vnd.pmtiles"
+STYLE_MEDIA_TYPE = "application/vnd.mapbox.style+json"
+
+
+def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
+    """The source collection's PMTiles, styles and thumbnail, referenced in place.
+
+    Nothing is copied. Each href is made absolute against the source
+    collection, which also keeps the styles working: a Portolan style names
+    its tiles relative to itself (`pmtiles://../x.pmtiles`).
+
+    The tiles were cut from the source collection, not from this table, so
+    where the two hold different rows `tiles_note` in tables.json says how.
+    """
+    note = entry.get("tiles_note")
+    assets = {}
+    for key, asset in source.get("assets", {}).items():
+        media_type = asset.get("type", "")
+        roles = asset.get("roles", [])
+        if media_type not in (PMTILES_MEDIA_TYPE, STYLE_MEDIA_TYPE) and "thumbnail" not in roles:
+            continue
+        copied = dict(asset)
+        copied["href"] = urljoin(source_url, asset["href"])
+        if media_type == PMTILES_MEDIA_TYPE:
+            copied["description"] = (
+                "Vector tiles published with the source collection, referenced in place. "
+                + (note or "They show the same features as this table.")
+            )
+        assets[key] = copied
+    return assets
 
 
 def write_json(path: Path, doc: dict) -> None:

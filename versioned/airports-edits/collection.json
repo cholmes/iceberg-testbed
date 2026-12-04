@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "airports-edits",
   "title": "Aerodromes (OpenStreetMap)",
@@ -159,6 +160,97 @@
         "data",
         "metadata"
       ]
+    },
+    "pmtiles": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/osm-aerodromes.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "OpenStreetMap aerodromes, PMTiles (layer: osm-aerodromes)",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 67112617,
+      "file:checksum": "1220fe1a849bfee8d124bb46537ff96fc464de63a82d2e742bf45cf54b452eb444d1",
+      "pmtiles:layers": [
+        "osm-aerodromes"
+      ],
+      "description": "Vector tiles published with the source collection, referenced in place. They show every OpenStreetMap aerodrome worldwide; this table holds a regional subset with an edit history, so the two differ on purpose."
+    },
+    "style-class": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/class.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Overture aerodrome class",
+      "description": "Blues are international, regional and municipal airports, green general airports and pale green private ones, grey military, cyan seaplane bases, orange airstrips and magenta heliports. At low zooms an outline too small to see is drawn as a dot, and only the larger classes appear until zoom 5 or so.",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 3903,
+      "file:checksum": "1220a1941b84014cfcabcf541f5814439bbc46ebb77dab9b0ab5a5075cdcf5328a83"
+    },
+    "style-codes": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/codes.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Codes tagged in OpenStreetMap",
+      "description": "Dark purple aerodromes carry both icao and iata tags, light purple icao only, orange iata only, lilac only an faa or local_ref code, grey no code at all.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 3271,
+      "file:checksum": "122057a1e4bc92208939016581155e3290eb3db62b25a57cbad82dc22f4a47b3709d"
+    },
+    "style-ourairports-match": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/ourairports-match.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Matched to OurAirports",
+      "description": "Green aerodromes were linked to an OurAirports record by ICAO, IATA or FAA code, yellow only by being within 2 km of one, and red ones have no OurAirports record nearby: candidates missing from OurAirports.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 3170,
+      "file:checksum": "12202cb323c3ef8bb6e5d4c46696c018ac1d2eb916a7872bba0092d4a1ae71983d9c"
+    },
+    "style-mapped-as": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/mapped-as.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Mapped as outline or point",
+      "description": "Blue aerodromes have a drawn outline in OpenStreetMap, red ones are a single point that a mapper could improve.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 2760,
+      "file:checksum": "122087cb1b3a766bb15233e1a5118b704e8a526cb05e879eb80e3207110c31fbcee6"
+    },
+    "style-last-edited": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/last-edited.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Year last edited in OpenStreetMap",
+      "description": "Pale to dark magenta by the year of the latest edit: before 2012, 2012-2015, 2016-2018, 2019-2021, 2022-2023, 2024-2025, 2026.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 3217,
+      "file:checksum": "122092012868ac025c10665d33078d49d326c60f306e43b498252a65f3b5e4eb940e"
+    },
+    "style-unmatched": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/unmatched.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "In OpenStreetMap but not in OurAirports",
+      "description": "Only the aerodromes with no OurAirports record by code or within 2 km, coloured by Overture class.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 4248,
+      "file:checksum": "122065bdca9b2ca2153ea671f943a5e72e15d1e11f5ee085c210f3878912f3f83466"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/thumbnail.png",
+      "type": "image/png",
+      "title": "Thumbnail rendered from the default style",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 185183,
+      "file:checksum": "1220960ac452c32e21056499c2e1ed0f6dc2b88a1c86788e5b095cb93b302f04761e"
     }
   },
   "links": [

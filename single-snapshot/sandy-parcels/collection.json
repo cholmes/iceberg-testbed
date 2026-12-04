@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "sandy-parcels",
   "title": "Parcels",
@@ -418,6 +419,69 @@
         "data",
         "metadata"
       ]
+    },
+    "tiles": {
+      "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/parcels.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Parcels (vector tiles, Web Mercator)",
+      "roles": [
+        "visual"
+      ],
+      "proj:epsg": 4326,
+      "file:size": 10666473,
+      "file:checksum": "12201b06e24d7fabb282a527b7f60393342806b12e22b8e9ef5903ae2a1316e08f90",
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+    },
+    "style-default": {
+      "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Default",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 571,
+      "file:checksum": "12207e4888e2df4f44cc81335019c9d112ad54275e55e3d9f0ac959fe8fc54db6cda"
+    },
+    "style-property-type": {
+      "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/styles/property-type.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Property type",
+      "roles": [
+        "style"
+      ],
+      "file:size": 913,
+      "file:checksum": "1220a3ed3f6aed1044c87550d717b6444cb618a6efb7b7c177dd94c7f1870618673b"
+    },
+    "style-parcel-size": {
+      "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/styles/parcel-size.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Parcel size (acres)",
+      "roles": [
+        "style"
+      ],
+      "file:size": 892,
+      "file:checksum": "1220613cefb1e2fab44a05cfb2680ca14a6b25ba94d8201ac95b22a81bf1fe9d8667"
+    },
+    "style-building-age": {
+      "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/styles/building-age.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Year built",
+      "roles": [
+        "style"
+      ],
+      "file:size": 925,
+      "file:checksum": "12207460720b98ea31925390b5b032c634dab701d5ac1c54942959254f9f002d239a"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/thumbnail.png",
+      "type": "image/png",
+      "title": "Parcels thumbnail",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 647429,
+      "file:checksum": "1220b9f98f771fcbccd13fab0dab076a375f20640adb76f719c2875a51dbb1d6d0b7"
     }
   },
   "links": [

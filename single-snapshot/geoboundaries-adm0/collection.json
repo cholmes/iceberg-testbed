@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "geoboundaries-adm0",
   "title": "CGAZ ADM0 - Country Boundaries",
@@ -125,6 +126,72 @@
         "data",
         "metadata"
       ]
+    },
+    "pmtiles": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/adm0.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Country Boundaries, vector tiles to zoom 6",
+      "roles": [
+        "visual",
+        "data"
+      ],
+      "file:size": 7149725,
+      "file:checksum": "122080b52eeb06a3554bafc79402e99c3e259b5496f215b6726d8bbc6d05c0595dae",
+      "pmtiles:layers": [
+        "adm0"
+      ],
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+    },
+    "style-default": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Country area",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 1003,
+      "file:checksum": "122050f15e3aa6ae712ea7ffcd8ee974d3322fd2ea45e16dcd0a204a09fb8680c115"
+    },
+    "style-status": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/status.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Recognized boundary or disputed area",
+      "roles": [
+        "style"
+      ],
+      "file:size": 843,
+      "file:checksum": "122061af4780412849f850763b8810a2253ac21e0320d315c33d9cbcf467aad439d8"
+    },
+    "style-adm1-units": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/adm1-units.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "First-level units per country",
+      "roles": [
+        "style"
+      ],
+      "file:size": 968,
+      "file:checksum": "1220d48058866ae54e9e78494bba8ea0aa122e35be4954c804a312becc2b61567e2e"
+    },
+    "style-compactness": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/compactness.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Outline compactness",
+      "roles": [
+        "style"
+      ],
+      "file:size": 966,
+      "file:checksum": "12206b5e535c4cc56a0cba33c5186e751830173965d160cb6dea04daf236b0bde01f"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/adm0.thumb.png",
+      "type": "image/png",
+      "title": "Country Boundaries, rendered from the default style",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 201219,
+      "file:checksum": "122019f133db0dfa5a5ca4a51be80ecb04362d349e2803f43138a7cd491b7c104023"
     }
   },
   "links": [

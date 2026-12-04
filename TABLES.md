@@ -1,6 +1,6 @@
 # Tables
 
-Measured from the tables as written, 2026-12-03. Rebuild with `scripts/build_catalog.py`.
+Measured from the tables as written, 2026-12-04. Rebuild with `scripts/build_catalog.py`.
 
 | Table | Group | Rows | Data files | Row groups | Size | CRS | Geometry | Snapshots | What it tests |
 | ----- | ----- | ---: | ---------: | ---------: | ---: | --- | -------- | --------: | ------------- |

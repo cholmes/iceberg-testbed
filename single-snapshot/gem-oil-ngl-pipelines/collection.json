@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "gem-oil-ngl-pipelines",
   "title": "Global Oil Infrastructure Tracker: oil and NGL pipelines (June 2026)",
@@ -302,6 +303,87 @@
         "data",
         "metadata"
       ]
+    },
+    "pmtiles": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/oil-ngl-pipelines.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Oil and NGL pipelines (PMTiles vector tiles)",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 7582550,
+      "file:checksum": "1220ac8dfa40e0881d3ed0f00161d55ef99aefba47973cbe63d222637e54fb97e593",
+      "pmtiles:layers": [
+        "oil-ngl-pipelines"
+      ],
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+    },
+    "style-pipeline-status": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/pipeline-status.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Pipeline status",
+      "description": "Colour is project status: pale tan cancelled, light peach idle, tan shelved, orange proposed, burnt orange operating, dark orange-brown construction, maroon mothballed, near-black maroon retired; projects under development are drawn on top.",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 4516,
+      "file:checksum": "1220566675b374b30b756aa7a32d74791ec0a20110a8cfd64e67e51a56313bcd3b2e"
+    },
+    "style-fuel": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/fuel.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Fuel: oil or NGL",
+      "description": "Colour is the fuel GEM assigns the pipeline: dark maroon-brown for oil, light peach for natural gas liquids (NGL).",
+      "roles": [
+        "style"
+      ],
+      "file:size": 3719,
+      "file:checksum": "12208f5b0c98867973d21c31af5de4f47f2b4ef4f1581d67b0d3c4e68009ab42fce4"
+    },
+    "style-capacity": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/capacity.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Capacity (barrels of oil equivalent per day)",
+      "description": "Colour is capacity in BOE/d: pale tan under 50,000, then 50,000 to 150,000, 150,000 to 350,000, 350,000 to 750,000, and dark orange-brown 750,000 or more; grey means GEM gives no BOE/d figure.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 4714,
+      "file:checksum": "122053d7359459577654d4c073bb39767792a9b543fc18e9beba3c349ece93555002"
+    },
+    "style-diameter": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/diameter.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Pipe diameter (millimetres)",
+      "description": "Colour is the largest diameter GEM lists, in mm: pale tan under 400, then 400 to 600, 600 to 900, 900 to 1200, and dark orange-brown 1200 or more; grey means no usable diameter.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 4242,
+      "file:checksum": "1220dc165c797762f09e1a77f9b4a306ee0b8f227313ac7f2164a280bebe64f71cb1"
+    },
+    "style-route-accuracy": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/route-accuracy.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "How well is the route known?",
+      "description": "Colour is GEM's route accuracy: maroon and dark orange-brown are traced in GIS or from a reliable source, orange is not a straight line but untraced, and pale tan is a basic point-to-point connection.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 3451,
+      "file:checksum": "122086e9d18aeca7830bacd9f3796289b4891ec3e56107be9e6d4671be1edf6ee91a"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/thumbnail.png",
+      "type": "image/png",
+      "title": "Thumbnail rendered from the default style",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 140329,
+      "file:checksum": "12209f51096df4b5cdc108d17752d5583c46e34bec3ee1a2b8dddf1a3a29679897a2",
+      "description": "Preview image rendered from the default map style."
     }
   },
   "links": [

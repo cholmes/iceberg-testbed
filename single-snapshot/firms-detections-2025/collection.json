@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "firms-detections-2025",
   "title": "Active Fire Detections (MODIS and VIIRS)",
@@ -159,6 +160,67 @@
         "data",
         "metadata"
       ]
+    },
+    "style-default": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Fire detections, last 7 days (density)",
+      "description": "MapLibre style: aggregate cells colored by detection count, with individual detections drawn at high zoom.",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 2350,
+      "file:checksum": "122029d42707fe5450bcdfe3e28036178c4f39495f4aa91929caf9d78de4d2a4c618"
+    },
+    "style-avg-frp": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/avg-frp.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Fire radiative power, last 7 days (average)",
+      "description": "MapLibre style: aggregate cells colored by mean fire radiative power in megawatts.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 2353,
+      "file:checksum": "1220fcc009418eef8a3f08066e605ffcf24c2ef47948bd5111dda46bc627c9133e56"
+    },
+    "style-day-night": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/day-night.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Day and night, last 7 days",
+      "description": "MapLibre style: aggregate cells colored by the share of night-time detections, with individual detections colored day or night at high zoom.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 1795,
+      "file:checksum": "12202a66584b597f2b2127d7e2a6efc93122c5184c0b1c7a472c322e5ff0f22c1c69"
+    },
+    "pmtiles": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/fire-latest.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Fire detections, aggregate bands plus raw points",
+      "description": "Vector tiles published with the source collection, referenced in place. They hold the mirror's most recent detections and an all-time aggregate, not the year 2025 that this table holds.",
+      "roles": [
+        "visual",
+        "data"
+      ],
+      "pmtiles:layers": [
+        "aggregate",
+        "features"
+      ],
+      "file:size": 38466202,
+      "file:checksum": "1220d7f3f3c2e5f9c8157c19f1ff8e12408dd4d900e2e7e101981525e19699eded5c"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/detections.thumb.jpg",
+      "type": "image/jpeg",
+      "title": "Global fire detection density, rendered from the default style",
+      "description": "Render of the default style over the rolling seven-day window.",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 64637,
+      "file:checksum": "1220d7a7dba00968a029dc360e5e41c8924c6caa8d5ae65cfe2c9e6a1b4f585aa490"
     }
   },
   "links": [

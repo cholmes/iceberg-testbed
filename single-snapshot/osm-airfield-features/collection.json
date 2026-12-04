@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "osm-airfield-features",
   "title": "Runways, taxiways and aprons (OpenStreetMap)",
@@ -209,6 +210,86 @@
         "data",
         "metadata"
       ]
+    },
+    "pmtiles": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/osm-airfield-features.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "OpenStreetMap airfield features, PMTiles (layer: osm-airfield-features)",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 131527183,
+      "file:checksum": "12202492b249d38586f692939b42aa50688d880f1d48c0e4ae6e1b3d565b7aaf4c40",
+      "pmtiles:layers": [
+        "osm-airfield-features"
+      ],
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+    },
+    "style-class": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/class.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Feature type",
+      "description": "Black runways, grey stopways, amber taxiways and pale taxilanes, lavender aprons, magenta helipads, green gates and red launch pads. The legend lists every class; lines carry the same colours.",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 4910,
+      "file:checksum": "1220c6e75611197a38a03f2658b2ff61ae51250adb86a716c00162f7d31bbe07d622"
+    },
+    "style-surface": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/surface.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Surface (paved or unpaved)",
+      "description": "Purple features are tagged with a paved surface (asphalt, concrete, ...), brown with an unpaved one (grass, gravel, dirt, ...), blue water; lilac is any other value and grey has no surface tag.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 4361,
+      "file:checksum": "1220f0d8eb5cfc93af6da21ca8cd2b3ea75915d09eccc6e03275b4a597b6aea783ed"
+    },
+    "style-runways-surface": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/runways-surface.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Runways only, by surface",
+      "description": "Only runways and stopways, coloured by surface as in the surface style, so the paved and grass strips of an airfield stand out.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 4974,
+      "file:checksum": "1220f08fefd89b74147e65e07e2902b99f720b5fb04361b226428434d19a351b728a"
+    },
+    "style-linked": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/linked.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Inside a mapped aerodrome outline",
+      "description": "Green features lie inside an OpenStreetMap aerodrome outline; red ones do not, which usually means the aerodrome is mapped only as a point, or not at all.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 4071,
+      "file:checksum": "1220a5410da4c5129e09da9c50f603e826bb4a46caf6bf68e4ebaaffb7b4ca0c0a3b"
+    },
+    "style-last-edited": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/last-edited.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Year last edited in OpenStreetMap",
+      "description": "Pale green to dark blue by the year of the latest edit: before 2014, 2014-2017, 2018-2020, 2021-2022, 2023-2024, 2025, 2026.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 4411,
+      "file:checksum": "122020f2cc0620884b7d179168e7ede00fc63a10b48e2b3b4639c4c8a6af07044627"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/thumbnail.png",
+      "type": "image/png",
+      "title": "Thumbnail rendered from the default style",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 60668,
+      "file:checksum": "1220d3294363608475969262b29b66a2b980a39d3c756306253a1b6bbabf3a588ea5"
     }
   },
   "links": [

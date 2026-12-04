@@ -114,6 +114,23 @@ that it fetches only the published `metadata.json`, stages a copy whose
 Range-capable server, including the nothing-new no-op, and checks after every
 run that previously published files are still byte-identical.
 
+### Tiles and styles
+
+Every collection also carries the PMTiles, the styles and the thumbnail of the
+collection it came from. They are referenced in place on the source catalog,
+not copied, so the styles keep working: a Portolan style names its tiles
+relative to itself.
+
+This gives each table a styled reference to compare an Iceberg read against.
+For eight tables the tiles show the same features as the table. For five they
+do not, and the PMTiles asset's `description` says how: the census tiles cover
+every state, the FIRMS tiles hold the latest detections, the aerodrome tiles
+are worldwide, and the mangrove tiles hold every year from 1985.
+
+A client that prefers tiles over tables will draw the tiles first. Portolan
+Browser does, in the order tiles, Iceberg, GeoParquet. To test an Iceberg
+read, ask for the `iceberg` asset by name.
+
 Every collection links to the collection its data came from with a `via`
 link, and keeps that collection's license and providers. The original
 catalogs are the Portolan mirrors of geoBoundaries, NASA FIRMS, Global Energy
@@ -212,8 +229,8 @@ a catalog service. No REST catalogs, no partitioned tables yet (DuckDB's
 catalog-free writer ignores `PARTITION_BY`), and no `geography` columns
 (DuckDB has no such type; the linked fixtures have one).
 
-It is not a Portolan-conformant catalog. It has no thumbnails, styles or
-PMTiles, because its subject is the table format.
+It is not a Portolan-conformant catalog. Its tiles, styles and thumbnails are
+borrowed from the source catalogs, and its subject is the table format.
 
 ## License
 

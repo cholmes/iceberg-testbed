@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "east-hampton-flood-zones",
   "title": "FEMA Flood Zones, 2009",
@@ -119,6 +120,47 @@
       "roles": [
         "data",
         "metadata"
+      ]
+    },
+    "flood-zones-tiles": {
+      "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/flood-zones.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "flood-zones (vector tiles)",
+      "file:size": 5470074,
+      "file:checksum": "1220f31a0259e6329fc14d82658fd69b649fa957cce9e09e3e644612f7ac46d65068",
+      "roles": [
+        "data"
+      ],
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+    },
+    "styles/default": {
+      "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "FEMA Flood Zones, 2009 by flood zone",
+      "file:size": 1153,
+      "file:checksum": "1220260a1bf745d9f87dcdc762f0eb0c331fc530dc683a59099c11b42ab3b304aecb",
+      "roles": [
+        "style",
+        "default"
+      ]
+    },
+    "styles/sfha": {
+      "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/styles/sfha.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "FEMA Flood Zones, 2009: special flood hazard area",
+      "file:size": 924,
+      "file:checksum": "12204d40ab153adf2f34510267f6eb23543cb0e6b182737591a9b37bf1b08f203218",
+      "roles": [
+        "style"
+      ]
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/flood-zones.thumb.jpg",
+      "type": "image/jpeg",
+      "file:size": 78688,
+      "file:checksum": "1220c4a8c7ca68ef405c0cda638fc0e99ac79ca198189019b95daa8213007189968c",
+      "roles": [
+        "thumbnail"
       ]
     }
   },

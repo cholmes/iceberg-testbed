@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "mangrove-extent-annual",
   "title": "Annual mangrove extent, vector",
@@ -105,6 +106,40 @@
         "data",
         "metadata"
       ]
+    },
+    "extent-1985-2025-tiles": {
+      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/extent-1985-2025.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles of the 1985 and 2025 extent",
+      "description": "Vector tiles published with the source collection, referenced in place. They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone.",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 428456876,
+      "file:checksum": "1220e609ba355d13f4b244e9fa0e744230609db830b1eef7d4381018ed9ba423a4eb"
+    },
+    "styles/default": {
+      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Mangroves in 1985 and 2025",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "description": "MapLibre style over the collection's PMTiles. The default style of the data browser.",
+      "file:size": 716,
+      "file:checksum": "1220b381571d31515d099793cb34f1f7e75d5cdb90c08519ec48df0d52e753e77341"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/thumbnail.png",
+      "type": "image/png",
+      "title": "Thumbnail",
+      "roles": [
+        "thumbnail"
+      ],
+      "description": "Preview of Ca Mau, Viet Nam: 1985 (orange) under 2025 (green), rendered from the COGs by tools/make_thumbs.py.",
+      "file:size": 136528,
+      "file:checksum": "1220012c5601dbab9249a77fd6aca8c3c9c90fef128d72b96bf3a696f2a2b051d99e"
     }
   },
   "links": [

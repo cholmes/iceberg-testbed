@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "geoboundaries-adm2",
   "title": "CGAZ ADM2 - Second-Level Administrative Boundaries",
@@ -124,6 +125,72 @@
         "data",
         "metadata"
       ]
+    },
+    "pmtiles": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/adm2.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Second-Level Administrative Boundaries, vector tiles to zoom 9",
+      "roles": [
+        "visual",
+        "data"
+      ],
+      "file:size": 101391349,
+      "file:checksum": "1220aa98919110661582938d7ac9164fd7e40ac4399fdc67140ff5228e7defc298fa",
+      "pmtiles:layers": [
+        "adm2"
+      ],
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+    },
+    "style-default": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Second-level unit area",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 1003,
+      "file:checksum": "12204c2f2abeb6483bd4b6ff06a8cddbb65bf13e6a5f5825f9b8c7c1d778885c21a2"
+    },
+    "style-units-per-country": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/styles/units-per-country.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Second-level units in this country",
+      "roles": [
+        "style"
+      ],
+      "file:size": 981,
+      "file:checksum": "1220ab6d829f10dce58b21e9a06c240a15a7628f5ba113c2865e3ec208222a425751"
+    },
+    "style-source-level": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/styles/source-level.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "What each polygon really is",
+      "roles": [
+        "style"
+      ],
+      "file:size": 912,
+      "file:checksum": "12205d3dac67b46a20339c544cd78ea1611d196f8f77f2b80238f6fef83a83b5b911"
+    },
+    "style-compactness": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/styles/compactness.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Outline compactness",
+      "roles": [
+        "style"
+      ],
+      "file:size": 966,
+      "file:checksum": "12207f90b6038a00d54ed9f029231ab57cc254d08852291698f6b191fb57040ca341"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/adm2.thumb.png",
+      "type": "image/png",
+      "title": "Second-Level Administrative Boundaries, rendered from the default style",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 684352,
+      "file:checksum": "1220dee988927bb0173c99262c2993fa799c6326e1698e634ae71ef066386be86df9"
     }
   },
   "links": [

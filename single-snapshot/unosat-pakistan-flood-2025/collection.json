@@ -4,7 +4,8 @@
   "stac_extensions": [
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "unosat-pakistan-flood-2025",
   "title": "Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK)",
@@ -212,6 +213,40 @@
         "data",
         "metadata"
       ]
+    },
+    "fl20250630pak-water-extent-tiles": {
+      "href": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/fl20250630pak-water-extent.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "file:size": 136123012,
+      "file:checksum": "12202368aaeca7f1e9f16d6ad7b30da53fcdae608fa6af4d3545832c60288ee406cd",
+      "roles": [
+        "visual"
+      ],
+      "title": "Vector tiles (PMTiles)",
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+    },
+    "styles/default": {
+      "href": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "title": "Water extent by Water_Class",
+      "file:size": 887,
+      "file:checksum": "1220b1657a56c1afe56aeccd095cdcd31791551e88bee9bd309c2e84bcbbfdee4bf9",
+      "description": "MapLibre style for Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK); it reads the PMTiles asset."
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/fl20250630pak-water-extent.thumb.jpg",
+      "type": "image/jpeg",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 128995,
+      "file:checksum": "1220aed865137e1ccb5a3eb034acfb5174d87165c20a65fa6639160b9d492a215973",
+      "title": "Thumbnail",
+      "description": "Preview image of Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK)."
     }
   },
   "links": [
