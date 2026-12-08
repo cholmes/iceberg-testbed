@@ -48,21 +48,20 @@ This catalog holds those cases in a form a client can be pointed at.
 The existing fixtures,
 [Colton Loftus's Iceberg geospatial test fixtures](https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/catalog.json),
 are small tables written with iceberg-go. They are linked from the root
-catalog as a third group. The tables here add real data at real sizes, and a
+catalog as a second group. The tables here add real data at real sizes, and a
 second writer: DuckDB.
 
 ## How it is organized
 
 | Group | Tables | Written by |
 | ----- | -----: | ---------- |
-| [`single-snapshot`](single-snapshot/catalog.json) | 10 | `gpio convert iceberg`, which uses DuckDB's catalog-free `COPY ... (FORMAT iceberg)` |
-| [`versioned`](versioned/catalog.json) | 3 | DuckDB, through a small REST catalog in this repository, then relocated |
+| [`standalone`](standalone/catalog.json) | 13 | `gpio convert iceberg` (10 tables), which uses DuckDB's catalog-free `COPY ... (FORMAT iceberg)`, and DuckDB through a small REST catalog in this repository, then relocated (3 tables) |
 | fixtures (external link) | 7 | iceberg-go, by Colton Loftus |
 
 [`TABLES.md`](TABLES.md) has the measured facts for every table: rows, data
 files, row groups, size, CRS, geometry types and snapshots.
 
-### Single snapshot
+### The tables
 
 | Table | Rows | Size | What it tests |
 | ----- | ---: | ---: | ------------- |
@@ -77,7 +76,7 @@ files, row groups, size, CRS, geometry types and snapshots.
 | `unosat-pakistan-flood-2025` | 45 | 554 MB | Rows of about 12 MB each, and `timestamptz` columns. |
 | `firms-detections-2025` | 58,352,900 | 1.16 GB | The largest: 18 data files, 1,584 row groups. |
 
-### Versioned
+### The versioned tables
 
 | Table | Snapshots | What it tests |
 | ----- | --------: | ------------- |
@@ -137,6 +136,49 @@ catalogs are the Portolan mirrors of geoBoundaries, NASA FIRMS, Global Energy
 Monitor, Global Mangrove Watch, UNOSAT, the US Census, OpenStreetMap
 aerodromes, and the open data of Sandy, Utah and East Hampton, New York.
 
+## Where the data lives
+
+Each collection's folder holds its `collection.json` and its Iceberg table,
+in a `table/` subdirectory:
+
+```
+catalog.json
+standalone/
+├── catalog.json
+├── ch-aerodromes/
+│   ├── collection.json
+│   └── table/                  <- the Iceberg `location`
+│       ├── metadata/
+│       └── data/
+├── firms-detections-live/
+│   ├── collection.json
+│   └── table/
+└── ... (13 collections)
+```
+
+A table's published location is `<root>/standalone/<name>/table`, so the
+root `catalog.json` still lives at
+`https://data.source.coop/portolan-mirrors/iceberg-testbed/catalog.json`.
+
+`table/` exists because of an Iceberg convention: a table owns everything
+under its `location`, the directory its own metadata names. A maintenance
+job such as Spark's `remove_orphan_files` walks a table's `location` and
+deletes any file there that the metadata does not reference. A
+`collection.json` or a thumbnail placed directly beside `metadata/` and
+`data/`, instead of one level up, would be exactly such a file, so this
+layout keeps every non-Iceberg file out of `location` and in the collection
+folder that contains it.
+
+A published collection's path is therefore permanent. "Relocating" a table
+means rewriting its metadata so every file in it points at a new location:
+`metadata.json`, every manifest list, every manifest, and every Puffin
+footer, each restating lengths bottom-up. That rewrite happens once, when
+the table is first published, and it writes the collection's own path into
+every one of those files. Renaming a collection or moving it to a different
+group later means relocating its table all over again, so the path a
+collection is published under is the path it keeps. Other publishers who
+copy this layout should pick that path once, for the same reason.
+
 ## How the tables were made
 
 ```sh
@@ -148,12 +190,32 @@ uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/valida
 
 # 3. Write the STAC documents and TABLES.md from the tables as written.
 uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/build_catalog.py
+
+# 4. Upload every table, or one, and the STAC documents, to Source Cooperative.
+export AWS_PROFILE=source-coop-svc
+uv run --no-project python scripts/publish.py --all --stac
 ```
 
 `scripts/sources.tsv` lists each table's source file and layout options.
 `scripts/tables.json` holds the catalog's own words: groups, keywords and
 what each table tests. Every number in a collection is read back from the
 table's `metadata.json`, Avro manifests and Parquet footers.
+
+`scripts/publish.py` is the one script that uploads: `--table NAME` for one
+table, `--all` for every table, `--stac` to also upload `catalog.json` and
+every `collection.json`, `--compare` to check local and published bytes
+against each other instead of uploading, `--legacy` with `--compare` to
+compare against the pre-migration prefix, and `--dry-run` to print what
+would upload without uploading.
+
+Uploading needs AWS CLI v2 at 2.23 or newer, or v1 at 1.37 or newer. An older
+CLI sends a `Content-MD5` header that the Source Cooperative gateway refuses
+("There were headers present in the request which were not signed").
+`scripts/publish.py` sets `AWS_REQUEST_CHECKSUM_CALCULATION=when_required`
+and `AWS_RESPONSE_CHECKSUM_VALIDATION=when_required` on every `aws` call it
+makes to avoid that header, but those two environment variables do nothing
+on an older CLI, so the upload still fails there. Run a current CLI without
+installing it as `uvx --from awscli aws`.
 
 The versioned tables need more. DuckDB 2.0.1 cannot append to a table it wrote
 without a catalog, so `scripts/rest_catalog.py` is a minimal Iceberg REST
@@ -171,7 +233,7 @@ uv run --no-project --with "duckdb==2.0.1" python scripts/build_firms_live_seed.
 
 # Rehearse each one over real HTTP from its own recorded location, then stamp
 # the published URL and write <name>.snapshots.json.
-uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/finalize.py --all
+uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/finalize.py --versioned
 
 # The live table's daily loop, rehearsed locally end to end.
 uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/dryrun_live.py
@@ -221,6 +283,15 @@ For each table it fetches `metadata.json` as a browser on another origin
 would, checks the CORS header, checks that the current snapshot is the one the
 collection names, and asks for a byte range of the manifest list. A scheduled
 workflow runs it weekly.
+
+```sh
+uv run --no-project --with "duckdb==2.0.1" python scripts/readback.py
+```
+
+`scripts/readback.py` reads every snapshot of every published table over
+HTTPS, all 13, and compares each one's row count and null-geometry count
+against `scripts/expected.json`, the committed file of recorded facts per
+table and per snapshot. It exits 1 if any check fails.
 
 ## Scope
 
