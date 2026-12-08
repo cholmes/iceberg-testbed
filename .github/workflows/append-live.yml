@@ -53,15 +53,20 @@ jobs:
   append:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Source Cooperative trusts this repository by environment, not by branch.
+    # Without this line the OIDC subject is the branch ref and sign-in is
+    # refused. The environment itself is restricted to `main` in the
+    # repository settings.
+    environment: source-coop
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       # Source Cooperative mints credentials from the GitHub OIDC token. The
-      # service account must separately TRUST this repository and ref
-      # (subject repo:cholmes/iceberg-testbed:ref:refs/heads/main); if it does
-      # not, this step fails, which is exactly where the failure belongs.
+      # service account must separately TRUST this repository and environment
+      # (subject repo:cholmes/iceberg-testbed:environment:source-coop); if it
+      # does not, this step fails, which is exactly where the failure belongs.
       - name: Sign in to Source Cooperative
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:
