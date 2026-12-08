@@ -117,7 +117,10 @@ def main(argv: list[str] | None = None) -> int:
 
     failures = []
     for name in names:
-        failures.extend(check_table(con, name, expected=expected))
+        try:
+            failures.extend(check_table(con, name, expected=expected))
+        except Exception as e:
+            failures.append(f"{name}: ERROR {e}")
 
     print()
     if failures:

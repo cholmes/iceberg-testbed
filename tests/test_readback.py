@@ -69,6 +69,33 @@ def test_diff_snapshots_flags_an_expected_snapshot_the_table_does_not_have():
     assert "7" in failures[0] and "missing" in failures[0]
 
 
+def test_a_table_that_raises_does_not_stop_the_run_and_the_run_fails(monkeypatch, capsys):
+    calls = []
+
+    def fake_check_table(con, name, *, expected):
+        calls.append(name)
+        if name == "bad-table":
+            raise RuntimeError("socket closed")
+        return []
+
+    class FakeConnection:
+        def execute(self, *args, **kwargs):
+            return self
+
+    monkeypatch.setattr(readback, "check_table", fake_check_table)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: FakeConnection())
+
+    exit_code = readback.main(["bad-table", "good-table"])
+    out = capsys.readouterr().out
+
+    # a table that raised does not stop the run: the next table is still checked
+    assert calls == ["bad-table", "good-table"]
+    # the failure is reported by table name and error, and the run fails overall
+    assert "bad-table" in out
+    assert "socket closed" in out
+    assert exit_code == 1
+
+
 def test_diff_snapshots_flags_any_null_geometry():
     failures = readback.diff_snapshots(
         "ch-aerodromes",
