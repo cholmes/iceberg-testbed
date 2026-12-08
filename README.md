@@ -138,8 +138,10 @@ aerodromes, and the open data of Sandy, Utah and East Hampton, New York.
 
 ## Where the data lives
 
-Each collection's folder holds its `collection.json` and its Iceberg table,
-in a `table/` subdirectory:
+When a publisher controls the data, the table sits in the same folder as
+the collection that describes it, so a collection folder holds its
+`collection.json` and its Iceberg table together, in a `table/`
+subdirectory:
 
 ```
 catalog.json
@@ -156,8 +158,12 @@ standalone/
 └── ... (13 collections)
 ```
 
-A table's published location is `<root>/standalone/<name>/table`, so the
-root `catalog.json` still lives at
+Data stays where it already is, and the collection only points at it, when
+the table already exists somewhere else. The fixtures linked from this
+catalog are that case, and the tiles, styles and thumbnails every
+collection here references in place, from the catalogs the data came from,
+follow the same reasoning. A table's published location is
+`<root>/standalone/<name>/table`, so the root `catalog.json` still lives at
 `https://data.source.coop/portolan-mirrors/iceberg-testbed/catalog.json`.
 
 `table/` exists because of an Iceberg convention: a table owns everything
