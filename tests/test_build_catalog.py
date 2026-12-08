@@ -1,0 +1,170 @@
+import json
+
+import pytest
+
+import build_catalog
+
+
+def _live_doc():
+    """A trimmed stand-in for the committed firms-detections-live collection.
+
+    Not the real file (which has 1 snapshot today); adjusted per the brief so
+    the assertions below have something distinctive to check.
+    """
+    return {
+        "type": "Collection",
+        "stac_version": "1.1.0",
+        "stac_extensions": [
+            "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+            "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+            "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+        ],
+        "id": "firms-detections-live",
+        "title": "Active Fire Detections (MODIS and VIIRS)",
+        "description": (
+            "A table that keeps growing.\n\n"
+            "**Source.** Active Fire Detections (MODIS and VIIRS).\n\n"
+            "**The table, as written.** 1,234,567 rows in 4 data files.\n\n"
+            "**Live.** 4 snapshots, 1,234,567 rows, newest detection 2026-12-07T05:00:00Z, "
+            "last appended 2026-12-07T05:00:00Z (+70,000 rows)."
+        ),
+        "keywords": [
+            "versioned",
+            "snapshots",
+            "time-travel",
+            "append-only",
+            "points",
+            "growing",
+            "scheduled",
+        ],
+        "license": "CC0-1.0",
+        "providers": [],
+        "extent": {
+            "spatial": {"bbox": [[-178.94673, -52.60635, 179.94733, 71.25701]]},
+            "temporal": {"interval": [["2026-11-01T00:00:00Z", "2026-12-07T05:00:00Z"]]},
+        },
+        "proj:code": "OGC:CRS84",
+        "iceberg:catalog_type": "static",
+        "iceberg:authorization_type": "none",
+        "iceberg:table_id": "testbed.firms_detections_live",
+        "iceberg:metadata_location": (
+            "https://data.source.coop/portolan-mirrors/iceberg-testbed/"
+            "tables/firms-detections-live/metadata/v4.metadata.json"
+        ),
+        "iceberg:format_version": 3,
+        "iceberg:current_snapshot_id": "4242424242424242",
+        "table:primary_geometry": "geometry",
+        "table:row_count": 1234567,
+        "table:columns": [{"name": "geometry", "type": "geometry(OGC:CRS84)"}],
+        "assets": {
+            "iceberg": {
+                "href": (
+                    "https://data.source.coop/portolan-mirrors/iceberg-testbed/"
+                    "tables/firms-detections-live/metadata/v4.metadata.json"
+                ),
+                "type": "application/vnd.apache.iceberg+json",
+                "title": "Iceberg v3 table metadata",
+                "roles": ["data", "metadata"],
+            }
+        },
+        "links": [
+            {"rel": "root", "href": "../../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
+            {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": "Versioned"},
+            {
+                "rel": "via",
+                "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
+                "type": "application/json",
+                "title": "The source collection this table was converted from",
+            },
+        ],
+    }
+
+
+def test_relocating_a_live_collection_keeps_what_the_append_job_wrote():
+    doc = _live_doc()
+    out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
+    assert out["iceberg:metadata_location"] == (
+        "https://data.source.coop/portolan-mirrors/iceberg-testbed/"
+        "standalone/firms-detections-live/table/metadata/v4.metadata.json"
+    )
+    assert out["assets"]["iceberg"]["href"] == out["iceberg:metadata_location"]
+    assert out["keywords"][:2] == ["standalone", "versioned"]
+    assert out["description"] == doc["description"]
+    assert out["table:row_count"] == 1234567
+    assert out["extent"] == doc["extent"]
+    assert out["iceberg:current_snapshot_id"] == doc["iceberg:current_snapshot_id"]
+    parent = next(link for link in out["links"] if link["rel"] == "parent")
+    assert parent["title"] == "Standalone tables"
+    # the input document is untouched
+    assert doc["iceberg:metadata_location"].startswith(
+        "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/"
+    )
+
+
+def test_the_live_collection_is_not_reseeded():
+    doc = _live_doc()
+    out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
+    assert out["description"].count("**Live.**") == 1
+    assert "seeded (no append yet)" not in out["description"]
+
+
+def test_a_uuid_named_metadata_file_survives_the_move():
+    doc = _live_doc()
+    uuid_name = "70be7d33-0f5b-4e9a-9c1a-a1b2c3d4e5f6.metadata.json"
+    doc["iceberg:metadata_location"] = (
+        f"https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/ch-aerodromes/metadata/{uuid_name}"
+    )
+    doc["assets"]["iceberg"]["href"] = doc["iceberg:metadata_location"]
+    out = build_catalog.relocate_live_collection(doc, "ch-aerodromes")
+    assert out["iceberg:metadata_location"] == (
+        f"https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table/metadata/{uuid_name}"
+    )
+    assert out["assets"]["iceberg"]["href"] == out["iceberg:metadata_location"]
+
+
+def test_a_live_collection_still_in_its_old_group_folder_is_found(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    old_dir = tmp_path / "versioned" / "firms-detections-live"
+    old_dir.mkdir(parents=True)
+    (old_dir / "collection.json").write_text("{}")
+
+    assert build_catalog.committed_collection("firms-detections-live") == (
+        tmp_path / "versioned" / "firms-detections-live" / "collection.json"
+    )
+
+
+def test_a_collection_present_in_two_folders_is_an_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    for group in ("versioned", "single-snapshot"):
+        d = tmp_path / group / "firms-detections-live"
+        d.mkdir(parents=True)
+        (d / "collection.json").write_text("{}")
+
+    with pytest.raises(SystemExit, match="firms-detections-live"):
+        build_catalog.committed_collection("firms-detections-live")
+
+
+def test_local_path_maps_a_uri_back_using_the_tables_own_location(tmp_path):
+    meta_dir = tmp_path / "metadata"
+    meta_dir.mkdir()
+    (meta_dir / "v1.metadata.json").write_text(
+        json.dumps({"location": "http://127.0.0.1:9/standalone/t/table"})
+    )
+
+    result = build_catalog.local_path(
+        tmp_path, "t", "http://127.0.0.1:9/standalone/t/table/data/x.parquet"
+    )
+    assert result == tmp_path / "data" / "x.parquet"
+
+
+def test_local_path_rejects_a_uri_outside_the_tables_location(tmp_path):
+    meta_dir = tmp_path / "metadata"
+    meta_dir.mkdir()
+    (meta_dir / "v1.metadata.json").write_text(
+        json.dumps({"location": "http://127.0.0.1:9/standalone/t/table"})
+    )
+
+    with pytest.raises(SystemExit):
+        build_catalog.local_path(
+            tmp_path, "t", "http://127.0.0.1:9/standalone/other/table/data/x.parquet"
+        )

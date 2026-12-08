@@ -27,10 +27,10 @@ from pathlib import Path
 import duckdb
 import fastavro
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import layout  # noqa: E402
+
 HERE = Path(__file__).resolve().parent.parent
-CONFIG = json.loads((HERE / "scripts" / "tables.json").read_text())
-ROOT = CONFIG["root"]
-TABLES = HERE / "build" / "tables"
 
 ICEBERG_EXT = "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json"
 TABLE_EXT = "https://stac-extensions.github.io/table/v1.2.0/schema.json"
@@ -68,8 +68,14 @@ def current_metadata(table_dir: Path) -> tuple[str, dict]:
 
 
 def local_path(table_dir: Path, name: str, uri: str) -> Path:
-    """Map a published URI recorded in the table back to its local file."""
-    prefix = f"{ROOT}/tables/{name}/"
+    """Map a published URI recorded in the table back to its local file.
+
+    The prefix comes from the table's own current ``metadata["location"]``,
+    not from config, so this works both before and after the collection (and
+    the table itself) have moved to their new published location.
+    """
+    _, metadata = current_metadata(table_dir)
+    prefix = f"{metadata['location'].rstrip('/')}/"
     if not uri.startswith(prefix):
         raise SystemExit(f"{name}: {uri} is not under {prefix}")
     return table_dir / uri[len(prefix) :]
@@ -102,7 +108,7 @@ def read_avro(path: Path) -> list[dict]:
 
 
 def table_facts(name: str, entry: dict | None = None) -> dict:
-    table_dir = TABLES / name
+    table_dir = layout.build_dir(name)
     metadata_name, metadata = current_metadata(table_dir)
     schema = next(s for s in metadata["schemas"] if s["schema-id"] == metadata["current-schema-id"])
     geoms = geometry_fields(schema)
@@ -206,7 +212,7 @@ def mb(n: int) -> str:
 
 
 def snapshot_lines(name: str) -> tuple[list[dict], str]:
-    path = TABLES / f"{name}.snapshots.json"
+    path = layout.build_dir(name).parent / f"{name}.snapshots.json"
     if not path.exists():
         return [], ""
     doc = json.loads(path.read_text())
@@ -219,9 +225,16 @@ def snapshot_lines(name: str) -> tuple[list[dict], str]:
 def build_collection(entry: dict) -> tuple[dict, dict]:
     name = entry["name"]
     facts = table_facts(name, entry)
-    source_url = f"{CONFIG['source_root']}/{entry['source']}"
+    expected_location = layout.table_location(name)
+    if facts["metadata"].get("location", "").rstrip("/") != expected_location.rstrip("/"):
+        print(
+            f"::warning::{name}: local metadata location "
+            f"{facts['metadata'].get('location')} != {expected_location} "
+            "(normal between Tasks 8 and 12)"
+        )
+    source_url = f"{layout.config()['source_root']}/{entry['source']}"
     source = fetch_json(source_url)
-    metadata_url = f"{ROOT}/tables/{name}/metadata/{facts['metadata_name']}"
+    metadata_url = f"{expected_location}/metadata/{facts['metadata_name']}"
     snapshots, snapshot_text = snapshot_lines(name)
     n_snapshots = len(facts["metadata"]["snapshots"])
 
@@ -267,7 +280,7 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         "id": name,
         "title": source.get("title", name),
         "description": "\n\n".join(parts),
-        "keywords": [entry["group"], *entry["keywords"]],
+        "keywords": [layout.group_of(name), layout.history_keyword(name), *entry["keywords"]],
         "license": source.get("license", "other"),
         "providers": [
             *source.get("providers", []),
@@ -308,7 +321,7 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         },
         "links": [
             {"rel": "root", "href": "../../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
-            {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": CONFIG["groups"][entry["group"]]["title"]},
+            {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": layout.config()["groups"][layout.group_of(name)]["title"]},
             {"rel": "via", "href": source_url, "type": "application/json", "title": "The source collection this table was converted from"},
         ],
     }
@@ -320,7 +333,7 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
             collection["links"].append(link)
     summary = {
         "name": name,
-        "group": entry["group"],
+        "group": layout.group_of(name),
         "rows": live_rows,
         "data_files": facts["data_files"],
         "row_groups": facts["row_groups"],
@@ -389,7 +402,7 @@ def live_summary(entry: dict, doc: dict) -> dict:
                 pass
     return {
         "name": entry["name"],
-        "group": entry["group"],
+        "group": layout.group_of(entry["name"]),
         "rows": doc.get("table:row_count", 0),
         "data_files": None,
         "row_groups": None,
@@ -403,36 +416,99 @@ def live_summary(entry: dict, doc: dict) -> dict:
     }
 
 
+def relocate_live_collection(doc: dict, name: str) -> dict:
+    """A moved copy of a live table's collection, touching only what the move changes.
+
+    Everything the append job owns -- the description's ``**Live.**`` line,
+    ``table:row_count``, ``extent`` and ``iceberg:current_snapshot_id`` -- is
+    left exactly as committed. Only the location-derived fields and the
+    parent link's group title move.
+    """
+    old_url = doc["iceberg:metadata_location"]
+    basename = old_url.rsplit("/", 1)[-1]
+    new_url = f"{layout.table_location(name)}/metadata/{basename}"
+    group = layout.group_of(name)
+    group_title = layout.config()["groups"][group]["title"]
+    out = dict(doc)
+    out["iceberg:metadata_location"] = new_url
+    out["assets"] = {**doc["assets"], "iceberg": {**doc["assets"]["iceberg"], "href": new_url}}
+    out["keywords"] = [group, layout.history_keyword(name), *layout.entry(name)["keywords"]]
+    out["links"] = [
+        {**link, "title": group_title} if link.get("rel") == "parent" else link
+        for link in doc["links"]
+    ]
+    return out
+
+
+def committed_collection(name: str) -> Path | None:
+    """Where the table's collection.json sits in the working tree today.
+
+    Checks the new, layout-derived path first, then falls back to wherever it
+    might still be sitting from before a group regroup -- the old group
+    folder the migration has not yet moved it out of.
+    """
+    current = HERE / layout.collection_path(name)
+    if current.exists():
+        return current
+    skip = {"build", "scripts", "docs", "tests", "node_modules"}
+    matches = [
+        p
+        for p in HERE.glob(f"*/{name}/collection.json")
+        if p.relative_to(HERE).parts[0] not in skip
+    ]
+    if len(matches) > 1:
+        found = ", ".join(str(p) for p in matches)
+        raise SystemExit(f"{name}: collection.json found in more than one place: {found}")
+    return matches[0] if matches else None
+
+
 def main() -> None:
     only_built = "--only-built" in sys.argv
     seed_live = "--seed-live" in sys.argv
-    summaries, children = [], {group: [] for group in CONFIG["groups"]}
-    for entry in CONFIG["tables"]:
-        collection_path = HERE / entry["group"] / entry["name"] / "collection.json"
+    summaries, children = [], {group: [] for group in layout.config()["groups"]}
+    for entry in layout.config()["tables"]:
+        name = entry["name"]
+        group = layout.group_of(name)
+        new_path = HERE / layout.collection_path(name)
         # A live table's collection.json is rewritten by every CI append (new
         # metadata location, snapshot id, row count, temporal end). Regenerating
-        # it from a local build would silently roll those back, so it is left
-        # exactly as committed and only linked into the catalog. `--seed-live`
-        # is the one-time bootstrap, run against the freshly built seed.
-        if entry.get("live") and collection_path.exists() and not seed_live:
-            doc = json.loads(collection_path.read_text())
-            children[entry["group"]].append((entry["name"], doc["title"]))
-            summaries.append(live_summary(entry, doc))
-            print(f"live {entry['name']}: collection left alone (the append workflow owns it)")
-            continue
-        if not (TABLES / entry["name"] / "metadata").exists():
-            if only_built:
-                print(f"skip {entry['name']}: not built")
+        # it from a local build would silently roll those back, so the
+        # committed document is only relocated (never rebuilt) and linked into
+        # the catalog. `--seed-live` is the one-time bootstrap, run against
+        # the freshly built seed.
+        if entry.get("live") and not seed_live:
+            old_path = committed_collection(name)
+            if old_path is not None:
+                doc = json.loads(old_path.read_text())
+                moved = relocate_live_collection(doc, name)
+                if new_path != old_path or moved != doc:
+                    write_json(new_path, moved)
+                    print(f"live {name}: collection relocated to {new_path.relative_to(HERE)}")
+                else:
+                    print(f"live {name}: collection left alone (the append workflow owns it)")
+                children[group].append((name, moved["title"]))
+                summaries.append(live_summary(entry, moved))
                 continue
-            raise SystemExit(f"{entry['name']}: not built (pass --only-built to skip)")
+        if not (layout.build_dir(name) / "metadata").exists():
+            if only_built:
+                print(f"skip {name}: not built")
+                continue
+            raise SystemExit(f"{name}: not built (pass --only-built to skip)")
         collection, summary = build_collection(entry)
-        write_json(collection_path, collection)
-        children[entry["group"]].append((entry["name"], collection["title"]))
+        write_json(new_path, collection)
+        children[group].append((name, collection["title"]))
         summaries.append(summary)
-        print(f"ok   {entry['name']}: {summary['rows']:,} rows, {summary['data_files']} files, {summary['row_groups']} row groups")
+        print(f"ok   {name}: {summary['rows']:,} rows, {summary['data_files']} files, {summary['row_groups']} row groups")
+
+        snapshots_list, _ = snapshot_lines(name)
+        if snapshots_list:
+            snap_entries = [{"snapshot_id": s["snapshot_id"], "rows": s["rows"]} for s in snapshots_list]
+        else:
+            snap_entries = [{"snapshot_id": collection["iceberg:current_snapshot_id"], "rows": summary["rows"]}]
+        layout.update_expected(name, rows=summary["rows"], snapshots=snap_entries)
 
     root_links = [{"rel": "root", "href": "./catalog.json", "type": "application/json", "title": "Iceberg testbed"}]
-    for group, info in CONFIG["groups"].items():
+    for group, info in layout.config()["groups"].items():
         if not children[group]:
             continue
         links = [
@@ -455,7 +531,7 @@ def main() -> None:
             },
         )
         root_links.append({"rel": "child", "href": f"./{group}/catalog.json", "type": "application/json", "title": info["title"]})
-    for wild in CONFIG.get("wild", []):
+    for wild in layout.config().get("wild", []):
         root_links.append({"rel": "child", "href": wild["href"], "type": "application/json", "title": wild["title"]})
 
     total_rows = sum(s["rows"] for s in summaries)
