@@ -218,8 +218,18 @@ def snapshot_lines(name: str) -> tuple[list[dict], str]:
     doc = json.loads(path.read_text())
     lines = []
     for i, s in enumerate(doc["snapshots"], 1):
-        lines.append(f"{i}. `{s['snapshot_id']}` ({s['operation']}, {s['rows']:,} rows): {s['description']}")
+        line = f"{i}. `{s['snapshot_id']}` ({s['operation']}, {s['rows']:,} rows)"
+        if s["description"]:
+            line += f": {s['description']}"
+        lines.append(line)
     return doc["snapshots"], "\n".join(lines)
+
+
+def include_snapshot_section(versioned: bool, snapshot_text: str) -> bool:
+    """The '**Snapshots, oldest first.**' section belongs only on a table with
+    history: a single-snapshot table's sidecar exists too (every table has
+    one), but listing its one snapshot is pointless noise."""
+    return versioned and bool(snapshot_text)
 
 
 def build_collection(entry: dict) -> tuple[dict, dict]:
@@ -260,7 +270,7 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         + (f", {facts['delete_files']} delete file{'s' if facts['delete_files'] != 1 else ''} in the current one. " if facts["delete_files"] else ". ")
         + f"{facts['files_with_bounds']} of {facts['data_files']} data files carry geometry bounds in the manifest.",
     ]
-    if snapshot_text:
+    if include_snapshot_section(layout.is_versioned(name), snapshot_text):
         parts.append("**Snapshots, oldest first.**\n\n" + snapshot_text)
     if entry.get("outcome"):
         parts.append(f"**Browser outcome.** {entry['outcome']}")

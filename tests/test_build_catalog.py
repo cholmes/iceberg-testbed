@@ -187,6 +187,43 @@ def test_a_live_table_with_no_committed_collection_is_not_silently_reseeded(tmp_
         build_catalog.main()
 
 
+def test_snapshot_lines_omits_the_colon_for_an_undescribed_snapshot(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path / name)
+    (tmp_path / "t.snapshots.json").write_text(
+        json.dumps(
+            {"snapshots": [{"snapshot_id": "7026158470797148354", "operation": "append", "rows": 87, "description": ""}]}
+        )
+    )
+
+    _, text = build_catalog.snapshot_lines("t")
+
+    line = text.splitlines()[0]
+    assert line == "1. `7026158470797148354` (append, 87 rows)"
+    assert not line.endswith(":")
+    assert not line.endswith(" ")
+
+
+def test_snapshot_lines_keeps_the_colon_form_when_a_description_exists(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path / name)
+    (tmp_path / "t.snapshots.json").write_text(
+        json.dumps(
+            {"snapshots": [{"snapshot_id": "456", "operation": "overwrite", "rows": 10, "description": "backfilled bounds"}]}
+        )
+    )
+
+    _, text = build_catalog.snapshot_lines("t")
+
+    assert text.splitlines()[0] == "1. `456` (overwrite, 10 rows): backfilled bounds"
+
+
+def test_the_snapshots_section_is_skipped_for_a_table_that_is_not_versioned():
+    assert build_catalog.include_snapshot_section(False, "1. `x` (append, 1 rows)") is False
+
+
+def test_the_snapshots_section_is_shown_for_a_versioned_table():
+    assert build_catalog.include_snapshot_section(True, "1. `x` (append, 1 rows)") is True
+
+
 def test_local_path_rejects_a_uri_outside_the_tables_location(tmp_path):
     meta_dir = tmp_path / "metadata"
     meta_dir.mkdir()
