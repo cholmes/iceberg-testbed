@@ -27,11 +27,9 @@ import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, "/Users/cholmes/repos/cng-map-widgets")
 from append_live import free_port, load_config  # noqa: E402
+from range_server import RangeRequestHandler  # noqa: E402
 from relocate import relocate, verify  # noqa: E402
-
-import serve  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 NAME = "firms-detections-live"
@@ -136,7 +134,7 @@ def main() -> int:
     root = f"http://127.0.0.1:{port}/tables/{NAME}"
     relocate(pub_table, root, verbose=False)
 
-    handler = functools.partial(serve.RangeRequestHandler, directory=str(PUB))
+    handler = functools.partial(RangeRequestHandler, directory=str(PUB))
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
 

@@ -23,57 +23,18 @@ Then it writes ``build/tables/<name>.snapshots.json`` for STAC generation.
 from __future__ import annotations
 
 import argparse
-import contextlib
-import http.server
 import json
-import os
-import socket
 import sys
-import threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from range_server import free_port, serve  # noqa: E402
 from relocate import relocate, verify  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 BUILD = REPO / "build"
 TABLES = BUILD / "tables"
 FINAL_ROOT = "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables"
-
-# The Range-capable handler from cng-map-widgets, imported rather than copied.
-# `python3 -m http.server` answers a range request with 200 + the whole file,
-# which turns every ranged read into a full download with no error -- useless
-# as a rehearsal for object storage.
-SERVE_PY_DIR = "/Users/cholmes/repos/cng-map-widgets"
-
-
-def _handler_class():
-    sys.path.insert(0, SERVE_PY_DIR)
-    import serve  # noqa: PLC0415
-
-    return serve.RangeRequestHandler
-
-
-def _free_port() -> int:
-    with contextlib.closing(socket.socket()) as s:
-        s.bind(("127.0.0.1", 0))
-        return s.getsockname()[1]
-
-
-@contextlib.contextmanager
-def range_server(directory: Path, port: int):
-    handler = _handler_class()
-    cwd = os.getcwd()
-    os.chdir(directory)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield f"http://127.0.0.1:{port}"
-    finally:
-        server.shutdown()
-        server.server_close()
-        os.chdir(cwd)
 
 
 def _connect():
@@ -152,12 +113,12 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
         raise SystemExit(f"{name}: no geometry column in the current schema")
 
     # ---------------------------------------------------- 1. dress rehearsal
-    port = _free_port()
+    port = free_port()
     local_root = f"http://127.0.0.1:{port}/tables/{name}"
     print(f"\n=== {name}: dress rehearsal at {local_root}")
     relocate(table_dir, local_root)
 
-    with range_server(BUILD, port) as base:
+    with serve(BUILD, port) as base:
         con = _connect()
         url = f"{base}/tables/{name}"
         http_snaps = read_every_snapshot(con, url, geom_col)
