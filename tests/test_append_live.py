@@ -1,6 +1,10 @@
+import json
 from pathlib import Path
 
+import pytest
+
 import append_live
+import layout
 import publish
 
 
@@ -86,4 +90,90 @@ def test_a_real_append_file_set_ends_with_the_hint_after_the_metadata_json(tmp_p
         "metadata/snap-55555.avro",
         "metadata/v4.metadata.json",
         "metadata/version-hint.text",
+    ]
+
+
+def test_append_refuses_a_published_root_the_metadata_does_not_claim(monkeypatch, tmp_path):
+    """Pins Review Focus item 4: the guard in `append()` fires before any
+    network write, which is what keeps a mid-migration run from writing to
+    the wrong place. The stub makes no real network request.
+    """
+    published_root = layout.table_location("firms-detections-live")
+
+    def fake_fetch(url, timeout=60):
+        if url.endswith("version-hint.text"):
+            return b"1"
+        if url.endswith("v1.metadata.json"):
+            return json.dumps(
+                {"location": "https://example.invalid/wrong/root", "snapshots": []}
+            ).encode()
+        raise AssertionError(f"unexpected fetch: {url}")
+
+    monkeypatch.setattr(append_live, "fetch", fake_fetch)
+
+    cfg = {
+        "name": "firms-detections-live",
+        "iceberg_table": "firms_detections_live",
+        "namespace": "testbed",
+        "time_column": "acq_datetime",
+        "source_collection": None,
+    }
+
+    with pytest.raises(SystemExit, match="refusing"):
+        append_live.append(
+            cfg, published_root=published_root, stage=tmp_path / "stage", upload=False
+        )
+
+
+def test_the_workflow_names_the_standalone_collection_path():
+    text = (layout.REPO / ".github/workflows/append-live.yml").read_text()
+    assert "standalone/firms-detections-live/collection.json" in text
+    assert "versioned/" not in text and "/tables/" not in text
+
+
+def test_the_workflow_commits_the_expectations_with_the_collection():
+    text = (layout.REPO / ".github/workflows/append-live.yml").read_text()
+    assert "scripts/expected.json" in text
+
+
+def test_an_append_adds_one_expected_snapshot_and_keeps_the_earlier_ones(tmp_path, monkeypatch):
+    path = tmp_path / "expected.json"
+    monkeypatch.setattr(layout, "expected_path", lambda: path)
+    layout.update_expected(
+        "firms-detections-live",
+        rows=281201,
+        snapshots=[{"snapshot_id": "1", "rows": 281201}],
+    )
+
+    append_live.record_expected("firms-detections-live", snapshot_id="2", total_rows=953577)
+
+    e = layout.read_expected()["tables"]["firms-detections-live"]
+    assert e["rows"] == 953577
+    assert e["snapshots"] == [
+        {"snapshot_id": "1", "rows": 281201},
+        {"snapshot_id": "2", "rows": 953577},
+    ]
+
+
+def test_record_expected_updates_the_same_snapshot_instead_of_duplicating_it(
+    tmp_path, monkeypatch
+):
+    """A re-run of the job after a partial failure must not leave two
+    entries for the same snapshot_id; it updates the last one in place.
+    """
+    path = tmp_path / "expected.json"
+    monkeypatch.setattr(layout, "expected_path", lambda: path)
+    layout.update_expected(
+        "firms-detections-live",
+        rows=281201,
+        snapshots=[{"snapshot_id": "1", "rows": 281201}],
+    )
+
+    append_live.record_expected("firms-detections-live", snapshot_id="2", total_rows=953577)
+    append_live.record_expected("firms-detections-live", snapshot_id=2, total_rows=953577)
+
+    e = layout.read_expected()["tables"]["firms-detections-live"]
+    assert e["snapshots"] == [
+        {"snapshot_id": "1", "rows": 281201},
+        {"snapshot_id": "2", "rows": 953577},
     ]

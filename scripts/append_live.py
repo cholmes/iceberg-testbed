@@ -337,6 +337,7 @@ def append(cfg: dict, *, published_root: str, stage: Path, upload: bool) -> int:
         update_collection(
             name, f"{published_root}/metadata/v{new_hint}.metadata.json", manifest
         )
+        record_expected(name, snapshot_id=current, total_rows=total)
 
     set_output(
         appended="true",
@@ -428,6 +429,27 @@ def update_collection(name: str, metadata_url: str, facts: dict) -> Path | None:
     path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
     print(f"updated {path.relative_to(REPO)}")
     return path
+
+
+def record_expected(name: str, *, snapshot_id: str, total_rows: int) -> None:
+    """Record this run's snapshot in the committed `scripts/expected.json`.
+
+    Called beside `update_collection()` so the published collection and the
+    tracked expectation change in the same run; without it `readback.py`
+    reports an unexpected snapshot after every daily append.
+
+    Safe to call twice for the same snapshot (a re-run after a partial
+    failure): if the last recorded snapshot already has this `snapshot_id`,
+    that entry is updated in place rather than duplicated.
+    """
+    snapshot_id = str(snapshot_id)
+    existing = layout.read_expected()["tables"].get(name, {}).get("snapshots", [])
+    snapshots = [dict(s) for s in existing]
+    if snapshots and snapshots[-1]["snapshot_id"] == snapshot_id:
+        snapshots[-1]["rows"] = total_rows
+    else:
+        snapshots.append({"snapshot_id": snapshot_id, "rows": total_rows})
+    layout.update_expected(name, rows=total_rows, snapshots=snapshots)
 
 
 def load_config(name: str) -> dict:

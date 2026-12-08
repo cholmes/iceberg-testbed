@@ -40,6 +40,7 @@ concurrency:
 
 env:
   TABLE: firms-detections-live
+  COLLECTION: standalone/firms-detections-live/collection.json
   S3_ROOT: s3://portolan-mirrors/iceberg-testbed
   AWS_ENDPOINT_URL_S3: https://data.source.coop
   # The Source Cooperative S3 proxy rejects a request carrying a content-md5
@@ -84,7 +85,7 @@ jobs:
           set -euo pipefail
           aws --version
           echo "--- read ---"
-          aws s3 ls "$S3_ROOT/tables/" >/dev/null
+          aws s3 ls "$S3_ROOT/standalone/" >/dev/null
           echo "--- write ---"
           printf 'run %s at %s\n' "${{ github.run_id }}" "$(date -u +%FT%TZ)" > preflight.txt
           aws s3 cp preflight.txt "$S3_ROOT/_ci/last-append-preflight.txt"
@@ -103,21 +104,20 @@ jobs:
         if: steps.append.outputs.appended == 'true' && !inputs.dry_run
         run: |
           set -euo pipefail
-          aws s3 cp "versioned/$TABLE/collection.json" \
-            "$S3_ROOT/versioned/$TABLE/collection.json" \
+          aws s3 cp "$COLLECTION" "$S3_ROOT/$COLLECTION" \
             --content-type application/json
 
       - name: Commit the collection back
         if: steps.append.outputs.appended == 'true' && !inputs.dry_run
         run: |
           set -euo pipefail
-          if git diff --quiet -- "versioned/$TABLE/collection.json"; then
+          if git diff --quiet -- "$COLLECTION" scripts/expected.json; then
             echo "collection.json unchanged"
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add "versioned/$TABLE/collection.json"
+          git add "$COLLECTION" scripts/expected.json
           git commit -m "chore($TABLE): snapshot ${{ steps.append.outputs.snapshot_id }} (+${{ steps.append.outputs.rows }} rows)"
           # Another run cannot be mid-push (see `concurrency`), but a human
           # might have; rebase rather than fail the whole append over it.
