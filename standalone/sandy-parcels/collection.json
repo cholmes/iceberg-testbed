@@ -11,6 +11,7 @@
   "title": "Parcels",
   "description": "A second projected CRS, geometry(EPSG:3566) (Utah Central State Plane, US survey feet), on 106,087 parcels with 84 columns.\n\n**Source.** Parcels. Parcels in and around Sandy City, Utah as of July, 2022. The service describes itself as current to July 2022, so it lags the county's live parcel fabric by more than three years. 106,087 multipolygon features, mirrored as GeoParquet in EPSG:3566 (NAD83(HARN) / Utah Central (ftUS)) with Web Mercator vector tiles for display. See the agent guide for the schema, the coded-value lists and queries that run.\n\n**The table, as written.** 106,087 rows in 1 data file (21.8 MB, 48 row groups, ZSTD). Geometry column `geometry` of type `geometry(EPSG:3566)`, holding multipolygon, polygon. 84 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.",
   "keywords": [
+    "standalone",
     "single-snapshot",
     "polygons",
     "projected-crs",
@@ -67,7 +68,7 @@
   "iceberg:catalog_type": "static",
   "iceberg:authorization_type": "none",
   "iceberg:table_id": "testbed.sandy_parcels",
-  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/sandy-parcels/metadata/a3faca47-3d53-4cca-8288-b77975166bc8.metadata.json",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table/metadata/a3faca47-3d53-4cca-8288-b77975166bc8.metadata.json",
   "iceberg:format_version": 3,
   "iceberg:current_snapshot_id": "2874924367116714727",
   "table:primary_geometry": "geometry",
@@ -412,7 +413,7 @@
   ],
   "assets": {
     "iceberg": {
-      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/sandy-parcels/metadata/a3faca47-3d53-4cca-8288-b77975166bc8.metadata.json",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table/metadata/a3faca47-3d53-4cca-8288-b77975166bc8.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
       "roles": [
@@ -495,7 +496,7 @@
       "rel": "parent",
       "href": "../catalog.json",
       "type": "application/json",
-      "title": "Single snapshot"
+      "title": "Standalone tables"
     },
     {
       "rel": "via",

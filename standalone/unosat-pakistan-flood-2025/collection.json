@@ -11,6 +11,7 @@
   "title": "Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK)",
   "description": "45 rows in more than 500 MB: flood-extent multipolygons of about 13 MB each, with timestamptz columns. The hardest per-row case in the set.\n\n**Source.** Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK). Water extent for Flood, Pakistan, 30 June 2025 (FL20250630PAK): 45 features merged from 23 source layers. Polygon layers with a water class column (such as `Water_Class`), or whose names mention flood, water, or inundation: satellite-detected water. The `source_layer` and `source_file` columns name the layer and file each row came from.\n\n**The table, as written.** 45 rows in 13 data files (553.6 MB, 31 row groups, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding multipolygon. 32 top-level columns. 1 snapshot. 13 of 13 data files carry geometry bounds in the manifest.",
   "keywords": [
+    "standalone",
     "single-snapshot",
     "polygons",
     "huge-geometries",
@@ -69,7 +70,7 @@
   "iceberg:catalog_type": "static",
   "iceberg:authorization_type": "none",
   "iceberg:table_id": "testbed.unosat_pakistan_flood_2025",
-  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/unosat-pakistan-flood-2025/metadata/6eaacac9-a516-4022-973f-512ca1a6df2d.metadata.json",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table/metadata/6eaacac9-a516-4022-973f-512ca1a6df2d.metadata.json",
   "iceberg:format_version": 3,
   "iceberg:current_snapshot_id": "3299161927176703741",
   "table:primary_geometry": "geometry",
@@ -206,7 +207,7 @@
   ],
   "assets": {
     "iceberg": {
-      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/unosat-pakistan-flood-2025/metadata/6eaacac9-a516-4022-973f-512ca1a6df2d.metadata.json",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table/metadata/6eaacac9-a516-4022-973f-512ca1a6df2d.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
       "roles": [
@@ -260,7 +261,7 @@
       "rel": "parent",
       "href": "../catalog.json",
       "type": "application/json",
-      "title": "Single snapshot"
+      "title": "Standalone tables"
     },
     {
       "rel": "via",

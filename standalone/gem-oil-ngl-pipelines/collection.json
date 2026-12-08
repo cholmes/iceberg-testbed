@@ -11,6 +11,7 @@
   "title": "Global Oil Infrastructure Tracker: oil and NGL pipelines (June 2026)",
   "description": "Lines rather than polygons or points, in a wide table: 54 columns, with DATE and BOOLEAN among them.\n\n**Source.** Global Oil Infrastructure Tracker: oil and NGL pipelines (June 2026). Oil and NGL pipelines, mirrored from [Global Energy Monitor's](https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/) Global Oil Infrastructure Tracker, June 2026 release. GEM's tracker catalogs midstream oil and natural gas liquids transmission pipeline infrastructure, with asset-level data and routes for operating and in-development projects worldwide, in a tracker separate from the gas pipelines, LNG terminals and LNG carriers GEM groups into its Global Gas Infrastructure Tracker. Each row is one pipeline project or segment (1,926 rows); 1,555 have a drawn route and 371 do not, because GEM tracks projects whose route is unavailable. Columns carry status, fuel (oil or NGL), capacity (reported unit and BOE/d), length, diameter, owners and parents, start and end places, and GEM's route accuracy. Use `project_id` to join to GEM's ownership data. Route precision varies from traced alignments to straight lines between endpoints. Open it in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json). Read AGENTS.md before querying: it lists the quirks and tested DuckDB queries. This mirror holds the **June 2026** release of the pipeline data. GEM updates this tracker periodically; check the [tracker page](https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/) for a newer release. The repository's weekly release check opens an issue when one appears.\n\n**The table, as written.** 1,926 rows in 1 data file (18.6 MB, 1 row group, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding multilinestring. 54 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.",
   "keywords": [
+    "standalone",
     "single-snapshot",
     "lines",
     "multilinestring",
@@ -71,7 +72,7 @@
   "iceberg:catalog_type": "static",
   "iceberg:authorization_type": "none",
   "iceberg:table_id": "testbed.gem_oil_ngl_pipelines",
-  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/gem-oil-ngl-pipelines/metadata/7df9ffd9-0667-42b3-9b63-50c2cbd7ad72.metadata.json",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table/metadata/7df9ffd9-0667-42b3-9b63-50c2cbd7ad72.metadata.json",
   "iceberg:format_version": 3,
   "iceberg:current_snapshot_id": "2960612394375857618",
   "table:primary_geometry": "geometry",
@@ -296,7 +297,7 @@
   ],
   "assets": {
     "iceberg": {
-      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/gem-oil-ngl-pipelines/metadata/7df9ffd9-0667-42b3-9b63-50c2cbd7ad72.metadata.json",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table/metadata/7df9ffd9-0667-42b3-9b63-50c2cbd7ad72.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
       "roles": [
@@ -397,7 +398,7 @@
       "rel": "parent",
       "href": "../catalog.json",
       "type": "application/json",
-      "title": "Single snapshot"
+      "title": "Standalone tables"
     },
     {
       "rel": "via",

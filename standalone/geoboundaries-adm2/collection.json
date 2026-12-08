@@ -11,6 +11,7 @@
   "title": "CGAZ ADM2 - Second-Level Administrative Boundaries",
   "description": "49,349 polygons with global extent. Spatially ordered, so a regional view should need a fraction of the table.\n\n**Source.** CGAZ ADM2 - Second-Level Administrative Boundaries. 49,349 second-level administrative units worldwide (counties, districts, municipalities, communes) from the geoBoundaries CGAZ composite, as GeoParquet 1.1 with bbox covering metadata and spatially sorted into 193 row groups of 256 rows, so one unit's geometry costs about 325 KB to fetch rather than the whole 104 MB file. A second GeoParquet file, `cgaz_adm2_display.parquet`, carries the same rows in the same order and the same row groups with geometry simplified and buffered outward, 42 MB against 104, which halves that again to about 151 KB for one unit's outline. 49,015 rows are genuine second-level units; 312 are first-level units standing in for 22 countries that have no second-level data, 20 are disputed areas and 2 are countries. Brazil alone contributes 5,570 rows. Read the agent guide: 37 rows have no name, and `shapeType` is what tells you whether a row is really an ADM2 unit.\n\n**The table, as written.** 49,349 rows in 4 data files (98.1 MB, 54 row groups, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding multipolygon, polygon. 10 top-level columns. 1 snapshot. 4 of 4 data files carry geometry bounds in the manifest.",
   "keywords": [
+    "standalone",
     "single-snapshot",
     "polygons",
     "global",
@@ -69,7 +70,7 @@
   "iceberg:catalog_type": "static",
   "iceberg:authorization_type": "none",
   "iceberg:table_id": "testbed.geoboundaries_adm2",
-  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/geoboundaries-adm2/metadata/3dc318a0-9acf-47ef-9bcb-d519dd110a60.metadata.json",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table/metadata/3dc318a0-9acf-47ef-9bcb-d519dd110a60.metadata.json",
   "iceberg:format_version": 3,
   "iceberg:current_snapshot_id": "6004872539197687556",
   "table:primary_geometry": "geometry",
@@ -118,7 +119,7 @@
   ],
   "assets": {
     "iceberg": {
-      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/geoboundaries-adm2/metadata/3dc318a0-9acf-47ef-9bcb-d519dd110a60.metadata.json",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table/metadata/3dc318a0-9acf-47ef-9bcb-d519dd110a60.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
       "roles": [
@@ -204,7 +205,7 @@
       "rel": "parent",
       "href": "../catalog.json",
       "type": "application/json",
-      "title": "Single snapshot"
+      "title": "Standalone tables"
     },
     {
       "rel": "via",

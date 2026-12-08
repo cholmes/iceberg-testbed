@@ -11,6 +11,7 @@
   "title": "Runways, taxiways and aprons (OpenStreetMap)",
   "description": "Mixed geometry types in one column (points, lines, polygons, multipolygons), a MAP(string, string) column of OSM tags, and a timestamp. 527,293 rows.\n\n**Source.** Runways, taxiways and aprons (OpenStreetMap). The inside of the world's airfields as mapped in [OpenStreetMap](https://www.openstreetmap.org/): 527,293 runways, taxiways, taxilanes, stopways, aprons, helipads, gates and launch pads, as lines, areas and points, from the [Overture Maps](https://overturemaps.org/) base theme. Each feature keeps its OSM tags (runway designator, surface, width), a derived paved/unpaved surface class and length, and a link to the OSM aerodrome outline it lies in, and through it to OurAirports. © OpenStreetMap contributors, under the ODbL. Read the AGENTS.md guide before you query.\n\n**The table, as written.** 527,293 rows in 3 data files (85.6 MB, 91 row groups, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding linestring, multipolygon, point, polygon. 29 top-level columns. 1 snapshot. 3 of 3 data files carry geometry bounds in the manifest.",
   "keywords": [
+    "standalone",
     "single-snapshot",
     "mixed-geometry",
     "map-column",
@@ -78,7 +79,7 @@
   "iceberg:catalog_type": "static",
   "iceberg:authorization_type": "none",
   "iceberg:table_id": "testbed.osm_airfield_features",
-  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/osm-airfield-features/metadata/0755361d-4cfa-4b1d-a9d9-1e946162945d.metadata.json",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table/metadata/0755361d-4cfa-4b1d-a9d9-1e946162945d.metadata.json",
   "iceberg:format_version": 3,
   "iceberg:current_snapshot_id": "6410760095484626917",
   "table:primary_geometry": "geometry",
@@ -203,7 +204,7 @@
   ],
   "assets": {
     "iceberg": {
-      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/osm-airfield-features/metadata/0755361d-4cfa-4b1d-a9d9-1e946162945d.metadata.json",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table/metadata/0755361d-4cfa-4b1d-a9d9-1e946162945d.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
       "roles": [
@@ -303,7 +304,7 @@
       "rel": "parent",
       "href": "../catalog.json",
       "type": "application/json",
-      "title": "Single snapshot"
+      "title": "Standalone tables"
     },
     {
       "rel": "via",

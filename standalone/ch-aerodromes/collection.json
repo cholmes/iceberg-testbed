@@ -11,6 +11,7 @@
   "title": "Aerodromes of Switzerland (FOCA)",
   "description": "The smallest table here: 87 points. A client should draw all of it from one small read.\n\n**Source.** Aerodromes of Switzerland (FOCA). The 87 aerodromes and heliports of Switzerland in the Federal Office of Civil Aviation's (FOCA, BAZL) layer 'Civil and military aerodromes', as points. FOCA classifies each in four languages (public-use aerodrome, private airfield, military, joint civil-military, water aerodrome, heliport) and, for airfields, says whether the runway is paved. This catalog adds English-derived classes for type, surface and access, and a join to OurAirports. FOCA states that the layer is not an official aeronautical data publication. Open use, source must be provided.\n\n**The table, as written.** 87 rows in 1 data file (16.8 kB, 1 row group, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding point. 24 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.",
   "keywords": [
+    "standalone",
     "single-snapshot",
     "points",
     "tiny",
@@ -69,7 +70,7 @@
   "iceberg:catalog_type": "static",
   "iceberg:authorization_type": "none",
   "iceberg:table_id": "testbed.ch_aerodromes",
-  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/ch-aerodromes/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json",
   "iceberg:format_version": 3,
   "iceberg:current_snapshot_id": "7026158470797148354",
   "table:primary_geometry": "geometry",
@@ -174,7 +175,7 @@
   ],
   "assets": {
     "iceberg": {
-      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/ch-aerodromes/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
       "roles": [
@@ -274,7 +275,7 @@
       "rel": "parent",
       "href": "../catalog.json",
       "type": "application/json",
-      "title": "Single snapshot"
+      "title": "Standalone tables"
     },
     {
       "rel": "via",

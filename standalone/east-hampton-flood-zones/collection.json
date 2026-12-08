@@ -11,6 +11,7 @@
   "title": "FEMA Flood Zones, 2009",
   "description": "A geometry(EPSG:2263) column: New York Long Island State Plane, in US survey feet. A client must reproject, and must not read the manifest bounds as degrees.\n\n**Source.** FEMA Flood Zones, 2009. Flood hazard zones from the Suffolk County Flood Insurance Rate Map effective September 25, 2009. The layer covers all of Suffolk County. FEMA publishes the current flood zones in the [National Flood Hazard Layer](https://www.fema.gov/flood-maps/national-flood-hazard-layer). Use it for any flood insurance or permit question. Read AGENTS.md for the column meanings and tested queries.\n\n**The table, as written.** 4,796 rows in 1 data file (21.2 MB, 9 row groups, ZSTD). Geometry column `geometry` of type `geometry(EPSG:2263)`, holding polygon. 8 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.",
   "keywords": [
+    "standalone",
     "single-snapshot",
     "polygons",
     "projected-crs",
@@ -73,7 +74,7 @@
   "iceberg:catalog_type": "static",
   "iceberg:authorization_type": "none",
   "iceberg:table_id": "testbed.east_hampton_flood_zones",
-  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/east-hampton-flood-zones/metadata/cb53f4b7-634b-4247-8180-63a48e49f158.metadata.json",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table/metadata/cb53f4b7-634b-4247-8180-63a48e49f158.metadata.json",
   "iceberg:format_version": 3,
   "iceberg:current_snapshot_id": "8333191250042570717",
   "table:primary_geometry": "geometry",
@@ -114,7 +115,7 @@
   ],
   "assets": {
     "iceberg": {
-      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/east-hampton-flood-zones/metadata/cb53f4b7-634b-4247-8180-63a48e49f158.metadata.json",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table/metadata/cb53f4b7-634b-4247-8180-63a48e49f158.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
       "roles": [
@@ -175,7 +176,7 @@
       "rel": "parent",
       "href": "../catalog.json",
       "type": "application/json",
-      "title": "Single snapshot"
+      "title": "Standalone tables"
     },
     {
       "rel": "via",

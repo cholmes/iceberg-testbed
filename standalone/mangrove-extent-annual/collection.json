@@ -11,6 +11,7 @@
   "title": "Annual mangrove extent, vector",
   "description": "Past releases as snapshots: each year's mangrove extent replaces the last, so time travel shows the 2023, 2024 or 2025 extent.\n\n**Source.** Annual mangrove extent, vector. Mangrove extent polygons for each year from 1985 to 2025, 1.07 to 1.55 million polygons per year, with the country each polygon falls in. The GeoParquet is partitioned by year: `s3://portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/year=*/*.parquet`. Read AGENTS.md before you query.\n\n**The table, as written.** 1,551,714 rows (4,242,368 before deletes) in 25 data files (616.2 MB, 341 row groups, SNAPPY). Geometry column `geom` of type `geometry(EPSG:4326)`, holding polygon. 5 top-level columns. 3 snapshots, 16 delete files in the current one. 25 of 25 data files carry geometry bounds in the manifest.\n\n**Snapshots, oldest first.**\n\n1. `7565244709429661446` (append, 1,336,854 rows): Create the table and load the 2023 global mangrove extent.\n2. `6088198388088520969` (overwrite, 1,353,800 rows): Replace the whole extent with the 2024 release: every prior row retired by a deletion vector, 2024 written fresh.\n3. `3028697894555241263` (overwrite, 1,551,714 rows): Replace the whole extent with the 2025 release: every prior row retired by a deletion vector, 2025 written fresh.",
   "keywords": [
+    "standalone",
     "versioned",
     "snapshots",
     "time-travel",
@@ -70,7 +71,7 @@
   "iceberg:catalog_type": "static",
   "iceberg:authorization_type": "none",
   "iceberg:table_id": "testbed.mangrove_extent_annual",
-  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/mangrove-extent-annual/metadata/v3.metadata.json",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table/metadata/v3.metadata.json",
   "iceberg:format_version": 3,
   "iceberg:current_snapshot_id": "3028697894555241263",
   "table:primary_geometry": "geom",
@@ -99,7 +100,7 @@
   ],
   "assets": {
     "iceberg": {
-      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables/mangrove-extent-annual/metadata/v3.metadata.json",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table/metadata/v3.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
       "roles": [
@@ -153,7 +154,7 @@
       "rel": "parent",
       "href": "../catalog.json",
       "type": "application/json",
-      "title": "Versioned"
+      "title": "Standalone tables"
     },
     {
       "rel": "via",
