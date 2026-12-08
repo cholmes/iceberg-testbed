@@ -48,11 +48,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import layout  # noqa: E402
+import publish  # noqa: E402
 from relocate import relocate, verify  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 CONFIG_PATH = REPO / "scripts" / "tables.json"
-S3_ROOT = "s3://portolan-mirrors/iceberg-testbed"
 
 
 # --------------------------------------------------------------------- helpers
@@ -293,16 +294,10 @@ def append(cfg: dict, *, published_root: str, stage: Path, upload: bool) -> int:
         raise SystemExit("relocation left a file:// path behind; refusing to upload")
 
     new_hint = (table_dir / "metadata" / "version-hint.text").read_text().strip()
-    new_metadata = table_dir / "metadata" / f"v{new_hint}.metadata.json"
 
     # metadata.json last, then version-hint.text: a client that reads the hint
     # must never be sent to a metadata.json that is not there yet.
-    ordered: list[Path] = [
-        p for p in new_files
-        if p != new_metadata and p.name != "version-hint.text"
-    ]
-    ordered.append(new_metadata)
-    ordered.append(table_dir / "metadata" / "version-hint.text")
+    ordered = publish.upload_order(new_files, table_dir)
 
     print("\nfiles to publish, in order:")
     for p in ordered:
@@ -340,18 +335,7 @@ def append(cfg: dict, *, published_root: str, stage: Path, upload: bool) -> int:
     )
 
     if upload:
-        env = {
-            **os.environ,
-            # The Source Cooperative S3 proxy refuses a request carrying an
-            # unsigned content-md5 header ("headers present in the request
-            # which were not signed"), which newer AWS CLIs add by default.
-            "AWS_REQUEST_CHECKSUM_CALCULATION": "when_required",
-            "AWS_RESPONSE_CHECKSUM_VALIDATION": "when_required",
-        }
-        for p in ordered:
-            dest = f"{S3_ROOT}/tables/{name}/{p.relative_to(table_dir)}"
-            print(f"upload {dest}")
-            subprocess.run(["aws", "s3", "cp", str(p), dest], check=True, env=env)
+        publish.upload_files(ordered, table_dir=table_dir, prefix=layout.table_prefix(name))
 
     return 0
 
@@ -404,7 +388,7 @@ def update_collection(name: str, metadata_url: str, facts: dict) -> Path | None:
     `build_catalog.py` wrote it. The live line is replaced wholesale rather
     than regex-edited out of the generated prose, so this stays deterministic.
     """
-    path = REPO / "versioned" / name / "collection.json"
+    path = REPO / layout.collection_path(name)
     if not path.exists():
         print(f"(no collection at {path}; skipping the STAC update)")
         return None
@@ -463,9 +447,7 @@ def main() -> int:
     if args.source_template:
         cfg = {**cfg, "source_template": args.source_template, "source_collection": None}
     cfg["_update_collection"] = not args.no_collection
-    root = args.published_root or (
-        f"{json.loads(CONFIG_PATH.read_text())['root']}/tables/{args.config}"
-    )
+    root = args.published_root or layout.table_location(args.config)
     return append(cfg, published_root=root, stage=Path(args.stage), upload=args.upload)
 
 

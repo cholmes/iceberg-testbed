@@ -1,0 +1,337 @@
+import json
+import subprocess
+from pathlib import Path
+
+import layout
+import publish
+
+
+def _touch(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("x")
+
+
+# --------------------------------------------------------------------- order
+def test_version_hint_is_uploaded_last_and_data_first(tmp_path):
+    paths = [
+        tmp_path / "metadata" / "version-hint.text",
+        tmp_path / "metadata" / "v2.metadata.json",
+        tmp_path / "data" / "b.puffin",
+        tmp_path / "metadata" / "snap-1.avro",
+        tmp_path / "data" / "a.parquet",
+    ]
+    for p in paths:
+        _touch(p)
+
+    ordered = publish.upload_order(paths, tmp_path)
+    rel = [str(p.relative_to(tmp_path)) for p in ordered]
+    assert rel == [
+        "data/a.parquet",
+        "data/b.puffin",
+        "metadata/snap-1.avro",
+        "metadata/v2.metadata.json",
+        "metadata/version-hint.text",
+    ]
+
+
+def test_a_uuid_named_metadata_json_still_sorts_before_the_hint(tmp_path):
+    hint = tmp_path / "metadata" / "version-hint.text"
+    meta = tmp_path / "metadata" / "70be7d33-0f5b-4e9a-9c1a-a1b2c3d4e5f6.metadata.json"
+    _touch(hint)
+    _touch(meta)
+
+    assert publish.upload_order([hint, meta], tmp_path) == [meta, hint]
+
+
+def test_a_realistic_append_file_set_orders_data_then_both_avro_files_then_metadata_then_hint(
+    tmp_path,
+):
+    data_file = tmp_path / "data" / "00000-1234-abcd.parquet"
+    manifest = tmp_path / "metadata" / "abcd1234-m0.avro"
+    manifest_list = tmp_path / "metadata" / "snap-98765.avro"
+    metadata_json = tmp_path / "metadata" / "v4.metadata.json"
+    hint = tmp_path / "metadata" / "version-hint.text"
+    paths = [manifest_list, hint, data_file, metadata_json, manifest]
+    for p in paths:
+        _touch(p)
+
+    ordered = publish.upload_order(paths, tmp_path)
+    rel = [str(p.relative_to(tmp_path)) for p in ordered]
+    assert rel == [
+        "data/00000-1234-abcd.parquet",
+        "metadata/abcd1234-m0.avro",
+        "metadata/snap-98765.avro",
+        "metadata/v4.metadata.json",
+        "metadata/version-hint.text",
+    ]
+
+
+def test_an_unrecognized_file_sorts_with_the_data_tier_not_after_the_hint(tmp_path):
+    hint = tmp_path / "metadata" / "version-hint.text"
+    surprise = tmp_path / "metadata" / "stats.puffin"
+    _touch(hint)
+    _touch(surprise)
+
+    assert publish.upload_order([hint, surprise], tmp_path) == [surprise, hint]
+
+
+# ---------------------------------------------------------------- content type
+def test_content_types_match_the_spec():
+    assert publish.content_type(Path("a/version-hint.text")) == "text/plain"
+    assert publish.content_type(Path("a/collection.json")) == "application/json"
+    for suffix in (".avro", ".parquet", ".puffin"):
+        assert publish.content_type(Path("a/x" + suffix)) == "application/octet-stream"
+    assert publish.content_type(Path("a/x.unknown")) == "application/octet-stream"
+
+
+# -------------------------------------------------------------------- uploads
+def test_upload_files_sets_a_content_type_on_every_object(tmp_path, monkeypatch):
+    files = [
+        tmp_path / "data" / "a.parquet",
+        tmp_path / "metadata" / "snap-1.avro",
+        tmp_path / "metadata" / "v1.metadata.json",
+        tmp_path / "metadata" / "version-hint.text",
+    ]
+    for p in files:
+        _touch(p)
+
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    keys = publish.upload_files(files, table_dir=tmp_path, prefix="s3://bucket/table")
+
+    assert len(calls) == 4
+    assert all("--content-type" in c for c in calls)
+
+    ordered = publish.upload_order(files, tmp_path)
+    expected_keys = [f"s3://bucket/table/{p.relative_to(tmp_path).as_posix()}" for p in ordered]
+    assert keys == expected_keys
+
+
+def test_upload_never_issues_a_delete(tmp_path, monkeypatch):
+    f = tmp_path / "data" / "a.parquet"
+    _touch(f)
+
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+    publish.upload_files([f], table_dir=tmp_path, prefix="s3://bucket/table")
+
+    for cmd in calls:
+        assert "rm" not in cmd
+        assert "--delete" not in cmd
+
+
+def test_dry_run_never_calls_subprocess(tmp_path, monkeypatch):
+    f = tmp_path / "data" / "a.parquet"
+    _touch(f)
+
+    def fail_run(*a, **k):
+        raise AssertionError("subprocess.run must not be called during a dry run")
+
+    monkeypatch.setattr(publish.subprocess, "run", fail_run)
+
+    keys = publish.upload_files(
+        [f], table_dir=tmp_path, prefix="s3://bucket/table", dry_run=True
+    )
+    assert keys == ["s3://bucket/table/data/a.parquet"]
+
+
+def test_upload_table_uploads_every_file_under_build_dir(tmp_path, monkeypatch):
+    _touch(tmp_path / "data" / "a.parquet")
+    _touch(tmp_path / "metadata" / "version-hint.text")
+
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://bucket/table")
+
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    keys = publish.upload_table("some-table")
+    assert keys == [
+        "s3://bucket/table/data/a.parquet",
+        "s3://bucket/table/metadata/version-hint.text",
+    ]
+    assert len(calls) == 2
+
+
+def test_upload_stac_uploads_catalog_and_every_collection(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    monkeypatch.setattr(layout, "table_names", lambda cfg=None: ["t1"])
+    monkeypatch.setattr(
+        layout, "collection_path", lambda name, cfg=None: f"standalone/{name}/collection.json"
+    )
+    monkeypatch.setattr(layout, "s3_root", lambda cfg=None: "s3://bucket/root")
+
+    _touch(tmp_path / "catalog.json")
+    _touch(tmp_path / "standalone" / "catalog.json")
+    _touch(tmp_path / "standalone" / "t1" / "collection.json")
+
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    keys = publish.upload_stac()
+    assert keys == [
+        "s3://bucket/root/catalog.json",
+        "s3://bucket/root/standalone/catalog.json",
+        "s3://bucket/root/standalone/t1/collection.json",
+    ]
+    assert all("--content-type" in c and "application/json" in c for c in calls)
+
+
+# -------------------------------------------------------------------- compare
+def test_a_multipart_etag_is_not_treated_as_a_checksum(monkeypatch):
+    def fake_run(cmd, **kwargs):
+        assert cmd[:3] == ["aws", "s3api", "list-objects-v2"]
+        payload = {
+            "Contents": [
+                {
+                    "Key": "p/data/big.parquet",
+                    "Size": 100,
+                    "ETag": '"56edf983bdecabfdcf2bb0a45bec5fdd-8"',
+                }
+            ]
+        }
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    objects = publish.remote_objects("s3://b/p")
+    assert objects["data/big.parquet"] == (100, None)
+
+
+def test_compare_passes_on_a_multipart_object_whose_size_matches(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/p")
+    _touch(tmp_path / "data" / "big.parquet")
+    (tmp_path / "data" / "big.parquet").write_bytes(b"x" * 100)
+
+    def fake_run(cmd, **kwargs):
+        payload = {
+            "Contents": [
+                {
+                    "Key": "p/data/big.parquet",
+                    "Size": 100,
+                    "ETag": '"deadbeefdeadbeefdeadbeefdeadbeef-3"',
+                }
+            ]
+        }
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    assert publish.compare_table("big-table") == []
+
+
+def test_compare_reports_a_size_difference_naming_the_key(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/p")
+    _touch(tmp_path / "data" / "big.parquet")
+    (tmp_path / "data" / "big.parquet").write_bytes(b"x" * 100)
+
+    def fake_run(cmd, **kwargs):
+        payload = {
+            "Contents": [
+                {
+                    "Key": "p/data/big.parquet",
+                    "Size": 99,
+                    "ETag": '"deadbeefdeadbeefdeadbeefdeadbeef"',
+                }
+            ]
+        }
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    diffs = publish.compare_table("big-table")
+    assert len(diffs) == 1
+    assert "data/big.parquet" in diffs[0]
+
+
+def test_compare_reports_a_missing_remote_object(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/p")
+    _touch(tmp_path / "data" / "only-local.parquet")
+
+    def fake_run(cmd, **kwargs):
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps({}), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    diffs = publish.compare_table("some-table")
+    assert len(diffs) == 1
+    assert "data/only-local.parquet" in diffs[0]
+    assert "missing" in diffs[0]
+
+
+def test_compare_uses_the_legacy_prefix_when_asked(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/new-prefix")
+    monkeypatch.setattr(layout, "legacy_table_prefix", lambda name: "s3://b/old-prefix")
+    _touch(tmp_path / "data" / "a.parquet")
+    (tmp_path / "data" / "a.parquet").write_bytes(b"x" * 10)
+
+    seen_prefixes = []
+
+    def fake_run(cmd, **kwargs):
+        seen_prefixes.append(cmd[cmd.index("--prefix") + 1])
+        payload = {"Contents": [{"Key": f"{seen_prefixes[-1]}/data/a.parquet", "Size": 10,
+                                  "ETag": '"abc-2"'}]}
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    assert publish.compare_table("some-table", legacy=True) == []
+    assert seen_prefixes == ["old-prefix"]
+
+
+# ------------------------------------------------------------------------ cli
+def test_main_exits_1_when_compare_finds_a_difference(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/p")
+    _touch(tmp_path / "data" / "big.parquet")
+    (tmp_path / "data" / "big.parquet").write_bytes(b"x" * 100)
+
+    def fake_run(cmd, **kwargs):
+        payload = {"Contents": [{"Key": "p/data/big.parquet", "Size": 99, "ETag": '"abc"'}]}
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    rc = publish.main(["--table", "t", "--compare"])
+    assert rc == 1
+
+
+def test_main_exits_0_when_compare_finds_nothing(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/p")
+    _touch(tmp_path / "data" / "big.parquet")
+    (tmp_path / "data" / "big.parquet").write_bytes(b"x" * 100)
+
+    def fake_run(cmd, **kwargs):
+        payload = {"Contents": [{"Key": "p/data/big.parquet", "Size": 100, "ETag": '"abc-2"'}]}
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    rc = publish.main(["--table", "t", "--compare"])
+    assert rc == 0
