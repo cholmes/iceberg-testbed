@@ -217,6 +217,21 @@ def rest_catalog(stage: Path):
             proc.wait(timeout=5)
 
 
+def files_to_publish(new_files: list[Path], table_dir: Path) -> set[Path]:
+    """`new_files` plus ``metadata/version-hint.text``, which the commit
+    rewrites in place at the same path it was seeded with (see the seeding
+    a few lines above ``pre_existing`` in ``append()``), so it is never
+    picked up by the identity scan that builds `new_files` even though its
+    contents changed. Omitting it would mean a run reports success while the
+    published hint keeps pointing at the previous snapshot.
+
+    ``publish.upload_order`` puts ``metadata.json`` last and
+    ``version-hint.text`` after that: a client that reads the hint must
+    never be sent to a metadata.json that is not there yet.
+    """
+    return {*new_files, table_dir / "metadata" / "version-hint.text"}
+
+
 # ------------------------------------------------------------------- the append
 def append(cfg: dict, *, published_root: str, stage: Path, upload: bool) -> int:
     name = cfg["name"]
@@ -295,9 +310,7 @@ def append(cfg: dict, *, published_root: str, stage: Path, upload: bool) -> int:
 
     new_hint = (table_dir / "metadata" / "version-hint.text").read_text().strip()
 
-    # metadata.json last, then version-hint.text: a client that reads the hint
-    # must never be sent to a metadata.json that is not there yet.
-    ordered = publish.upload_order(new_files, table_dir)
+    ordered = publish.upload_order(files_to_publish(new_files, table_dir), table_dir)
 
     print("\nfiles to publish, in order:")
     for p in ordered:

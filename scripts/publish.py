@@ -146,8 +146,13 @@ def remote_objects(prefix: str) -> dict[str, tuple[int, str | None]]:
     if not prefix.startswith("s3://"):
         raise ValueError(f"not an s3:// prefix: {prefix!r}")
     bucket, _, key_prefix = prefix[len("s3://"):].partition("/")
+    # list-objects-v2's --prefix is a plain string match, not a directory
+    # match: "table" also matches a sibling key under "table-old/" or
+    # "tableau/". The trailing slash makes the match (and the slice below
+    # that turns a key into a path relative to it) a directory boundary.
+    list_prefix = key_prefix.rstrip("/") + "/"
     result = subprocess.run(
-        ["aws", "s3api", "list-objects-v2", "--bucket", bucket, "--prefix", key_prefix],
+        ["aws", "s3api", "list-objects-v2", "--bucket", bucket, "--prefix", list_prefix],
         check=True,
         env=_env(),
         capture_output=True,
@@ -156,7 +161,7 @@ def remote_objects(prefix: str) -> dict[str, tuple[int, str | None]]:
     data = json.loads(result.stdout or "{}")
     objects: dict[str, tuple[int, str | None]] = {}
     for obj in data.get("Contents", []):
-        rel = obj["Key"][len(key_prefix):].lstrip("/")
+        rel = obj["Key"][len(list_prefix):]
         etag = obj.get("ETag", "").strip('"')
         md5 = None if "-" in etag else etag
         objects[rel] = (obj["Size"], md5)

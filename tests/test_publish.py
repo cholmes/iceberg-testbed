@@ -294,14 +294,42 @@ def test_compare_uses_the_legacy_prefix_when_asked(tmp_path, monkeypatch):
 
     def fake_run(cmd, **kwargs):
         seen_prefixes.append(cmd[cmd.index("--prefix") + 1])
-        payload = {"Contents": [{"Key": f"{seen_prefixes[-1]}/data/a.parquet", "Size": 10,
+        payload = {"Contents": [{"Key": f"{seen_prefixes[-1]}data/a.parquet", "Size": 10,
                                   "ETag": '"abc-2"'}]}
         return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
 
     monkeypatch.setattr(publish.subprocess, "run", fake_run)
 
     assert publish.compare_table("some-table", legacy=True) == []
-    assert seen_prefixes == ["old-prefix"]
+    assert seen_prefixes == ["old-prefix/"]
+
+
+def test_the_list_prefix_has_a_trailing_slash_so_a_sibling_table_is_not_mixed_in(monkeypatch):
+    """`table` must not also list keys under `table-old/` or `tableau/`.
+
+    list-objects-v2's own `--prefix` match is a plain string match, done
+    server-side: AWS only ever returns a key that starts with the exact
+    string it was given. The fake here stands in for that filtering, over a
+    candidate pool that includes a sibling table whose name merely starts
+    with the same string, so this only passes if the code sends a
+    slash-terminated prefix -- the same bug the old `"table"` (no slash)
+    prefix would have let through.
+    """
+    candidates = [
+        {"Key": "table/data/a.parquet", "Size": 10, "ETag": '"abc"'},
+        {"Key": "table-old/data/sibling.parquet", "Size": 5, "ETag": '"def"'},
+    ]
+
+    def fake_run(cmd, **kwargs):
+        prefix = cmd[cmd.index("--prefix") + 1]
+        matched = [c for c in candidates if c["Key"].startswith(prefix)]
+        payload = {"Contents": matched}
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    objects = publish.remote_objects("s3://bucket/table")
+    assert objects == {"data/a.parquet": (10, "abc")}
 
 
 # ------------------------------------------------------------------------ cli
