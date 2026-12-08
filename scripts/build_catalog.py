@@ -230,7 +230,7 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         print(
             f"::warning::{name}: local metadata location "
             f"{facts['metadata'].get('location')} != {expected_location} "
-            "(normal between Tasks 8 and 12)"
+            "(the local files have not been relocated to this location yet)"
         )
     source_url = f"{layout.config()['source_root']}/{entry['source']}"
     source = fetch_json(source_url)
@@ -489,6 +489,9 @@ def main() -> None:
                 children[group].append((name, moved["title"]))
                 summaries.append(live_summary(entry, moved))
                 continue
+            raise SystemExit(
+                f"{name}: live table has no committed collection; pass --seed-live to bootstrap one"
+            )
         if not (layout.build_dir(name) / "metadata").exists():
             if only_built:
                 print(f"skip {name}: not built")

@@ -118,6 +118,20 @@ def check(con, url: str, label: str, before: dict[str, str], pub_table: Path) ->
         raise SystemExit("a file:// survived into the published stand-in")
 
 
+def check_some_run_appended(appended: int) -> None:
+    """Fail loudly if every run was a no-op.
+
+    If every stand-in window is older than the table's watermark, each
+    iteration takes the NO-OP branch, `check()` passes trivially, and the
+    script would exit 0 having never exercised an append.
+    """
+    if not appended:
+        raise SystemExit(
+            "no run appended anything: the append path was not exercised "
+            "(the stand-in windows are older than the table's watermark)"
+        )
+
+
 def main() -> int:
     cfg = load_config(NAME)
     if not SEED.exists():
@@ -150,6 +164,7 @@ def main() -> int:
         print(f"\n=== seed published at {root}")
         check(con, root, "seed", sha_tree(pub_table), pub_table)
 
+        appended = 0
         for run, window in enumerate(windows, 1):
             print(f"\n=== run {run}: window {window.name}")
             before = sha_tree(pub_table)
@@ -175,6 +190,7 @@ def main() -> int:
                 continue
 
             manifest = json.loads(manifest_path.read_text())
+            appended += 1
             table_dir = STAGE / cfg.get("namespace", "testbed") / cfg["iceberg_table"]
             for rel in manifest["upload_order"]:  # the workflow's `aws s3 cp` loop
                 dest = pub_table / rel
@@ -183,6 +199,7 @@ def main() -> int:
             print(f"  published {len(manifest['upload_order'])} new files "
                   f"({manifest['new_metadata']} last)")
             check(con, root, f"run {run}", before, pub_table)
+        check_some_run_appended(appended)
     finally:
         srv.shutdown()
         con.close()

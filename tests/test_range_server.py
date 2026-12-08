@@ -1,3 +1,4 @@
+import io
 import os
 import urllib.request
 from pathlib import Path
@@ -50,6 +51,28 @@ def test_every_response_carries_a_permissive_cors_header(tmp_path):
     with range_server.serve(tmp_path) as base:
         _, _, headers = _get(f"{base}/blob.bin")
     assert headers["Access-Control-Allow-Origin"] == "*"
+
+
+def test_range_length_is_cleared_after_copyfile_so_a_later_plain_get_is_not_truncated():
+    """B4: `_range_length` must not survive past the ranged response that set
+    it. `RangeRequestHandler` uses HTTP/1.0 (the `http.server` default,
+    unchanged here), so each real request gets a fresh handler instance and
+    a real two-requests-one-connection reproduction isn't reachable over a
+    socket; this calls `copyfile` directly on one handler instance to pin the
+    state it must not leak, as the finding allows.
+    """
+    handler = range_server.RangeRequestHandler.__new__(range_server.RangeRequestHandler)
+    handler._range_length = 5
+
+    handler.copyfile(io.BytesIO(b"hello world"), io.BytesIO())
+
+    assert not hasattr(handler, "_range_length")
+
+    # a later plain GET on the same instance (no `_range_length` set) must
+    # copy the whole stream, not whatever length a prior range left behind
+    out = io.BytesIO()
+    handler.copyfile(io.BytesIO(b"a brand new full response"), out)
+    assert out.getvalue() == b"a brand new full response"
 
 
 def test_serve_does_not_change_the_working_directory(tmp_path):

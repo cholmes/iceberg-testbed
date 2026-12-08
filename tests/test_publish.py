@@ -2,6 +2,8 @@ import json
 import subprocess
 from pathlib import Path
 
+import pytest
+
 import layout
 import publish
 
@@ -169,13 +171,88 @@ def test_upload_table_uploads_every_file_under_build_dir(tmp_path, monkeypatch):
     assert len(calls) == 2
 
 
-def test_upload_stac_uploads_catalog_and_every_collection(tmp_path, monkeypatch):
+# ---------------------------------------------------------- table_files (B2)
+def test_table_files_excludes_a_stray_dotfile_inside_metadata_and_a_stray_table_root_file(
+    tmp_path,
+):
+    _touch(tmp_path / "data" / "a.parquet")
+    _touch(tmp_path / "metadata" / "version-hint.text")
+    _touch(tmp_path / "metadata" / ".DS_Store")
+    _touch(tmp_path / "stray.txt")
+
+    files = publish.table_files(tmp_path)
+    rel = sorted(p.relative_to(tmp_path).as_posix() for p in files)
+    assert rel == ["data/a.parquet", "metadata/version-hint.text"]
+
+
+def test_upload_table_does_not_upload_a_stray_dotfile_or_a_table_root_file(tmp_path, monkeypatch):
+    _touch(tmp_path / "data" / "a.parquet")
+    _touch(tmp_path / "metadata" / ".DS_Store")
+    _touch(tmp_path / "stray.txt")
+
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://bucket/table")
+
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    keys = publish.upload_table("some-table")
+    assert keys == ["s3://bucket/table/data/a.parquet"]
+
+
+def test_compare_does_not_report_a_stray_local_file_as_missing_remotely(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/p")
+    _touch(tmp_path / "data" / "a.parquet")
+    (tmp_path / "data" / "a.parquet").write_bytes(b"x" * 10)
+    _touch(tmp_path / "metadata" / ".DS_Store")
+    _touch(tmp_path / "stray.txt")
+
+    def fake_run(cmd, **kwargs):
+        payload = {"Contents": [{"Key": "p/data/a.parquet", "Size": 10, "ETag": '"abc-2"'}]}
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    assert publish.compare_table("some-table") == []
+
+
+# ------------------------------------------------------------------- legacy
+def test_legacy_without_compare_is_rejected(monkeypatch, capsys):
+    """B7: `--legacy` only means anything alongside `--compare`; without it,
+    it must be refused rather than silently accepted and ignored.
+    """
+    monkeypatch.setattr(layout, "table_names", lambda cfg=None: [])
+
+    with pytest.raises(SystemExit):
+        publish.main(["--all", "--legacy"])
+    assert "--legacy" in capsys.readouterr().err
+
+
+def test_upload_stac_uploads_collections_first_then_group_catalogs_then_the_root_last(
+    tmp_path, monkeypatch
+):
+    """A4/B1: the root `catalog.json` must never be uploaded before the group
+    catalog it points at, and the group catalog must never be uploaded before
+    the collections it links to. The group catalogs come from
+    `layout.config()["groups"]`, not a literal path.
+    """
     monkeypatch.setattr(layout, "REPO", tmp_path)
     monkeypatch.setattr(layout, "table_names", lambda cfg=None: ["t1"])
     monkeypatch.setattr(
         layout, "collection_path", lambda name, cfg=None: f"standalone/{name}/collection.json"
     )
     monkeypatch.setattr(layout, "s3_root", lambda cfg=None: "s3://bucket/root")
+    monkeypatch.setattr(
+        layout,
+        "config",
+        lambda path=None: {"groups": {"standalone": {"title": "Standalone tables"}}},
+    )
 
     _touch(tmp_path / "catalog.json")
     _touch(tmp_path / "standalone" / "catalog.json")
@@ -191,9 +268,9 @@ def test_upload_stac_uploads_catalog_and_every_collection(tmp_path, monkeypatch)
 
     keys = publish.upload_stac()
     assert keys == [
-        "s3://bucket/root/catalog.json",
-        "s3://bucket/root/standalone/catalog.json",
         "s3://bucket/root/standalone/t1/collection.json",
+        "s3://bucket/root/standalone/catalog.json",
+        "s3://bucket/root/catalog.json",
     ]
     assert all("--content-type" in c and "application/json" in c for c in calls)
 
@@ -267,6 +344,37 @@ def test_compare_reports_a_size_difference_naming_the_key(tmp_path, monkeypatch)
     assert "data/big.parquet" in diffs[0]
 
 
+def test_compare_reports_an_md5_difference_when_size_matches_but_content_differs(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/p")
+    content = b"local content"
+    _touch(tmp_path / "data" / "a.parquet")
+    (tmp_path / "data" / "a.parquet").write_bytes(content)
+
+    def fake_run(cmd, **kwargs):
+        payload = {
+            "Contents": [
+                {
+                    "Key": "p/data/a.parquet",
+                    "Size": len(content),
+                    # no "-<part-count>" suffix: a single-part object, so the
+                    # ETag is a real MD5 -- and here it does not match.
+                    "ETag": '"deadbeefdeadbeefdeadbeefdeadbeef"',
+                }
+            ]
+        }
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    diffs = publish.compare_table("some-table")
+    assert len(diffs) == 1
+    assert "data/a.parquet" in diffs[0]
+    assert "md5 differs" in diffs[0]
+
+
 def test_compare_reports_a_missing_remote_object(tmp_path, monkeypatch):
     monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
     monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/p")
@@ -281,6 +389,50 @@ def test_compare_reports_a_missing_remote_object(tmp_path, monkeypatch):
     assert len(diffs) == 1
     assert "data/only-local.parquet" in diffs[0]
     assert "missing" in diffs[0]
+
+
+def test_compare_reports_a_failure_when_the_local_table_directory_is_empty_or_missing(
+    tmp_path, monkeypatch
+):
+    """A3: `Path.rglob` on a nonexistent (or empty) directory yields nothing,
+    so `local` would be `{}`, the diff loop would never run, and `compare_table`
+    would come back `[]` -- reported as a false "matches".
+    """
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path / "does-not-exist")
+    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/p")
+
+    def fake_run(cmd, **kwargs):
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps({}), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    diffs = publish.compare_table("some-table")
+    assert len(diffs) == 1
+    assert "no local files" in diffs[0]
+
+
+def test_compare_prints_a_grand_total_of_files_compared_across_several_tables(
+    tmp_path, monkeypatch, capsys
+):
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path / name)
+    monkeypatch.setattr(layout, "table_prefix", lambda name: f"s3://b/{name}")
+    monkeypatch.setattr(layout, "table_names", lambda cfg=None: ["t1", "t2"])
+    for name in ("t1", "t2"):
+        _touch(tmp_path / name / "data" / "a.parquet")
+        (tmp_path / name / "data" / "a.parquet").write_bytes(b"x" * 10)
+
+    def fake_run(cmd, **kwargs):
+        prefix = cmd[cmd.index("--prefix") + 1]
+        payload = {"Contents": [{"Key": f"{prefix}data/a.parquet", "Size": 10, "ETag": '"abc-2"'}]}
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    rc = publish.main(["--all", "--compare"])
+    out = capsys.readouterr().out
+
+    assert rc == 0
+    assert "2 files compared across 2 table" in out
 
 
 def test_compare_uses_the_legacy_prefix_when_asked(tmp_path, monkeypatch):

@@ -86,13 +86,19 @@ class RangeRequestHandler(http.server.SimpleHTTPRequestHandler):
     def copyfile(self, source, outputfile):
         if hasattr(self, "_range_length"):
             remaining = self._range_length
-            bufsize = 64 * 1024
-            while remaining > 0:
-                chunk = source.read(min(bufsize, remaining))
-                if not chunk:
-                    break
-                outputfile.write(chunk)
-                remaining -= len(chunk)
+            try:
+                bufsize = 64 * 1024
+                while remaining > 0:
+                    chunk = source.read(min(bufsize, remaining))
+                    if not chunk:
+                        break
+                    outputfile.write(chunk)
+                    remaining -= len(chunk)
+            finally:
+                # Must not survive past this response: a plain GET that
+                # follows on the same handler instance would otherwise be
+                # truncated to whatever length a prior ranged request left.
+                del self._range_length
         else:
             super().copyfile(source, outputfile)
 

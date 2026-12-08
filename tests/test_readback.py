@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 import layout
@@ -93,6 +95,73 @@ def test_a_table_that_raises_does_not_stop_the_run_and_the_run_fails(monkeypatch
     # the failure is reported by table name and error, and the run fails overall
     assert "bad-table" in out
     assert "socket closed" in out
+    assert exit_code == 1
+
+
+def test_check_table_refuses_a_collection_that_points_outside_the_tables_location(
+    tmp_path, monkeypatch
+):
+    """Pins the A1 finding: readback must not trust `iceberg:metadata_location`
+    on faith. If a collection still points at the pre-migration location,
+    `check_table` must refuse before it ever queries that URL -- querying it
+    would read the old published table and report a false OK.
+    """
+    monkeypatch.setattr(readback, "REPO", tmp_path)
+    monkeypatch.setattr(
+        layout, "collection_path", lambda name, cfg=None: f"standalone/{name}/collection.json"
+    )
+    monkeypatch.setattr(
+        layout,
+        "table_location",
+        lambda name, root=None, cfg=None: "https://new-root/standalone/t/table",
+    )
+
+    collection_dir = tmp_path / "standalone" / "t"
+    collection_dir.mkdir(parents=True)
+    old_url = "https://old-root/tables/t/metadata/v1.metadata.json"
+    (collection_dir / "collection.json").write_text(
+        json.dumps({"table:primary_geometry": "geometry", "iceberg:metadata_location": old_url})
+    )
+
+    class ExplodingConnection:
+        def execute(self, *args, **kwargs):
+            raise AssertionError("check_table must not query before validating the location")
+
+    failures = readback.check_table(
+        ExplodingConnection(), "t", expected={"tables": {"t": {"snapshots": []}}}
+    )
+
+    assert len(failures) == 1
+    assert "t" in failures[0]
+    assert old_url in failures[0]
+
+
+def test_a_table_that_raises_systemexit_does_not_stop_the_run(monkeypatch, capsys):
+    """B6: `expectation()` and `geometry_column()` raise `SystemExit`, which a
+    bare `except Exception` does not catch. One bad table must not abort the
+    whole run; it must be recorded as a failure line like any other.
+    """
+    calls = []
+
+    def fake_check_table(con, name, *, expected):
+        calls.append(name)
+        if name == "bad-table":
+            raise SystemExit("exploded")
+        return []
+
+    class FakeConnection:
+        def execute(self, *args, **kwargs):
+            return self
+
+    monkeypatch.setattr(readback, "check_table", fake_check_table)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: FakeConnection())
+
+    exit_code = readback.main(["bad-table", "good-table"])
+    out = capsys.readouterr().out
+
+    assert calls == ["bad-table", "good-table"]
+    assert "bad-table" in out
+    assert "exploded" in out
     assert exit_code == 1
 
 

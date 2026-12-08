@@ -107,17 +107,43 @@ def upload_files(
     return keys
 
 
+def table_files(table_dir: Path) -> list[Path]:
+    """The local files that belong to a table's published `location`.
+
+    Only files under ``data/`` and ``metadata/`` qualify. A file sitting
+    directly in the table directory (a stray editor temp file, say) or any
+    dotfile anywhere under it (a ``.DS_Store`` inside ``metadata/``, for
+    example) is excluded: the design forbids any non-Iceberg file inside a
+    table's `location`, so such a file is neither uploaded nor compared.
+    """
+    files = []
+    for p in table_dir.rglob("*"):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(table_dir)
+        if rel.parts[0] not in ("data", "metadata"):
+            continue
+        if any(part.startswith(".") for part in rel.parts):
+            continue
+        files.append(p)
+    return files
+
+
 def upload_table(name: str, *, dry_run: bool = False) -> list[str]:
     table_dir = layout.build_dir(name)
-    paths = [p for p in table_dir.rglob("*") if p.is_file()]
+    paths = table_files(table_dir)
     return upload_files(
         paths, table_dir=table_dir, prefix=layout.table_prefix(name), dry_run=dry_run
     )
 
 
 def upload_stac(*, dry_run: bool = False) -> list[str]:
-    rels = ["catalog.json", "standalone/catalog.json"]
-    rels += [layout.collection_path(name) for name in layout.table_names()]
+    # Collections first, then each group's catalog.json, then the root
+    # catalog.json last: for a moment after a group catalog goes up but
+    # before the root does, the root must never already be pointing at it.
+    rels = [layout.collection_path(name) for name in layout.table_names()]
+    rels += [f"{group}/catalog.json" for group in layout.config()["groups"]]
+    rels.append("catalog.json")
     env = _env()
     root = layout.s3_root()
     keys: list[str] = []
@@ -186,11 +212,10 @@ def compare_table(name: str, *, legacy: bool = False) -> list[str]:
     table_dir = layout.build_dir(name)
     prefix = layout.legacy_table_prefix(name) if legacy else layout.table_prefix(name)
     remote = remote_objects(prefix)
-    local = {
-        p.relative_to(table_dir).as_posix(): p
-        for p in table_dir.rglob("*")
-        if p.is_file()
-    }
+    local = {p.relative_to(table_dir).as_posix(): p for p in table_files(table_dir)}
+
+    if not local:
+        return [f"{name}: no local files under {table_dir}"]
 
     diffs: list[str] = []
     for rel in sorted(local):
@@ -226,6 +251,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if not (args.table or args.all or args.stac):
         ap.error("pass one of --table, --all or --stac")
+    if args.legacy and not args.compare:
+        ap.error("--legacy only makes sense with --compare")
 
     names = [args.table] if args.table else (layout.table_names() if args.all else [])
 
@@ -233,15 +260,19 @@ def main(argv: list[str] | None = None) -> int:
         if not names:
             ap.error("--compare needs --table or --all")
         failed = False
+        total_files = 0
         for name in names:
             diffs = compare_table(name, legacy=args.legacy)
+            count = len(table_files(layout.build_dir(name)))
+            total_files += count
             if diffs:
                 failed = True
                 print(f"{name}: {len(diffs)} difference(s)")
                 for line in diffs:
                     print(f"  {line}")
             else:
-                print(f"{name}: matches")
+                print(f"{name}: matches ({count} files)")
+        print(f"total: {total_files} files compared across {len(names)} table(s)")
         return 1 if failed else 0
 
     for name in names:

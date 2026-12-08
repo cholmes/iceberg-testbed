@@ -84,6 +84,9 @@ def check_table(con, name: str, *, expected: dict) -> list[str]:
     collection = json.loads((REPO / layout.collection_path(name)).read_text())
     geometry = geometry_column(collection)
     url = collection["iceberg:metadata_location"]
+    expected_prefix = layout.table_location(name) + "/metadata/"
+    if not url.startswith(expected_prefix):
+        return [f"{name}: collection points at {url}, not under {expected_prefix}"]
     exp = expectation(name, expected)
     expected_rows = {s["snapshot_id"]: s["rows"] for s in exp["snapshots"]}
 
@@ -119,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     for name in names:
         try:
             failures.extend(check_table(con, name, expected=expected))
-        except Exception as e:
+        except (Exception, SystemExit) as e:
             failures.append(f"{name}: ERROR {e}")
 
     print()

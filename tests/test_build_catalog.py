@@ -1,8 +1,10 @@
 import json
+import sys
 
 import pytest
 
 import build_catalog
+import layout
 
 
 def _live_doc():
@@ -155,6 +157,34 @@ def test_local_path_maps_a_uri_back_using_the_tables_own_location(tmp_path):
         tmp_path, "t", "http://127.0.0.1:9/standalone/t/table/data/x.parquet"
     )
     assert result == tmp_path / "data" / "x.parquet"
+
+
+def test_a_live_table_with_no_committed_collection_is_not_silently_reseeded(tmp_path, monkeypatch):
+    """A5: if `committed_collection` finds nothing and `--seed-live` was not
+    passed, `main` must refuse rather than fall through to `build_collection`,
+    which would reseed a freshly measured row count over whatever the append
+    job had recorded.
+    """
+    fake_cfg = {
+        "groups": {"standalone": {"title": "Standalone tables", "description": "d"}},
+        "tables": [{"name": "t", "group": "standalone", "live": True, "keywords": [], "source": "x"}],
+        "wild": [],
+    }
+    monkeypatch.setattr(layout, "config", lambda path=None: fake_cfg)
+    monkeypatch.setattr(build_catalog, "committed_collection", lambda name: None)
+    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
+    (tmp_path / "metadata").mkdir()
+
+    def fail_build_collection(entry):
+        raise AssertionError(
+            "build_collection must not be called for a live table with no committed collection"
+        )
+
+    monkeypatch.setattr(build_catalog, "build_collection", fail_build_collection)
+    monkeypatch.setattr(sys, "argv", ["build_catalog.py"])
+
+    with pytest.raises(SystemExit, match="t: live table has no committed collection"):
+        build_catalog.main()
 
 
 def test_local_path_rejects_a_uri_outside_the_tables_location(tmp_path):
