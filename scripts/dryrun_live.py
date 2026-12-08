@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from append_live import free_port, load_config  # noqa: E402
+import layout  # noqa: E402
 from range_server import RangeRequestHandler  # noqa: E402
 from relocate import relocate, verify  # noqa: E402
 
@@ -124,14 +125,14 @@ def main() -> int:
 
     shutil.rmtree(PUB, ignore_errors=True)
     shutil.rmtree(STAGE, ignore_errors=True)
-    (PUB / "tables").mkdir(parents=True)
-    pub_table = PUB / "tables" / NAME
+    (PUB / "standalone" / NAME).mkdir(parents=True)
+    pub_table = PUB / "standalone" / NAME / "table"
     shutil.copytree(SEED, pub_table)
 
     windows = make_windows(cfg)
 
     port = free_port()
-    root = f"http://127.0.0.1:{port}/tables/{NAME}"
+    root = layout.table_location(NAME, root=f"http://127.0.0.1:{port}")
     relocate(pub_table, root, verbose=False)
 
     handler = functools.partial(RangeRequestHandler, directory=str(PUB))

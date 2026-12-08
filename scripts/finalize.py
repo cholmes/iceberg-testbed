@@ -3,10 +3,13 @@
 
 Three things, in order, for one table under ``build/tables/<name>``:
 
-1. **Dress rehearsal.** Relocate the table to ``http://127.0.0.1:<port>/tables/<name>``,
-   serve ``build/`` with a Range-capable static server, and read it back
-   *over HTTP from its own recorded location* at every snapshot -- row counts
-   and geometry validity. This is the step that catches a path, a
+1. **Dress rehearsal.** Relocate the table to
+   ``http://127.0.0.1:<port>/standalone/<name>/table`` (the colocated shape
+   ``scripts/layout.py`` derives for every table), serve ``build/rehearsal``
+   -- where ``build/rehearsal/standalone/<name>/table`` is a symlink back to
+   ``build/tables/<name>`` -- with a Range-capable static server, and read it
+   back *over HTTP from its own recorded location* at every snapshot -- row
+   counts and geometry validity. This is the step that catches a path, a
    ``manifest_length`` or a Puffin footer that a local read would have
    silently resolved anyway.
 2. **Final relocation** to the real https root.
@@ -24,17 +27,18 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import layout  # noqa: E402
 from range_server import free_port, serve  # noqa: E402
 from relocate import relocate, verify  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 BUILD = REPO / "build"
 TABLES = BUILD / "tables"
-FINAL_ROOT = "https://data.source.coop/portolan-mirrors/iceberg-testbed/tables"
 
 
 def _connect():
@@ -46,13 +50,73 @@ def _connect():
     return con
 
 
+_V_NAME = re.compile(r"v(\d+)\.metadata\.json")
+
+
 def current_metadata(table_dir: Path) -> tuple[str, dict]:
-    versions = sorted(
-        (int(p.name[1:-14]), p)
-        for p in (table_dir / "metadata").glob("v*.metadata.json")
+    """The table's current metadata file name and parsed contents.
+
+    Resolved against ``metadata/version-hint.text`` first, trying both the
+    UUID-named shape (``<hint>.metadata.json``) and the numbered shape
+    (``v<hint>.metadata.json``) -- the hint holds a bare number either way.
+    With no hint (or the hint names nothing on disk), falls back to the
+    highest ``v<N>.metadata.json`` by integer N, and failing that to the
+    newest ``*.metadata.json`` by mtime.
+    """
+    meta_dir = table_dir / "metadata"
+    hint_path = meta_dir / "version-hint.text"
+    if hint_path.exists():
+        hint = hint_path.read_text().strip()
+        for name in (f"{hint}.metadata.json", f"v{hint}.metadata.json"):
+            path = meta_dir / name
+            if path.exists():
+                return path.name, json.loads(path.read_text())
+
+    versioned = sorted(
+        (int(m.group(1)), p)
+        for p in meta_dir.glob("v*.metadata.json")
+        if (m := _V_NAME.fullmatch(p.name))
     )
-    path = versions[-1][1]
+    if versioned:
+        path = versioned[-1][1]
+    else:
+        candidates = sorted(meta_dir.glob("*.metadata.json"), key=lambda p: p.stat().st_mtime)
+        if not candidates:
+            raise SystemExit(f"no *.metadata.json under {meta_dir}")
+        path = candidates[-1]
     return path.name, json.loads(path.read_text())
+
+
+def metadata_versions(table_dir: Path) -> list[str]:
+    """Every ``*.metadata.json`` name: ``v<N>`` files sorted numerically first,
+    then everything else (the UUID-named shape) sorted alphabetically.
+    """
+    meta_dir = table_dir / "metadata"
+    versioned = sorted(
+        (int(m.group(1)), p.name)
+        for p in meta_dir.glob("*.metadata.json")
+        if (m := _V_NAME.fullmatch(p.name))
+    )
+    rest = sorted(
+        p.name for p in meta_dir.glob("*.metadata.json") if not _V_NAME.fullmatch(p.name)
+    )
+    return [name for _, name in versioned] + rest
+
+
+def rehearsal_symlink(name: str, *, base: Path = BUILD) -> Path:
+    """Idempotently create ``<base>/rehearsal/standalone/<name>/table``, a
+    relative symlink to ``../../../tables/<name>``, and return its path.
+
+    The target is relative (resolved against the link's own parent
+    directory), per the brief, so a caller can point ``base`` at a scratch
+    directory in a test without the symlink's meaning changing.
+    """
+    link = base / "rehearsal" / "standalone" / name / "table"
+    if link.is_symlink():
+        return link
+    link.parent.mkdir(parents=True, exist_ok=True)
+    link.symlink_to(Path("../../../tables") / name, target_is_directory=True)
+    return link
 
 
 def geometry_field(schema: dict) -> tuple[str | None, str | None]:
@@ -114,13 +178,14 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
 
     # ---------------------------------------------------- 1. dress rehearsal
     port = free_port()
-    local_root = f"http://127.0.0.1:{port}/tables/{name}"
+    local_root = layout.table_location(name, root=f"http://127.0.0.1:{port}")
     print(f"\n=== {name}: dress rehearsal at {local_root}")
     relocate(table_dir, local_root)
+    rehearsal_symlink(name)
 
-    with serve(BUILD, port) as base:
+    with serve(BUILD / "rehearsal", port) as base:
         con = _connect()
-        url = f"{base}/tables/{name}"
+        url = f"{base}/standalone/{name}/table"
         http_snaps = read_every_snapshot(con, url, geom_col)
         for s in http_snaps:
             print(
@@ -136,12 +201,12 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
         con.close()
 
     # ------------------------------------------------- 2. final relocation
-    final = f"{FINAL_ROOT}/{name}"
+    final = layout.table_location(name)
     print(f"=== {name}: final relocation to {final}")
     relocate(table_dir, final)
 
     # ------------------------------------------------- 3. verification
-    rc = verify(table_dir, expect_root=FINAL_ROOT)
+    rc = verify(table_dir, expect_root=final)
 
     # ------------------------------------------------- 4. snapshots.json
     meta_name, meta = current_metadata(table_dir)
@@ -197,9 +262,7 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
             }
             for s in sorted(meta["schemas"], key=lambda s: s["schema-id"])
         ],
-        "metadata_versions": sorted(
-            p.name for p in (table_dir / "metadata").glob("v*.metadata.json")
-        ),
+        "metadata_versions": metadata_versions(table_dir),
         "file_counts": {
             "parquet": len(list((table_dir / "data").glob("*.parquet"))),
             "puffin": len(list((table_dir / "data").glob("*.puffin"))),
@@ -209,26 +272,35 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
     out = TABLES / f"{name}.snapshots.json"
     out.write_text(json.dumps(doc, indent=2))
     print(f"wrote {out}")
+
+    layout.update_expected(
+        name,
+        rows=snapshots[-1]["rows"],
+        snapshots=[{"snapshot_id": s["snapshot_id"], "rows": s["rows"]} for s in snapshots],
+    )
+
     return rc
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("names", nargs="*")
-    ap.add_argument("--all", action="store_true")
+    ap.add_argument("--all", action="store_true", help="every table with a local metadata/ directory")
+    ap.add_argument("--versioned", action="store_true", help="only layout.is_versioned tables built locally")
     args = ap.parse_args()
     if args.all:
-        config = json.loads((REPO / "scripts" / "tables.json").read_text())
+        names = [n for n in layout.table_names() if (TABLES / n / "metadata").is_dir()]
+        print(f"tables built locally: {', '.join(names) or '(none)'}")
+    elif args.versioned:
         names = [
-            t["name"]
-            for t in config["tables"]
-            if t["group"] == "versioned" and (TABLES / t["name"] / "metadata").is_dir()
+            n for n in layout.table_names()
+            if layout.is_versioned(n) and (TABLES / n / "metadata").is_dir()
         ]
         print(f"versioned tables built locally: {', '.join(names) or '(none)'}")
     else:
         names = args.names
     if not names:
-        ap.error("name a table, or pass --all")
+        ap.error("name a table, --all, or --versioned")
     rc = 0
     for name in names:
         rc |= finalize(name)
