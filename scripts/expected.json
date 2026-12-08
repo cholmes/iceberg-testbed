@@ -1,0 +1,149 @@
+{
+  "tables": {
+    "airports-edits": {
+      "rows": 2290,
+      "snapshots": [
+        {
+          "rows": 970,
+          "snapshot_id": "3354394847785927796"
+        },
+        {
+          "rows": 1722,
+          "snapshot_id": "2604579925901461413"
+        },
+        {
+          "rows": 1631,
+          "snapshot_id": "7975843519626692847"
+        },
+        {
+          "rows": 1631,
+          "snapshot_id": "612934733717129912"
+        },
+        {
+          "rows": 2290,
+          "snapshot_id": "5837161400180687675"
+        },
+        {
+          "rows": 2290,
+          "snapshot_id": "2381349815093578897"
+        }
+      ]
+    },
+    "census-blocks-ca": {
+      "rows": 519723,
+      "snapshots": [
+        {
+          "rows": 519723,
+          "snapshot_id": "5419901601665271419"
+        }
+      ]
+    },
+    "ch-aerodromes": {
+      "rows": 87,
+      "snapshots": [
+        {
+          "rows": 87,
+          "snapshot_id": "7026158470797148354"
+        }
+      ]
+    },
+    "east-hampton-flood-zones": {
+      "rows": 4796,
+      "snapshots": [
+        {
+          "rows": 4796,
+          "snapshot_id": "8333191250042570717"
+        }
+      ]
+    },
+    "firms-detections-2025": {
+      "rows": 58352900,
+      "snapshots": [
+        {
+          "rows": 58352900,
+          "snapshot_id": "4124139310534706339"
+        }
+      ]
+    },
+    "firms-detections-live": {
+      "rows": 281201,
+      "snapshots": [
+        {
+          "rows": 281201,
+          "snapshot_id": "3062601579892459924"
+        }
+      ]
+    },
+    "gem-oil-ngl-pipelines": {
+      "rows": 1926,
+      "snapshots": [
+        {
+          "rows": 1926,
+          "snapshot_id": "2960612394375857618"
+        }
+      ]
+    },
+    "geoboundaries-adm0": {
+      "rows": 218,
+      "snapshots": [
+        {
+          "rows": 218,
+          "snapshot_id": "3506319276217092881"
+        }
+      ]
+    },
+    "geoboundaries-adm2": {
+      "rows": 49349,
+      "snapshots": [
+        {
+          "rows": 49349,
+          "snapshot_id": "6004872539197687556"
+        }
+      ]
+    },
+    "mangrove-extent-annual": {
+      "rows": 1551714,
+      "snapshots": [
+        {
+          "rows": 1336854,
+          "snapshot_id": "7565244709429661446"
+        },
+        {
+          "rows": 1353800,
+          "snapshot_id": "6088198388088520969"
+        },
+        {
+          "rows": 1551714,
+          "snapshot_id": "3028697894555241263"
+        }
+      ]
+    },
+    "osm-airfield-features": {
+      "rows": 527293,
+      "snapshots": [
+        {
+          "rows": 527293,
+          "snapshot_id": "6410760095484626917"
+        }
+      ]
+    },
+    "sandy-parcels": {
+      "rows": 106087,
+      "snapshots": [
+        {
+          "rows": 106087,
+          "snapshot_id": "2874924367116714727"
+        }
+      ]
+    },
+    "unosat-pakistan-flood-2025": {
+      "rows": 45,
+      "snapshots": [
+        {
+          "rows": 45,
+          "snapshot_id": "3299161927176703741"
+        }
+      ]
+    }
+  }
+}
