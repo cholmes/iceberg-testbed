@@ -87,7 +87,9 @@ def test_metadata_versions_sorts_v_numbered_files_before_uuid_named_ones(tmp_pat
 
 
 # ------------------------------------------------------------- rehearsal_symlink
-def test_rehearsal_symlink_is_idempotent_and_relative(tmp_path):
+def test_rehearsal_symlink_is_idempotent_and_relative(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "group_of", lambda name, cfg=None: "standalone")
+
     link = finalize.rehearsal_symlink("sample-table", base=tmp_path)
 
     assert link == tmp_path / "rehearsal" / "standalone" / "sample-table" / "table"
@@ -98,6 +100,28 @@ def test_rehearsal_symlink_is_idempotent_and_relative(tmp_path):
     again = finalize.rehearsal_symlink("sample-table", base=tmp_path)
     assert again == link
     assert os.readlink(again) == "../../../tables/sample-table"
+
+
+def test_rehearsal_symlink_uses_the_table_group_not_a_literal(tmp_path, monkeypatch):
+    """A table whose group is not `standalone` -- the only group that
+    exists in tables.json today -- must still get a symlink under its own
+    group, with a target that actually resolves to <base>/tables/<name>.
+    This is what pins the fix for the review finding that `rehearsal_symlink`
+    (and `finalize()`'s dress-rehearsal URL) must derive the group from
+    `layout.group_of`, not compose the literal "standalone" by hand.
+    """
+    monkeypatch.setattr(layout, "group_of", lambda name, cfg=None: "versioned")
+
+    link = finalize.rehearsal_symlink("sample-table", base=tmp_path)
+
+    assert link == tmp_path / "rehearsal" / "versioned" / "sample-table" / "table"
+    assert link.is_symlink()
+    resolved_target = (link.parent / os.readlink(link)).resolve()
+    assert resolved_target == (tmp_path / "tables" / "sample-table").resolve()
+
+    # idempotent here too
+    again = finalize.rehearsal_symlink("sample-table", base=tmp_path)
+    assert again == link
 
 
 # --------------------------------------------------------------------------- cli

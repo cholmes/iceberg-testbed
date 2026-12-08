@@ -4,14 +4,14 @@
 Three things, in order, for one table under ``build/tables/<name>``:
 
 1. **Dress rehearsal.** Relocate the table to
-   ``http://127.0.0.1:<port>/standalone/<name>/table`` (the colocated shape
-   ``scripts/layout.py`` derives for every table), serve ``build/rehearsal``
-   -- where ``build/rehearsal/standalone/<name>/table`` is a symlink back to
-   ``build/tables/<name>`` -- with a Range-capable static server, and read it
-   back *over HTTP from its own recorded location* at every snapshot -- row
-   counts and geometry validity. This is the step that catches a path, a
-   ``manifest_length`` or a Puffin footer that a local read would have
-   silently resolved anyway.
+   ``http://127.0.0.1:<port>/<group>/<name>/table`` (the colocated shape
+   ``scripts/layout.py`` derives for every table from its own group), serve
+   ``build/rehearsal`` -- where ``build/rehearsal/<group>/<name>/table`` is a
+   symlink back to ``build/tables/<name>`` -- with a Range-capable static
+   server, and read it back *over HTTP from its own recorded location* at
+   every snapshot -- row counts and geometry validity. This is the step that
+   catches a path, a ``manifest_length`` or a Puffin footer that a local
+   read would have silently resolved anyway.
 2. **Final relocation** to the real https root.
 3. **Verification** that no ``file://`` survives in any metadata.json, any
    decoded Avro record, or any Puffin footer -- plus a raw byte sweep.
@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -104,18 +105,24 @@ def metadata_versions(table_dir: Path) -> list[str]:
 
 
 def rehearsal_symlink(name: str, *, base: Path = BUILD) -> Path:
-    """Idempotently create ``<base>/rehearsal/standalone/<name>/table``, a
-    relative symlink to ``../../../tables/<name>``, and return its path.
+    """Idempotently create ``<base>/rehearsal/<group>/<name>/table``, a
+    relative symlink to ``<base>/tables/<name>``, and return its path.
 
-    The target is relative (resolved against the link's own parent
-    directory), per the brief, so a caller can point ``base`` at a scratch
+    ``<group>`` comes from ``layout.group_of(name)`` -- the same lookup
+    ``layout.table_location`` uses to build the dress rehearsal's URL -- so
+    the served tree's shape can never disagree with the URL read from it.
+    The target is relative (computed from the link's actual depth with
+    ``os.path.relpath``, not a fixed ``../../../``), and resolved against the
+    link's own parent directory, so a caller can point ``base`` at a scratch
     directory in a test without the symlink's meaning changing.
     """
-    link = base / "rehearsal" / "standalone" / name / "table"
+    group = layout.group_of(name)
+    link = base / "rehearsal" / group / name / "table"
     if link.is_symlink():
         return link
     link.parent.mkdir(parents=True, exist_ok=True)
-    link.symlink_to(Path("../../../tables") / name, target_is_directory=True)
+    target = os.path.relpath(base / "tables" / name, link.parent)
+    link.symlink_to(target, target_is_directory=True)
     return link
 
 
@@ -183,9 +190,9 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
     relocate(table_dir, local_root)
     rehearsal_symlink(name)
 
-    with serve(BUILD / "rehearsal", port) as base:
+    with serve(BUILD / "rehearsal", port):
         con = _connect()
-        url = f"{base}/standalone/{name}/table"
+        url = local_root  # the dress rehearsal reads from exactly where it was relocated to
         http_snaps = read_every_snapshot(con, url, geom_col)
         for s in http_snaps:
             print(

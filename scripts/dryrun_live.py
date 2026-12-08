@@ -125,8 +125,9 @@ def main() -> int:
 
     shutil.rmtree(PUB, ignore_errors=True)
     shutil.rmtree(STAGE, ignore_errors=True)
-    (PUB / "standalone" / NAME).mkdir(parents=True)
-    pub_table = PUB / "standalone" / NAME / "table"
+    group = layout.group_of(NAME)  # same lookup layout.table_location uses for `root` below
+    (PUB / group / NAME).mkdir(parents=True)
+    pub_table = PUB / group / NAME / "table"
     shutil.copytree(SEED, pub_table)
 
     windows = make_windows(cfg)
