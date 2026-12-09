@@ -21,20 +21,20 @@ FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/sta
 
 Returns 2290.
 
-### Prune 58 million rows to one day
+### Find five rows in a 58 million row table
 
-The largest table in the catalog. The predicate is on a column the table is ordered by, so manifest and row-group statistics skip most of the file rather than reading it.
+The largest table in the catalog. The predicate is on a column the table is ordered by, so row-group statistics skip most of the file, and the limit stops the scan as soon as five rows match. Counting a whole day instead reads every matching row group and takes about 50 seconds, which is the difference an early stop makes.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
 
-SELECT acq_date, count(*) AS detections
+SELECT acq_datetime, satellite, confidence, frp
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table')
 WHERE acq_date = DATE '2025-08-15'
-GROUP BY 1;
+LIMIT 5;
 ```
 
-Returns 1 row; the first is acq_date = 2025-08-15, detections = 228863.
+Returns 5 rows; the first is acq_datetime = 2025-08-15 18:11:00, satellite = NOAA-21, confidence = n, frp = 5.98.
 
 ## What will surprise a client
 

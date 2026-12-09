@@ -1483,19 +1483,47 @@
   },
   "standalone|AGENTS.md|prune-a-big-table": {
     "columns": [
-      "acq_date",
-      "detections"
+      "acq_datetime",
+      "satellite",
+      "confidence",
+      "frp"
     ],
     "duckdb": "2.0.1",
     "measured": "2026-12-09",
     "rows": [
       [
-        "2025-08-15",
-        "228863"
+        "2025-08-15 18:11:00",
+        "NOAA-21",
+        "n",
+        "5.98"
+      ],
+      [
+        "2025-08-15 04:36:00",
+        "Suomi-NPP",
+        "n",
+        "1.12"
+      ],
+      [
+        "2025-08-15 04:58:00",
+        "NOAA-20",
+        "n",
+        "1.53"
+      ],
+      [
+        "2025-08-15 04:36:00",
+        "Suomi-NPP",
+        "n",
+        "1.12"
+      ],
+      [
+        "2025-08-15 17:21:00",
+        "NOAA-20",
+        "n",
+        "9.79"
       ]
     ],
-    "seconds": 48.73,
-    "stated": "Returns 1 row; the first is acq_date = 2025-08-15, detections = 228863."
+    "seconds": 8.23,
+    "stated": "Returns 5 rows; the first is acq_datetime = 2025-08-15 18:11:00, satellite = NOAA-21, confidence = n, frp = 5.98."
   },
   "standalone|AGENTS.md|time-travel": {
     "columns": [
