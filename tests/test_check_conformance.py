@@ -49,7 +49,6 @@ def test_the_committed_baseline_matches_the_catalog_as_it_stands():
     counts = {e["rule_id"]: e["count"] for e in data["accepted"]}
     assert counts == {
         "PTL-AST-009": 24,
-        "PTL-VIZ-001": 2,
         "PTL-AST-003": 8,
         "PTL-PRO-002": 15,
         "PTL-EXT-002": 1,

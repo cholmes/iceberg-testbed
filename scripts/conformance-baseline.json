@@ -33,12 +33,6 @@
       "reason": "The rule wants each PMTiles asset to reference its collection's GeoParquet. These collections hold Apache Iceberg tables by design, not GeoParquet, so there is no GeoParquet for the tiles to reference. This is the deliberate waiver that follows from the catalog's format choice, and it clears only if the rule learns about Iceberg."
     },
     {
-      "rule_id": "PTL-VIZ-001",
-      "severity": "error",
-      "count": 2,
-      "reason": "Two collections still have no thumbnail. This is a real defect and is being fixed separately, not waived. The count is recorded so the rest of the catalog stays checked meanwhile; when the thumbnails land the check reports a baseline to lower and stays green."
-    },
-    {
       "rule_id": "PTL-AST-003",
       "severity": "warning",
       "count": 8,
