@@ -887,6 +887,59 @@ def test_a_copied_pmtiles_asset_gains_the_visual_role_and_its_layers(monkeypatch
     assert assets["tiles"]["pmtiles:layers"] == ["only-here"]
 
 
+def test_a_copied_asset_keeps_what_the_source_said_about_it(monkeypatch):
+    """The source wrote a description of its own file; this build adds what
+    the file is doing in this collection. Overwriting the first with the
+    second throws away the only sentence that says what the picture shows.
+    """
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {})
+    source = {
+        "title": "S",
+        "assets": {
+            "thumbnail": {
+                "href": "./t.jpg",
+                "type": "image/jpeg",
+                "roles": ["thumbnail"],
+                "description": "A rendered card of the collection's own data.",
+            },
+            "tiles": {
+                "href": "./t.pmtiles",
+                "type": "application/vnd.pmtiles",
+                "roles": ["visual"],
+                "description": "Tiles of every block in the country.",
+            },
+        },
+    }
+    entry = {"name": "t", "tiles_note": "They cover every state; this table holds one."}
+    assets = build_catalog.source_visual_assets(
+        entry, source, "https://example.org/c/collection.json"
+    )
+    for key in ("thumbnail", "tiles"):
+        assert source["assets"][key]["description"] in assets[key]["description"]
+        assert "referenced in place" in assets[key]["description"]
+        assert entry["tiles_note"] in assets[key]["description"]
+
+
+def test_a_thumbnails_description_never_calls_one_picture_they(monkeypatch):
+    """`tiles_note` is written about the tiles, so its subject is plural. On a
+    thumbnail it needs a sentence to be plural about.
+    """
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {})
+    source = {
+        "title": "S",
+        "assets": {"thumbnail": {"href": "./t.jpg", "type": "image/jpeg", "roles": ["thumbnail"]}},
+    }
+    note = "They cover every state; this table holds California only."
+    assets = build_catalog.source_visual_assets(
+        {"name": "t", "tiles_note": note}, source, "https://example.org/c/collection.json"
+    )
+    text = assets["thumbnail"]["description"]
+    assert note in text
+    before = text.split(note)[0].rstrip()
+    assert before.endswith("tiles."), text
+    assert "place. They" not in text
+
+
 def test_every_pmtiles_asset_is_registered_through_a_link():
     collection = {
         "id": "t",

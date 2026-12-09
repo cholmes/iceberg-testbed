@@ -1090,6 +1090,17 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
     return collection, summary
 
 
+def _with_source_description(said_here: str, asset: dict) -> str:
+    """What this build says about a referenced file, then what the source said.
+
+    The source's own description is the only sentence that says what the file
+    shows, so it is kept rather than replaced; this build's sentence comes
+    first because `tiles_note` refers back to it.
+    """
+    theirs = (asset.get("description") or "").strip()
+    return f"{said_here} {theirs}" if theirs else said_here
+
+
 def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
     """The source collection's PMTiles, styles and thumbnail, referenced in place.
 
@@ -1128,9 +1139,10 @@ def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
                 roles = ["visual", *roles]
                 copied["roles"] = roles
             copied.setdefault("title", f"{title}: vector tiles")
-            copied["description"] = (
+            copied["description"] = _with_source_description(
                 "Vector tiles published with the source collection, referenced in place. "
-                + (note or "They show the same features as this table.")
+                + (note or "They show the same features as this table."),
+                asset,
             )
             # The layers a client should show, from the source's own
             # `rel:"pmtiles"` link when the asset itself does not say.
@@ -1140,9 +1152,17 @@ def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
                     copied["pmtiles:layers"] = layers
         if "thumbnail" in roles:
             copied.setdefault("title", f"{title}: thumbnail")
-            copied["description"] = (
+            # `tiles_note` is written about the tiles, so it says "They"; a
+            # thumbnail is one picture, and needs the sentence before it to be
+            # about the tiles for that to parse.
+            copied["description"] = _with_source_description(
                 "Thumbnail published with the source collection, referenced in place. "
-                + (note or "It shows the same features as this table.")
+                + (
+                    f"It is published beside that collection's own vector tiles. {note}"
+                    if note
+                    else "It shows the same features as this table."
+                ),
+                asset,
             )
         if "style" in roles:
             copied.setdefault("title", f"{title}: map style")

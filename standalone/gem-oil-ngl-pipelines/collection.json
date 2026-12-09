@@ -375,7 +375,7 @@
       "pmtiles:layers": [
         "oil-ngl-pipelines"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table. Vector tiles of the 1,555 rows that have a route, layer `oil-ngl-pipelines`, for map display. Carries a subset of columns; query the GeoParquet for the rest.",
       "file:size": 7582550,
       "file:checksum": "1220ac8dfa40e0881d3ed0f00161d55ef99aefba47973cbe63d222637e54fb97e593"
     },
@@ -442,7 +442,7 @@
       "roles": [
         "thumbnail"
       ],
-      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
+      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table. Preview image rendered from the default map style.",
       "file:size": 140329,
       "file:checksum": "12209f51096df4b5cdc108d17752d5583c46e34bec3ee1a2b8dddf1a3a29679897a2"
     }

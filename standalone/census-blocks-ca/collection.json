@@ -225,7 +225,7 @@
         "thumbnail"
       ],
       "title": "2020 Census Counts — Blocks rendered with the default style",
-      "description": "Thumbnail published with the source collection, referenced in place. They cover every state; this table holds California only.",
+      "description": "Thumbnail published with the source collection, referenced in place. It is published beside that collection's own vector tiles. They cover every state; this table holds California only. A rendered card of the collection's own data, drawn with the default style.",
       "file:size": 89966,
       "file:checksum": "122015b68f91c4e61bdbff826ee5c73446d0671b7ec67158f34ed9a40c38106db58f"
     },
@@ -239,7 +239,7 @@
       "pmtiles:layers": [
         "blocks"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They cover every state; this table holds California only.",
+      "description": "Vector tiles published with the source collection, referenced in place. They cover every state; this table holds California only. Vector tiles rendered from the collection's GeoParquet for map display, layer 'blocks'. The collection description states what each zoom band carries.",
       "file:size": 7067134582
     },
     "styles/black-share": {

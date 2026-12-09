@@ -220,7 +220,7 @@
       "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/fire-latest.pmtiles",
       "type": "application/vnd.pmtiles",
       "title": "Fire detections, aggregate bands plus raw points",
-      "description": "Vector tiles published with the source collection, referenced in place. They hold the mirror's most recent detections, which overlap this table's window but are not the same rows.",
+      "description": "Vector tiles published with the source collection, referenced in place. They hold the mirror's most recent detections, which overlap this table's window but are not the same rows. Rolling seven-day window as vector tiles: aggregate cells at low zoom, individual detections from zoom 9. Rebuilt hourly.",
       "roles": [
         "visual",
         "data"
@@ -235,7 +235,7 @@
       "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/detections.thumb.jpg",
       "type": "image/jpeg",
       "title": "Global fire detection density, rendered from the default style",
-      "description": "Thumbnail published with the source collection, referenced in place. They hold the mirror's most recent detections, which overlap this table's window but are not the same rows.",
+      "description": "Thumbnail published with the source collection, referenced in place. It is published beside that collection's own vector tiles. They hold the mirror's most recent detections, which overlap this table's window but are not the same rows. Render of the default style over the rolling seven-day window.",
       "roles": [
         "thumbnail"
       ],

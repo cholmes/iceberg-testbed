@@ -253,7 +253,7 @@
         "visual"
       ],
       "title": "Vector tiles (PMTiles)",
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table. Vector tiles of Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK) for web maps; not the full data.",
       "pmtiles:layers": [
         "water-extent"
       ],
@@ -278,7 +278,7 @@
         "thumbnail"
       ],
       "title": "Thumbnail",
-      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
+      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table. Preview image of Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK).",
       "file:size": 128995,
       "file:checksum": "1220aed865137e1ccb5a3eb034acfb5174d87165c20a65fa6639160b9d492a215973"
     }

@@ -116,7 +116,7 @@
       "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/extent-1985-2025.pmtiles",
       "type": "application/vnd.pmtiles",
       "title": "Vector tiles of the 1985 and 2025 extent",
-      "description": "Vector tiles published with the source collection, referenced in place. They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone.",
+      "description": "Vector tiles published with the source collection, referenced in place. They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone. Polygons of 1985 and 2025 only, with the attributes year and cntry_name, zoom 0 to 13.",
       "roles": [
         "visual"
       ],
@@ -144,7 +144,7 @@
       "roles": [
         "thumbnail"
       ],
-      "description": "Thumbnail published with the source collection, referenced in place. They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone.",
+      "description": "Thumbnail published with the source collection, referenced in place. It is published beside that collection's own vector tiles. They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone. Preview of Ca Mau, Viet Nam: 1985 (orange) under 2025 (green), rendered from the COGs by tools/make_thumbs.py.",
       "file:size": 136528,
       "file:checksum": "1220012c5601dbab9249a77fd6aca8c3c9c90fef128d72b96bf3a696f2a2b051d99e"
     }

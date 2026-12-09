@@ -271,7 +271,7 @@
       "roles": [
         "thumbnail"
       ],
-      "description": "Thumbnail published with the source collection, referenced in place. They show every OpenStreetMap aerodrome worldwide; this table holds a regional subset with an edit history, so the two differ on purpose.",
+      "description": "Thumbnail published with the source collection, referenced in place. It is published beside that collection's own vector tiles. They show every OpenStreetMap aerodrome worldwide; this table holds a regional subset with an edit history, so the two differ on purpose.",
       "file:size": 185183,
       "file:checksum": "1220960ac452c32e21056499c2e1ed0f6dc2b88a1c86788e5b095cb93b302f04761e"
     }
