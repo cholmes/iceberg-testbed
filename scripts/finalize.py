@@ -16,7 +16,9 @@ Three things, in order, for one table under ``build/tables/<name>``:
 3. **Verification** that no ``file://`` survives in any metadata.json, any
    decoded Avro record, or any Puffin footer -- plus a raw byte sweep.
 
-Then it writes ``build/tables/<name>.snapshots.json`` for STAC generation.
+Then it writes ``build/tables/<name>.snapshots.json`` for STAC generation --
+including, per snapshot, the ``invalid_geometries`` and ``null_geometries``
+counts the rehearsal measured, which the collection descriptions quote.
 
     python scripts/finalize.py airports-edits
     python scripts/finalize.py mangrove-extent-annual
@@ -277,6 +279,13 @@ def finalize(
                 or build_notes.get(s["snapshot_id"])
                 or "",
                 "rows": s["rows"],
+                # Measured in the dress rehearsal and recorded here because
+                # the collections quote it: a table whose source carries
+                # geometries `ST_IsValid` rejects says so. `None` for a
+                # table with no geometry column at all, as
+                # `read_every_snapshot` reports it.
+                "invalid_geometries": s["invalid_geometries"],
+                "null_geometries": s["null_geometries"],
                 "columns": s["columns"],
                 "data_files": int(summary.get("total-data-files", 0) or 0),
                 "delete_files": int(summary.get("total-delete-files", 0) or 0),

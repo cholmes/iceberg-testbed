@@ -568,3 +568,74 @@ def test_the_root_description_measures_its_own_range_and_history_count():
     assert "87 rows to 58 million" not in text
     # airports-edits is the only versioned table in this set
     assert "1 table with a snapshot history" in text
+
+
+# --- Final review item 6: the invalid geometries the source has ------------
+
+def _sidecar(tmp_path, name, snapshots, current="1"):
+    """A fixture `<name>.snapshots.json` under `tmp_path`, never under `build/`."""
+    (tmp_path / f"{name}.snapshots.json").write_text(
+        json.dumps({"current_snapshot_id": current, "snapshots": snapshots})
+    )
+
+
+def test_the_invalid_geometry_count_comes_from_the_current_snapshot(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda n: tmp_path / n)
+    _sidecar(tmp_path, "t", [
+        {"snapshot_id": "0", "rows": 10, "invalid_geometries": 9},
+        {"snapshot_id": "1", "rows": 1829200, "invalid_geometries": 3746},
+    ])
+
+    assert build_catalog.invalid_geometry_count("t") == (3746, 1829200)
+
+
+def test_no_invalid_geometry_count_without_a_sidecar(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda n: tmp_path / n)
+    assert build_catalog.invalid_geometry_count("t") is None
+
+
+def test_no_invalid_geometry_count_when_the_key_is_absent_zero_or_null(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda n: tmp_path / n)
+
+    _sidecar(tmp_path, "absent", [{"snapshot_id": "1", "rows": 5}])
+    _sidecar(tmp_path, "zero", [{"snapshot_id": "1", "rows": 5, "invalid_geometries": 0}])
+    _sidecar(tmp_path, "null", [{"snapshot_id": "1", "rows": 5, "invalid_geometries": None}])
+    _sidecar(tmp_path, "other", [{"snapshot_id": "9", "rows": 5, "invalid_geometries": 3}])
+
+    for name in ("absent", "zero", "null", "other"):
+        assert build_catalog.invalid_geometry_count(name) is None, name
+
+
+def test_the_preparation_paragraph_states_the_invalid_geometries(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda n: tmp_path / n)
+    _sidecar(tmp_path, "nhdplus-catchment", [
+        {"snapshot_id": "1", "rows": 1829200, "invalid_geometries": 3746},
+    ])
+
+    prep = build_catalog.preparation_paragraph("nhdplus-catchment")
+
+    assert "3,746 of this table's 1,829,200 geometries" in prep
+    assert "ST_IsValid" in prep and "DuckDB 2.0.1" in prep
+    assert "nothing was repaired" in prep
+    assert "ST_MakeValid" in prep
+
+
+def test_the_preparation_paragraph_says_nothing_when_no_geometry_is_invalid(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "build_dir", lambda n: tmp_path / n)
+    _sidecar(tmp_path, "nhdplus-catchment", [
+        {"snapshot_id": "1", "rows": 1829200, "invalid_geometries": 0},
+    ])
+
+    prep = build_catalog.preparation_paragraph("nhdplus-catchment")
+
+    assert "ST_IsValid" not in prep and "ST_MakeValid" not in prep
+
+
+def test_the_m_sentence_names_the_two_formats_that_allow_m(tmp_path, monkeypatch):
+    """Final review item 7: "Both formats allow M" named neither."""
+    monkeypatch.setattr(layout, "build_dir", lambda n: tmp_path / n)
+
+    prep = build_catalog.preparation_paragraph("nhd-flowline")
+
+    assert "GeoParquet" in prep and "Iceberg" in prep
+    assert "Both formats" not in prep

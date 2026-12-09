@@ -254,3 +254,34 @@ def test_finalizing_a_table_with_no_geometry_writes_a_null_bbox(tmp_path, monkey
 def test_the_rehearsal_symlink_uses_the_hydrography_group(tmp_path):
     link = finalize.rehearsal_symlink("nhd-flowline", base=tmp_path)
     assert link.relative_to(tmp_path).as_posix() == "rehearsal/hydrography/nhd-flowline/table"
+
+
+# --- Final review item 6: the sidecar records what the rehearsal measured ---
+
+def test_the_sidecar_records_the_geometry_counts_per_snapshot(tmp_path, monkeypatch):
+    """`finalize` measures `invalid_geometries` and `null_geometries` per
+    snapshot; both now reach `<name>.snapshots.json`, where the collection
+    descriptions read them. Runs against a table built here under `tmp_path`,
+    never one under `build/`."""
+    import duckdb
+
+    con = duckdb.connect()
+    for ext in ("iceberg", "spatial", "httpfs"):
+        con.execute(f"INSTALL {ext}; LOAD {ext};")
+    con.execute("CREATE TABLE t AS SELECT * FROM (VALUES (1, 'a'), (2, 'b')) AS v(id, label)")
+
+    tables_dir = tmp_path / "tables"
+    tables_dir.mkdir()
+    con.execute(f"COPY t TO '{tables_dir / 'nhd-fcode'}' (FORMAT ICEBERG)")
+    con.close()
+
+    monkeypatch.setattr(layout, "expected_path", lambda: tmp_path / "expected.json")
+    assert finalize.finalize("nhd-fcode", base=tmp_path) == 0
+
+    doc = json.loads((tables_dir / "nhd-fcode.snapshots.json").read_text())
+    assert doc["snapshots"], "no snapshot was recorded"
+    for snapshot in doc["snapshots"]:
+        assert "invalid_geometries" in snapshot and "null_geometries" in snapshot
+        # no geometry column at all: null, and a counted zero
+        assert snapshot["invalid_geometries"] is None
+        assert snapshot["null_geometries"] == 0

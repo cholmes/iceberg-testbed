@@ -323,6 +323,34 @@ def table_title(name: str) -> str:
     return layout.entry(name).get("title") or name
 
 
+def invalid_geometry_count(name: str) -> tuple[int, int] | None:
+    """``(invalid, rows)`` for the table's current snapshot, from its sidecar.
+
+    Read from ``build/tables/<name>.snapshots.json``: the snapshot entry
+    whose ``snapshot_id`` is the document's own ``current_snapshot_id``,
+    then its ``invalid_geometries`` (how many geometries DuckDB 2.0.1's
+    ``ST_IsValid`` rejects) and ``rows``.
+
+    ``None`` -- say nothing -- when there is no sidecar, when it has no
+    entry for the current snapshot, or when that entry's
+    ``invalid_geometries`` is absent, ``null`` (a table with no geometry at
+    all) or zero.
+    """
+    path = layout.build_dir(name).parent / f"{name}.snapshots.json"
+    if not path.exists():
+        return None
+    doc = json.loads(path.read_text())
+    current = str(doc.get("current_snapshot_id"))
+    for snapshot in doc.get("snapshots", []):
+        if str(snapshot.get("snapshot_id")) != current:
+            continue
+        invalid = snapshot.get("invalid_geometries")
+        if not isinstance(invalid, int) or invalid <= 0:
+            return None
+        return invalid, snapshot.get("rows", 0)
+    return None
+
+
 def preparation_paragraph(name: str) -> str:
     """The `**Source and preparation.**` paragraph a hydrography collection carries.
 
@@ -356,7 +384,9 @@ def preparation_paragraph(name: str) -> str:
             "cannot write the M: an XYM or XYZM geometry copied to Parquet with the spatial "
             "extension loaded comes back as a plain `BLOB` that the GeoParquet `geo` metadata "
             "does not list as a geometry column at all, while the same geometry without M "
-            "round-trips as `GEOMETRY`. Both formats allow M; this writer is what loses it. "
+            "round-trips as `GEOMETRY`. Neither format is the obstacle: GeoParquet's WKB "
+            "geometry encoding and Iceberg's own `geometry` type both allow an M coordinate. "
+            "This writer is what loses it. "
             "The build therefore forced every layer to 2D with `ST_Force2D`, Z included (the Z "
             "values sampled were 0). The cost is linear referencing: M in NHD is the measure "
             "along the reach, so an event cannot be located by measure from this table."
@@ -366,6 +396,15 @@ def preparation_paragraph(name: str) -> str:
             "Geometry is 2D. The source layer carries a Z (the Z values sampled were 0), which "
             "DuckDB 2.0.1 does write, but `ST_Force2D` was applied to every layer so that every "
             "table in the group has the same dimensionality."
+        )
+
+    invalid = invalid_geometry_count(name)
+    if invalid is not None:
+        rejected, rows = invalid
+        sentences.append(
+            f"DuckDB 2.0.1's `ST_IsValid` rejects {rejected:,} of this table's {rows:,} "
+            f"geometries; the source has them so and nothing was repaired, so a reader "
+            f"that needs valid geometry should wrap the column in `ST_MakeValid`."
         )
 
     sentences.append("`OBJECTID` was dropped.")

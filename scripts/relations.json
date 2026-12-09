@@ -73,7 +73,7 @@
       },
       "column_descriptions": {
         "nhd-flowline": {
-          "NHDPlusID": "The unique identifier for this flowline segment (COMID), the key every VAA, EROM and catchment row joins back to.",
+          "NHDPlusID": "The unique identifier for this flowline segment, the key every VAA, EROM and catchment row joins back to.",
           "WBArea_Permanent_Identifier": "The Permanent_Identifier of the NHDWaterbody or NHDArea polygon this flowline runs through, null when it runs through neither.",
           "FCode": "The 5-digit feature code that classifies the flowline (stream, canal, pipeline, etc.), looked up in nhd-fcode for its name.",
           "ReachCode": "The 14-digit reach code (an 8-digit HUC8 followed by a 6-digit sequence number) identifying the reach this flowline belongs to.",

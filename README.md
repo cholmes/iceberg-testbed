@@ -4,7 +4,8 @@ A STAC catalog of **static Apache Iceberg v3 tables with native geometry
 columns**, built to test Iceberg support in
 [Portolan](https://www.portolan-sdi.org/) and in browser clients.
 
-Every table is real public data, converted from GeoParquet and hosted on
+Every table is real public data, converted from GeoParquet. The published
+ones are hosted on
 [Source Cooperative](https://source.coop/portolan-mirrors/iceberg-testbed).
 The status note below says which groups are there today. There is no catalog
 server. A client needs one URL, the table's `metadata.json`, and reads
@@ -143,8 +144,10 @@ them to a table that does to map them. Geometry is **2D**. DuckDB 2.0.1 cannot
 write an M: an XYM or XYZM geometry copied to Parquet with the spatial
 extension loaded comes back as a plain `BLOB` that the GeoParquet `geo`
 metadata does not list as a geometry column at all, while the same geometry
-without M round-trips as `GEOMETRY`. Z alone does survive. Both formats allow
-M; this writer is what loses it. The build therefore forced every layer to 2D
+without M round-trips as `GEOMETRY`. Z alone does survive. Neither format is
+the obstacle: GeoParquet's WKB geometry encoding and Iceberg's own `geometry`
+type both allow an M coordinate. This writer is what loses it. The build
+therefore forced every layer to 2D
 with `ST_Force2D`, Z included, so that every table in the group has the same
 dimensionality; the Z values sampled were 0. The cost is linear referencing: M
 in NHD is the measure along the reach, so an event cannot be located by
@@ -156,6 +159,10 @@ The geometry column is named `geometry` in all 11, renamed from the source's
 ask which table spells it which way. `OBJECTID` was dropped, and the
 identifier columns that the source stores as DOUBLE were cast to BIGINT after
 checking on every row that no value differs from its own floor.
+
+DuckDB 2.0.1's `ST_IsValid` rejects a few of the geometries because the source
+has them so, and nothing was repaired: 3,746 of `nhdplus-catchment`'s
+1,829,200, 25 of `nhd-waterbody`'s 112,407, and 12 of `nhd-area`'s 13,245.
 
 The group holds tables from two writers. The 11 spatial tables were written by
 `gpio convert iceberg`. The 4 with no geometry were written by DuckDB through
@@ -220,8 +227,9 @@ needs chiitiler, which imports `node:sqlite` and so needs Node 24.12 or newer,
 and `node --version` on the machine that built this reports v22.23.2.
 
 Each `hydrography` collection's `styles/default.json` is committed to this
-repository. The PMTiles and the thumbnails are not: they are uploaded to the
-bucket and git-ignored, never committed, like the tables themselves.
+repository once that collection's tiles have been cut. The PMTiles and the
+thumbnails are not, ever: they are uploaded to the bucket and git-ignored,
+never committed, like the tables themselves.
 
 ## Where the data lives
 
@@ -484,6 +492,10 @@ every `collection.json`, `--catalog GROUP` for that group's rendered Iceberg
 REST catalog tree, `--extras GROUP` for its semantic model and tiles,
 `--compare` to check local and published bytes against each other instead of
 uploading, and `--dry-run` to print what would upload without uploading.
+`--catalog GROUP` verifies the rendered tree against the tables it describes
+before it uploads anything, so that one form needs the DuckDB and fastavro
+pins: `uv run --no-project --with "duckdb==2.0.1" --with fastavro python
+scripts/publish.py --catalog hydrography`.
 
 Uploading needs AWS CLI v2 at 2.23 or newer, or v1 at 1.37 or newer. An older
 CLI sends a `Content-MD5` header that the Source Cooperative gateway refuses
