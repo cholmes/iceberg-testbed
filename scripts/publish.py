@@ -46,6 +46,7 @@ CONTENT_TYPES: dict[str, str] = {
     ".pmtiles": "application/vnd.pmtiles",
     ".jpg": "image/jpeg",
     ".png": "image/png",
+    ".svg": "image/svg+xml",
     ".md": "text/markdown",
 }
 
@@ -202,8 +203,22 @@ def upload_stac(*, group: str | None = None, dry_run: bool = False) -> list[str]
     table_list = layout.tables_in_group(group) if group is not None else layout.table_names()
     groups = [group] if group is not None else list(layout.config()["groups"])
 
-    rels = [layout.collection_path(name) for name in table_list]
+    # Each level's README.md and AGENTS.md go up before the document that
+    # links them, for the same reason the root catalog goes up last: the
+    # profile requires both beside every catalog and collection, and a link
+    # that resolves to nothing is worse than a document that arrives early.
+    # `_upload_local` skips the ones this wave has not written yet.
+    rels = [
+        layout.collection_doc_path(name, doc)
+        for name in table_list
+        for doc in layout.DOCUMENTS
+    ]
+    rels += [layout.collection_path(name) for name in table_list]
+    rels += [layout.group_doc_path(g, doc) for g in groups for doc in layout.DOCUMENTS]
     rels += [f"{g}/catalog.json" for g in groups]
+    rels += [layout.root_doc_path(doc) for doc in layout.DOCUMENTS]
+    # The logo the root catalog links with rel:'icon'.
+    rels.append(layout.logo_path())
     rels.append("catalog.json")
 
     root = layout.s3_root()

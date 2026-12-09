@@ -387,7 +387,10 @@ def test_upload_stac_uploads_collections_first_then_group_catalogs_then_the_root
     monkeypatch.setattr(
         layout,
         "config",
-        lambda path=None: {"groups": {"standalone": {"title": "Standalone tables"}}},
+        lambda path=None: {
+            "groups": {"standalone": {"title": "Standalone tables"}},
+            "tables": [{"name": "t1", "group": "standalone"}],
+        },
     )
 
     _touch(tmp_path / "catalog.json")
@@ -409,6 +412,92 @@ def test_upload_stac_uploads_collections_first_then_group_catalogs_then_the_root
         "s3://bucket/root/catalog.json",
     ]
     assert all("--content-type" in c and "application/json" in c for c in calls)
+
+
+def test_upload_stac_sends_each_level_s_documents_before_the_document_that_links_them(
+    tmp_path, monkeypatch
+):
+    """The profile requires README.md and AGENTS.md beside every catalog and
+    collection, and the root links its logo: all three are published, and each
+    arrives before the JSON document whose links name it.
+    """
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    monkeypatch.setattr(layout, "table_names", lambda cfg=None: ["t1"])
+    monkeypatch.setattr(
+        layout, "collection_path", lambda name, cfg=None: f"standalone/{name}/collection.json"
+    )
+    monkeypatch.setattr(layout, "s3_root", lambda cfg=None: "s3://bucket/root")
+    monkeypatch.setattr(
+        layout,
+        "config",
+        lambda path=None: {
+            "groups": {"standalone": {"title": "Standalone tables"}},
+            "tables": [{"name": "t1", "group": "standalone"}],
+        },
+    )
+    for rel in (
+        "catalog.json",
+        "README.md",
+        "AGENTS.md",
+        "logo.svg",
+        "standalone/catalog.json",
+        "standalone/README.md",
+        "standalone/AGENTS.md",
+        "standalone/t1/collection.json",
+        "standalone/t1/README.md",
+        "standalone/t1/AGENTS.md",
+    ):
+        _touch(tmp_path / rel)
+    monkeypatch.setattr(
+        publish.subprocess,
+        "run",
+        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0),
+    )
+
+    keys = [key.removeprefix("s3://bucket/root/") for key in publish.upload_stac()]
+    assert keys == [
+        "standalone/t1/README.md",
+        "standalone/t1/AGENTS.md",
+        "standalone/t1/collection.json",
+        "standalone/README.md",
+        "standalone/AGENTS.md",
+        "standalone/catalog.json",
+        "README.md",
+        "AGENTS.md",
+        "logo.svg",
+        "catalog.json",
+    ]
+
+
+def test_upload_stac_skips_the_documents_and_logo_that_are_not_written_yet(tmp_path, monkeypatch):
+    """A README this repository has not written yet is skipped, not invented:
+    the publisher never uploads a file that is not on disk.
+    """
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    monkeypatch.setattr(layout, "table_names", lambda cfg=None: ["t1"])
+    monkeypatch.setattr(
+        layout, "collection_path", lambda name, cfg=None: f"standalone/{name}/collection.json"
+    )
+    monkeypatch.setattr(layout, "s3_root", lambda cfg=None: "s3://bucket/root")
+    monkeypatch.setattr(
+        layout,
+        "config",
+        lambda path=None: {
+            "groups": {"standalone": {"title": "Standalone tables"}},
+            "tables": [{"name": "t1", "group": "standalone"}],
+        },
+    )
+    _touch(tmp_path / "catalog.json")
+    _touch(tmp_path / "standalone" / "catalog.json")
+    _touch(tmp_path / "standalone" / "t1" / "collection.json")
+    monkeypatch.setattr(
+        publish.subprocess,
+        "run",
+        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0),
+    )
+
+    keys = publish.upload_stac()
+    assert not any(key.endswith((".md", ".svg")) for key in keys)
 
 
 # ---------------------------------------------------------------- catalog tree
