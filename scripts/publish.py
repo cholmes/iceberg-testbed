@@ -307,6 +307,64 @@ def live_rollback_problems(
     return problems
 
 
+def _levels(table_list: list[str], groups: list[str]) -> list[tuple[str, list[tuple[str, str]]]]:
+    """``(JSON document, its own files)`` per published level, innermost first.
+
+    A level's own files are its ``README.md`` and ``AGENTS.md`` -- which every
+    catalog and collection links with `rel:"describedby"` and `rel:"agents"` --
+    and, at the root, the logo it links with `rel:"icon"`. Each pair is
+    ``(path in the repository, path in the bucket)``; the two differ only for
+    the catalog root's own documents, which are written under
+    `layout.ROOT_DOC_DIR` because the repository root's own README.md is a
+    different document for a different reader.
+    """
+    levels: list[tuple[str, list[tuple[str, str]]]] = [
+        (
+            layout.collection_path(name),
+            [(layout.collection_doc_path(name, doc),) * 2 for doc in layout.DOCUMENTS],
+        )
+        for name in table_list
+    ]
+    levels += [
+        (f"{g}/catalog.json", [(layout.group_doc_path(g, doc),) * 2 for doc in layout.DOCUMENTS])
+        for g in groups
+    ]
+    levels.append(
+        (
+            "catalog.json",
+            [
+                *(
+                    (layout.root_doc_source(doc), layout.root_doc_path(doc))
+                    for doc in layout.DOCUMENTS
+                ),
+                (layout.logo_path(),) * 2,
+            ],
+        )
+    )
+    return levels
+
+
+def document_gaps(levels: list[tuple[str, list[tuple[str, str]]]]) -> list[str]:
+    """Documents a level about to be published links and this tree does not hold.
+
+    The STAC documents and the files they link have to go up together or not
+    at all: a published collection naming a README that 404s is worse for
+    every reader, crawler and grader than one that names none. A level whose
+    own JSON is not on disk is not being published, so it is not asked for its
+    documents either.
+    """
+    gaps: list[str] = []
+    for json_rel, docs in levels:
+        if not (layout.REPO / json_rel).is_file():
+            continue
+        gaps += [
+            f"{json_rel} links {source}, which is not in this working tree"
+            for source, _ in docs
+            if not (layout.REPO / source).is_file()
+        ]
+    return gaps
+
+
 def upload_stac(*, group: str | None = None, dry_run: bool = False) -> list[str]:
     # Collections first, then each group's catalog.json, then the root
     # catalog.json last: for a moment after a group catalog goes up but
@@ -325,31 +383,29 @@ def upload_stac(*, group: str | None = None, dry_run: bool = False) -> list[str]
             "append job has already published.\n" + "\n".join(f"  {p}" for p in problems)
         )
 
-    # Each level's README.md and AGENTS.md go up before the document that
-    # links them, for the same reason the root catalog goes up last: the
-    # profile requires both beside every catalog and collection, and a link
-    # that resolves to nothing is worse than a document that arrives early.
-    # `_upload_local` skips the ones this wave has not written yet.
-    # (path in the repository, path in the bucket). The two differ only for
-    # the catalog root's own pair: the published catalog root is the
-    # repository root, where `README.md` is the repository's own and an
-    # `AGENTS.md` would instruct coding agents working on this repository.
-    # `layout.document_source()` is where those two are written instead.
-    rels: list[tuple[str, str]] = [
-        (layout.collection_doc_path(name, doc),) * 2
-        for name in table_list
-        for doc in layout.DOCUMENTS
-    ]
-    rels += [(layout.collection_path(name),) * 2 for name in table_list]
-    rels += [(layout.group_doc_path(g, doc),) * 2 for g in groups for doc in layout.DOCUMENTS]
-    rels += [(f"{g}/catalog.json",) * 2 for g in groups]
-    rels += [
-        (layout.root_doc_source(doc), layout.root_doc_path(doc))
-        for doc in layout.DOCUMENTS
-    ]
-    # The logo the root catalog links with rel:'icon'.
-    rels.append((layout.logo_path(),) * 2)
-    rels.append(("catalog.json",) * 2)
+    levels = _levels(table_list, groups)
+
+    # The documents and the JSON that links them go up together or not at
+    # all, and that is settled before the first upload: a collection
+    # published with a README that 404s is worse for every reader than one
+    # published without the link, and this is the one wave that added 63 such
+    # links. `--dry-run` refuses too, so the plan it prints is a plan that
+    # would run.
+    gaps = document_gaps(levels)
+    if gaps:
+        raise SystemExit(
+            "refusing to publish: these documents are linked by a document about to be "
+            "published and are not on disk; write them (python scripts/build_catalog.py) "
+            "first.\n" + "\n".join(f"  {gap}" for gap in gaps)
+        )
+
+    # Each level's own files go up before the JSON whose links name them, for
+    # the same reason the root catalog goes up last: a link that resolves to
+    # nothing is worse than a document that arrives early.
+    rels: list[tuple[str, str]] = []
+    for json_rel, docs in levels:
+        rels += docs
+        rels.append((json_rel,) * 2)
 
     root = layout.s3_root()
     keys: list[str] = []

@@ -68,13 +68,24 @@ def _render_catalog_tree_fixture(repo: Path, group: str = "hydrography") -> dict
 
 def _touch_stac_tree(repo: Path, groups: list[str]) -> None:
     """Touch a `collection.json` per real table and a `catalog.json` per
-    group named in `groups`, plus the root `catalog.json`.
+    group named in `groups`, plus the root `catalog.json` -- and, beside each
+    of those, the README.md and AGENTS.md it links, plus the root's logo.
+
+    A published level without its documents is refused (`document_gaps`), so a
+    tree that stands in for the published one carries them.
     """
     for group in groups:
         for name in layout.tables_in_group(group):
             _touch(repo / layout.collection_path(name))
+            for doc in layout.DOCUMENTS:
+                _touch(repo / layout.collection_doc_path(name, doc))
         _touch(repo / f"{group}/catalog.json")
+        for doc in layout.DOCUMENTS:
+            _touch(repo / layout.group_doc_path(group, doc))
     _touch(repo / "catalog.json")
+    for doc in layout.DOCUMENTS:
+        _touch(repo / layout.root_doc_source(doc))
+    _touch(repo / layout.logo_path())
 
 
 def _touch_group_extras(repo: Path, group: str = "hydrography") -> None:
@@ -393,9 +404,19 @@ def test_upload_stac_uploads_collections_first_then_group_catalogs_then_the_root
         },
     )
 
-    _touch(tmp_path / "catalog.json")
-    _touch(tmp_path / "standalone" / "catalog.json")
-    _touch(tmp_path / "standalone" / "t1" / "collection.json")
+    for rel in (
+        "catalog.json",
+        "logo.svg",
+        f"{layout.ROOT_DOC_DIR}/README.md",
+        f"{layout.ROOT_DOC_DIR}/AGENTS.md",
+        "standalone/catalog.json",
+        "standalone/README.md",
+        "standalone/AGENTS.md",
+        "standalone/t1/collection.json",
+        "standalone/t1/README.md",
+        "standalone/t1/AGENTS.md",
+    ):
+        _touch(tmp_path / rel)
 
     calls = []
 
@@ -406,12 +427,13 @@ def test_upload_stac_uploads_collections_first_then_group_catalogs_then_the_root
     monkeypatch.setattr(publish.subprocess, "run", fake_run)
 
     keys = publish.upload_stac()
-    assert keys == [
+    assert [key for key in keys if key.endswith(".json")] == [
         "s3://bucket/root/standalone/t1/collection.json",
         "s3://bucket/root/standalone/catalog.json",
         "s3://bucket/root/catalog.json",
     ]
-    assert all("--content-type" in c and "application/json" in c for c in calls)
+    json_calls = [c for c in calls if c[3].endswith(".json")]
+    assert all("--content-type" in c and "application/json" in c for c in json_calls)
 
 
 def test_upload_stac_sends_each_level_s_documents_before_the_document_that_links_them(
@@ -484,6 +506,7 @@ def test_the_repositorys_own_readme_is_not_published_as_the_catalogs(tmp_path, m
         lambda path=None: {"groups": {}, "tables": []},
     )
     _touch(tmp_path / "catalog.json")
+    _touch(tmp_path / layout.logo_path())
     (tmp_path / "README.md").write_text("the repository's own README")
     (tmp_path / "AGENTS.md").write_text("instructions for working on the repository")
     (tmp_path / layout.ROOT_DOC_DIR).mkdir()
@@ -503,6 +526,7 @@ def test_the_repositorys_own_readme_is_not_published_as_the_catalogs(tmp_path, m
     assert keys == [
         "s3://bucket/root/README.md",
         "s3://bucket/root/AGENTS.md",
+        "s3://bucket/root/logo.svg",
         "s3://bucket/root/catalog.json",
     ]
     sources = {dest: src for src, dest in copied}
@@ -514,9 +538,13 @@ def test_the_repositorys_own_readme_is_not_published_as_the_catalogs(tmp_path, m
     )
 
 
-def test_upload_stac_skips_the_documents_and_logo_that_are_not_written_yet(tmp_path, monkeypatch):
-    """A README this repository has not written yet is skipped, not invented:
-    the publisher never uploads a file that is not on disk.
+def test_upload_stac_refuses_when_a_document_a_published_level_links_is_missing(
+    tmp_path, monkeypatch
+):
+    """Every catalog and collection links its README.md, its AGENTS.md and (at
+    the root) the logo. Uploading the JSON without them publishes 63 links
+    that 404 -- worse than not publishing at all -- so the two cannot be done
+    one without the other: the missing files are named and nothing goes up.
     """
     monkeypatch.setattr(layout, "REPO", tmp_path)
     monkeypatch.setattr(layout, "table_names", lambda cfg=None: ["t1"])
@@ -535,14 +563,33 @@ def test_upload_stac_skips_the_documents_and_logo_that_are_not_written_yet(tmp_p
     _touch(tmp_path / "catalog.json")
     _touch(tmp_path / "standalone" / "catalog.json")
     _touch(tmp_path / "standalone" / "t1" / "collection.json")
-    monkeypatch.setattr(
-        publish.subprocess,
-        "run",
-        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0),
-    )
 
-    keys = publish.upload_stac()
-    assert not any(key.endswith((".md", ".svg")) for key in keys)
+    def fail_run(*a, **k):
+        raise AssertionError("nothing may be uploaded while a linked document is missing")
+
+    monkeypatch.setattr(publish.subprocess, "run", fail_run)
+
+    with pytest.raises(SystemExit) as exc:
+        publish.upload_stac()
+    message = str(exc.value)
+    for expected in (
+        "standalone/t1/README.md",
+        "standalone/t1/AGENTS.md",
+        "standalone/README.md",
+        f"{layout.ROOT_DOC_DIR}/README.md",
+        "logo.svg",
+    ):
+        assert expected in message
+
+    # a level that is not published does not ask for its documents
+    for rel in ("standalone/t1/README.md", "standalone/t1/AGENTS.md"):
+        _touch(tmp_path / rel)
+    (tmp_path / "standalone" / "catalog.json").unlink()
+    (tmp_path / "catalog.json").unlink()
+    keys = publish.upload_stac(dry_run=True)
+    assert keys == ["s3://bucket/root/standalone/t1/README.md",
+                    "s3://bucket/root/standalone/t1/AGENTS.md",
+                    "s3://bucket/root/standalone/t1/collection.json"]
 
 
 # ---------------------------------------------------------------- catalog tree
@@ -728,10 +775,13 @@ def test_scoping_the_stac_upload_to_one_group_leaves_the_other_alone(monkeypatch
         _touch_stac_tree(repo, groups=["hydrography"])
 
         keys = publish.upload_stac(group="hydrography", dry_run=True)
-        assert len(keys) == 17                       # 15 collections, the group catalog, the root
+        # 15 collections, the group catalog and the root, each preceded by its
+        # own two documents, and the logo before the root that links it
+        assert len(keys) == 17 * 3 + 1
+        assert len([k for k in keys if k.endswith(".json")]) == 17
         assert not any("/standalone/" in k for k in keys)
-        assert keys[0].endswith("/hydrography/nhd-flowline/collection.json")
-        assert keys[-2].endswith("/hydrography/catalog.json")
+        assert keys[2].endswith("/hydrography/nhd-flowline/collection.json")
+        assert keys[-5].endswith("/hydrography/catalog.json")
         assert keys[-1].endswith("/catalog.json")
 
 
