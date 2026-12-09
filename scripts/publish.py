@@ -30,6 +30,8 @@ import os
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -199,6 +201,112 @@ def _upload_local(rel: str, *, root: str, dry_run: bool, source: str | None = No
     return dest
 
 
+HTTP_TIMEOUT = 30
+
+
+def published_document(rel: str) -> dict | None:
+    """The document published at ``rel`` today, or ``None`` if there is none.
+
+    A plain https GET of the public href, not an ``s3api`` call: this is the
+    same bytes a reader gets, and it needs no credentials, so the check below
+    works for anyone who can run a dry run. Anything other than a clean 404
+    is raised, because "I could not look" must not read as "nothing there".
+    """
+    url = layout.published_json_url(rel)
+    try:
+        with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as response:  # noqa: S310 - https URL from our own config
+            return json.loads(response.read())
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise
+
+
+def live_rollback_problems(
+    table_list: list[str], *, unknown_is_a_problem: bool = True
+) -> list[str]:
+    """Why publishing these collections would undo a published append, if it would.
+
+    `scripts/append_live.py` runs daily on `main`, uploads the live table's
+    collection.json and commits it back. Any other branch's copy of that one
+    document is therefore older than what is published as soon as a run has
+    happened, and uploading it would revert `updated`, the metadata location,
+    the snapshot id, the row count and the asset's `file:size` and
+    `file:checksum` -- publishing a size that does not match the file its href
+    names. Only a live table can be behind in this way; the other 27
+    collections have no writer but the generator.
+
+    `updated` is the field compared because it is exactly what the append job
+    writes and it is an RFC 3339 instant in a fixed format, so string order is
+    time order. Equal instants pass: the same snapshot, so there is nothing to
+    undo.
+
+    With ``unknown_is_a_problem`` false, a comparison that could not be made
+    is warned about instead of refused. That is for a dry run, which uploads
+    nothing and so cannot roll anything back; a real upload treats
+    "I could not look" as a refusal, because a publisher who cannot see what
+    is published cannot know what this upload would undo.
+    """
+    problems: list[str] = []
+    for name in table_list:
+        if not layout.entry(name).get("live"):
+            continue
+        rel = layout.collection_path(name)
+        local_path = layout.REPO / rel
+        if not local_path.is_file():
+            continue
+        try:
+            published = published_document(rel)
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            line = (
+                f"{rel}: could not read the published copy ({exc}), so this upload "
+                f"cannot be shown not to roll back a published append"
+            )
+            if unknown_is_a_problem:
+                problems.append(line)
+            else:
+                print(f"::warning::{line}")
+            continue
+        if published is None:
+            print(f"live {rel}: nothing published at that key yet")
+            continue
+        try:
+            mine = json.loads(local_path.read_text())
+        except ValueError:
+            mine = {}
+
+        behind: list[str] = []
+        theirs_updated, mine_updated = published.get("updated"), mine.get("updated")
+        if theirs_updated and (not mine_updated or mine_updated < theirs_updated):
+            behind.append(
+                f"updated {theirs_updated} is published and this branch has "
+                f"{mine_updated or 'no updated at all'}"
+            )
+        theirs_rows, mine_rows = published.get("table:row_count"), mine.get("table:row_count")
+        if isinstance(theirs_rows, int) and isinstance(mine_rows, int) and theirs_rows > mine_rows:
+            # An append-only table never loses rows, so this direction can
+            # only mean the published copy saw a snapshot this one did not --
+            # the check that still works for a copy published before `updated`
+            # existed.
+            behind.append(f"{theirs_rows:,} rows are published and this branch has {mine_rows:,}")
+        if not behind:
+            print(
+                f"live {rel}: published copy updated {theirs_updated or 'unstated'} "
+                f"({theirs_rows if theirs_rows is not None else 'unstated'} rows); "
+                f"publishing {mine_updated or 'unstated'} "
+                f"({mine_rows if mine_rows is not None else 'unstated'} rows)"
+            )
+            continue
+        problems.append(
+            f"{rel}: the published copy is ahead of this one -- "
+            + "; ".join(behind)
+            + ". The daily append job owns that document and commits it to main: "
+            f"`git fetch origin && git checkout origin/main -- {rel}` (or rebase on main) "
+            "before publishing."
+        )
+    return problems
+
+
 def upload_stac(*, group: str | None = None, dry_run: bool = False) -> list[str]:
     # Collections first, then each group's catalog.json, then the root
     # catalog.json last: for a moment after a group catalog goes up but
@@ -207,6 +315,15 @@ def upload_stac(*, group: str | None = None, dry_run: bool = False) -> list[str]
     # collections and catalog, for the same reason.
     table_list = layout.tables_in_group(group) if group is not None else layout.table_names()
     groups = [group] if group is not None else list(layout.config()["groups"])
+
+    # Before the first upload, not per document: a refusal after half the
+    # collections are up is a half-published catalog.
+    problems = live_rollback_problems(table_list, unknown_is_a_problem=not dry_run)
+    if problems:
+        raise SystemExit(
+            "refusing to publish: this would roll back a live collection the daily "
+            "append job has already published.\n" + "\n".join(f"  {p}" for p in problems)
+        )
 
     # Each level's README.md and AGENTS.md go up before the document that
     # links them, for the same reason the root catalog goes up last: the

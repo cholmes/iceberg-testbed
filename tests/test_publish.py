@@ -735,6 +735,166 @@ def test_scoping_the_stac_upload_to_one_group_leaves_the_other_alone(monkeypatch
         assert keys[-1].endswith("/catalog.json")
 
 
+# ------------------------------------------------- the live collection's own
+LIVE = "firms-detections-live"
+
+
+@pytest.fixture(autouse=True)
+def _never_reach_the_network(monkeypatch):
+    """No test in this file fetches a real published document.
+
+    `upload_stac` compares the live collection with the published one before
+    it uploads anything; the tests that exercise that comparison say what the
+    bucket holds themselves, and for every other test the bucket holds nothing.
+    """
+    monkeypatch.setattr(publish, "published_document", lambda rel: None)
+
+
+def _live_tree(repo: Path, monkeypatch, *, local_updated: str | None = "2026-12-09T00:08:42Z"):
+    monkeypatch.setattr(layout, "REPO", repo)
+    _touch_stac_tree(repo, groups=["standalone"])
+    doc = {"id": LIVE, "updated": local_updated} if local_updated else {"id": LIVE}
+    (repo / layout.collection_path(LIVE)).write_text(json.dumps(doc))
+    return repo / layout.collection_path(LIVE)
+
+
+def test_publishing_refuses_to_roll_the_live_collection_back(tmp_path, monkeypatch):
+    """The daily job publishes a newer live collection than any branch holds.
+    Uploading a branch's copy over it would revert the metadata location, the
+    snapshot id, the row count, `updated` and the asset's size and checksum --
+    publishing a size that does not match the file the href names. Nothing is
+    uploaded at all, because the check runs before the first upload.
+    """
+    _live_tree(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        publish, "published_document", lambda rel: {"updated": "2026-12-10T05:44:01Z"}
+    )
+
+    def fail_run(*a, **k):
+        raise AssertionError("nothing may be uploaded once a rollback is possible")
+
+    monkeypatch.setattr(publish.subprocess, "run", fail_run)
+
+    with pytest.raises(SystemExit) as exc:
+        publish.upload_stac()
+    message = str(exc.value)
+    assert layout.collection_path(LIVE) in message
+    assert "2026-12-10T05:44:01Z" in message and "2026-12-09T00:08:42Z" in message
+
+
+def test_a_dry_run_refuses_the_rollback_too(tmp_path, monkeypatch):
+    _live_tree(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        publish, "published_document", lambda rel: {"updated": "2026-12-10T05:44:01Z"}
+    )
+    with pytest.raises(SystemExit):
+        publish.upload_stac(dry_run=True)
+
+
+def test_the_live_collection_is_published_when_it_is_the_newer_one(
+    tmp_path, monkeypatch, capsys
+):
+    _live_tree(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        publish, "published_document", lambda rel: {"updated": "2026-12-08T05:44:01Z"}
+    )
+    keys = publish.upload_stac(dry_run=True)
+    assert any(key.endswith(f"/{layout.collection_path(LIVE)}") for key in keys)
+    # the comparison is on the record, so a dry run shows it was made
+    out = capsys.readouterr().out
+    assert f"live {layout.collection_path(LIVE)}: published copy updated 2026-12-08" in out
+
+
+def test_a_live_collection_that_is_not_published_yet_is_published(tmp_path, monkeypatch):
+    _live_tree(tmp_path, monkeypatch)
+    keys = publish.upload_stac(dry_run=True)
+    assert any(key.endswith(f"/{layout.collection_path(LIVE)}") for key in keys)
+
+
+def test_a_published_live_collection_beats_a_local_one_that_states_no_time(
+    tmp_path, monkeypatch
+):
+    """A local copy with no `updated` cannot be shown to be the newer one."""
+    _live_tree(tmp_path, monkeypatch, local_updated=None)
+    monkeypatch.setattr(
+        publish, "published_document", lambda rel: {"updated": "2026-12-10T05:44:01Z"}
+    )
+    with pytest.raises(SystemExit):
+        publish.upload_stac(dry_run=True)
+
+
+def test_a_published_copy_with_more_rows_is_ahead_however_it_is_dated(tmp_path, monkeypatch):
+    """The live table is append-only, so it never loses rows. This is the
+    check that still catches a rollback against a copy published before
+    `updated` was a field at all.
+    """
+    path = _live_tree(tmp_path, monkeypatch)
+    path.write_text(json.dumps({"id": LIVE, "updated": "2026-12-09T00:08:42Z",
+                                "table:row_count": 1_000}))
+    monkeypatch.setattr(publish, "published_document", lambda rel: {"table:row_count": 1_200})
+    with pytest.raises(SystemExit) as exc:
+        publish.upload_stac(dry_run=True)
+    assert "1,200 rows are published" in str(exc.value)
+
+
+def test_a_comparison_that_cannot_be_made_refuses_the_upload(tmp_path, monkeypatch):
+    """Inconclusive is not a pass: a publisher who cannot see what is already
+    published cannot know whether this upload rolls it back. A dry run, which
+    uploads nothing, says so and goes on listing.
+    """
+    _live_tree(tmp_path, monkeypatch)
+
+    def refuse(rel):
+        raise OSError("name resolution failed")
+
+    monkeypatch.setattr(publish, "published_document", refuse)
+    monkeypatch.setattr(publish.subprocess, "run", lambda *a, **k: _ok())
+    with pytest.raises(SystemExit) as exc:
+        publish.upload_stac()
+    assert "name resolution failed" in str(exc.value)
+    assert any(
+        key.endswith(f"/{layout.collection_path(LIVE)}")
+        for key in publish.upload_stac(dry_run=True)
+    )
+
+
+def test_a_group_without_the_live_table_is_not_compared(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_stac_tree(tmp_path, groups=["hydrography"])
+
+    def refuse(rel):
+        raise AssertionError("no live table in this group; nothing to compare")
+
+    monkeypatch.setattr(publish, "published_document", refuse)
+    assert publish.upload_stac(group="hydrography", dry_run=True)
+
+
+def test_the_compared_document_is_read_from_the_url_layout_composes(monkeypatch):
+    seen = {}
+
+    class _Response:
+        def read(self):
+            return b'{"updated": "2026-12-10T05:44:01Z"}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def fake_urlopen(url, timeout=None):
+        seen["url"] = url
+        seen["timeout"] = timeout
+        return _Response()
+
+    monkeypatch.undo()  # this test wants the real published_document
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fake_urlopen)
+    rel = layout.collection_path(LIVE)
+    assert publish.published_document(rel)["updated"] == "2026-12-10T05:44:01Z"
+    assert seen["url"] == layout.published_json_url(rel)
+    assert seen["timeout"]
+
+
 # -------------------------------------------------------------------- compare
 def test_a_multipart_etag_is_not_treated_as_a_checksum(monkeypatch):
     def fake_run(cmd, **kwargs):
