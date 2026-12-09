@@ -224,6 +224,17 @@ def test_an_append_states_the_new_snapshots_time_as_updated(tmp_path, monkeypatc
     assert out["updated"] != facts["appended_at"]
 
 
+def test_an_append_that_could_not_time_the_snapshot_states_no_updated(tmp_path, monkeypatch):
+    """The same treatment the asset's size gets three lines above: the
+    previous snapshot's commit time describes the previous snapshot, so an
+    unknown time leaves the field out rather than leaving it wrong.
+    """
+    doc = _committed_live_collection()
+    doc["updated"] = "2026-12-09T00:08:42Z"
+    out = _update(tmp_path, monkeypatch, doc, _manifest(snapshot_updated=None))
+    assert "updated" not in out
+
+
 def test_an_append_remeasures_the_metadata_asset_it_repoints(tmp_path, monkeypatch):
     doc = _committed_live_collection()
     doc["assets"]["iceberg"]["file:size"] = 999

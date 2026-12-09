@@ -578,6 +578,44 @@ def test_the_newest_updated_wins_and_a_table_without_one_is_ignored():
     assert build_catalog.newest_updated([{"updated": None}]) is None
 
 
+def test_the_root_links_a_rest_catalog_for_every_group_that_has_one():
+    """The root must not hard-code which group has an Iceberg REST catalog:
+    a second group with one would be linked from its own catalog and not from
+    the root, which is the only document a crawler starts at.
+    """
+    root = json.loads((build_catalog.HERE / "catalog.json").read_text())
+    linked = {
+        link["href"] for link in root["links"] if link["rel"] == "iceberg-rest-catalog"
+    }
+    assert linked == {
+        layout.catalog_config_url(group)
+        for group in layout.group_names()
+        if layout.has_rest_catalog(group)
+    }
+
+
+def test_a_second_group_with_a_rest_catalog_is_linked_from_the_root_too(monkeypatch):
+    fake = {
+        "root": "https://example.org/cat",
+        "groups": {
+            "plain": {"title": "Plain", "namespace": "a"},
+            "hydrography": {"title": "Hydro", "namespace": "b", "iceberg_rest": True},
+            "later": {"title": "Later", "namespace": "c", "iceberg_rest": True},
+        },
+        "tables": [
+            {"name": "t-plain", "group": "plain"},
+            {"name": "t-hydro", "group": "hydrography"},
+            {"name": "t-later", "group": "later"},
+        ],
+    }
+    monkeypatch.setattr(layout, "config", lambda path=None: fake)
+    links = build_catalog.rest_catalog_links(layout.group_names())
+    assert [link["href"] for link in links] == [
+        layout.catalog_config_url("hydrography"),
+        layout.catalog_config_url("later"),
+    ]
+
+
 def test_a_parents_updated_ignores_the_table_the_daily_job_owns():
     """A catalog's `updated` must not derive from the live table's.
 
@@ -921,9 +959,13 @@ def test_a_measured_file_states_a_multihash_sha256(tmp_path):
     assert meta["file:checksum"] == "1220" + hashlib.sha256(b"iceberg").hexdigest()
 
 
-@needs_tables
 def test_no_asset_anywhere_is_published_without_a_title_and_a_description():
-    for path in sorted(layout.REPO.glob("*/*/collection.json")):
+    # Ungated, like the sibling provider test: this reads the committed
+    # documents and never touches `build/`, so a marker about whether the
+    # tables are built would only make it skip silently on a fresh clone.
+    paths = sorted(layout.REPO.glob("*/*/collection.json"))
+    assert len(paths) == len(layout.table_names())
+    for path in paths:
         doc = json.loads(path.read_text())
         for key, asset in doc["assets"].items():
             assert asset.get("title"), (path, key)

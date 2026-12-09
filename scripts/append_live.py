@@ -434,8 +434,13 @@ def update_collection(name: str, metadata_url: str, facts: dict) -> Path | None:
     # When this copy of the data is as of: the new snapshot's commit time, the
     # same field and the same derivation `build_catalog.py` uses for the other
     # 27 collections.
+    # With no time for the new snapshot, the field goes: the previous
+    # snapshot's commit time is the previous snapshot's, exactly as the asset's
+    # size above is the previous file's.
     if facts.get("snapshot_updated"):
         doc["updated"] = facts["snapshot_updated"]
+    else:
+        doc.pop("updated", None)
 
     interval = doc.setdefault("extent", {}).setdefault("temporal", {}).setdefault(
         "interval", [[None, None]]

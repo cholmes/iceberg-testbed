@@ -1608,6 +1608,11 @@ def rest_catalog_link(group: str) -> dict:
     }
 
 
+def rest_catalog_links(groups) -> list[dict]:
+    """One `iceberg-rest-catalog` link per group that has one, in group order."""
+    return [rest_catalog_link(group) for group in groups if layout.has_rest_catalog(group)]
+
+
 def newest_updated(summaries: list[dict]) -> str | None:
     """The newest `updated` among these tables, or `None` if none states one.
 
@@ -1741,8 +1746,10 @@ def main() -> None:
             },
         )
         root_links.append({"rel": "child", "href": f"./{group}/catalog.json", "type": "application/json", "title": info["title"]})
-    if layout.has_rest_catalog("hydrography"):
-        root_links.append(rest_catalog_link("hydrography"))
+    # Every group that has one, not the one group that has one today: the root
+    # is the only document a crawler starts at, and a second such group linked
+    # from its own catalog alone would be reachable only by chance.
+    root_links += rest_catalog_links(group for group in layout.config()["groups"] if children[group])
     for wild in layout.config().get("wild", []):
         # `related`, not `child`: this catalog does not maintain that tree, and
         # a crawler that took it for a child would count its collections as
