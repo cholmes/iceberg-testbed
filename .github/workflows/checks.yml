@@ -1,0 +1,119 @@
+name: Checks
+
+# What a change to this repository can be checked against without the data.
+#
+# The Iceberg tables, the PMTiles and the thumbnails are not in git. They live
+# only in the bucket and run to many gigabytes, so a runner has the metadata
+# and the generators and nothing else -- the same position as a fresh clone.
+# That bounds this workflow, and the bound is worth stating:
+#
+#   * The documents regenerate from the committed JSON alone, so a document
+#     that disagrees with the metadata it describes is caught here.
+#   * `scripts/build_catalog.py` reads each table's Iceberg metadata out of
+#     `build/`, so the STAC it writes CANNOT be regenerated here. The tests
+#     that need a built table skip themselves; everything else runs.
+#   * rashid runs with --no-data, so the metadata and the structure are
+#     checked and the asset bytes are not.
+#   * Nothing here asks the published catalog anything. That is
+#     `published-checks.yml`, on a schedule.
+#
+# Read-only, no secrets, and no credentials left on the runner, so this is
+# safe to run on a pull request from a fork.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same branch makes the older run's answer uninteresting.
+# Every job here is read-only, so cancelling one cannot leave anything half
+# done.
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Test suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Run the tests
+        run: |
+          uv run --no-project --with pytest --with pyyaml \
+            --with "duckdb==2.0.1" --with fastavro \
+            python -m pytest tests -q
+
+  documents:
+    name: Documents regenerate identically
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      # Every README.md and AGENTS.md in the published tree is generated from
+      # the committed STAC and `scripts/docs/`. Rewriting them here and
+      # finding no change proves the committed documents are the ones the
+      # generator writes -- so a collection.json edited without regenerating
+      # its documents fails, by name, with the diff.
+      - name: Rewrite every document
+        run: |
+          uv run --no-project --with pyyaml --with "duckdb==2.0.1" \
+            python scripts/documents.py
+      - name: The committed documents are the generated ones
+        run: |
+          if ! git diff --exit-code --stat; then
+            echo "::error::the committed documents are not what the generator writes."
+            echo "Run: uv run --no-project --with pyyaml --with \"duckdb==2.0.1\" python scripts/documents.py"
+            git diff
+            exit 1
+          fi
+          echo "every document is byte-identical to the committed copy"
+
+  conformance:
+    name: rashid against the baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # One place to change it, and the version the baseline was measured
+      # with. `scripts/check_conformance.py` refuses to compare a report from
+      # any other version, so these two cannot drift apart silently.
+      RASHID_VERSION: 0.4.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install the pinned validator
+        run: |
+          uv tool install "rashid==${RASHID_VERSION}"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Which validator, and which profile
+        run: rashid --version
+      # The catalog carries findings it knowingly accepts, each with its
+      # reason, in scripts/conformance-baseline.json. "rashid passed" would be
+      # red from the first run and read by nobody, so the gate is "nothing
+      # new": a rule the baseline does not account for, or a count that has
+      # risen, fails. A count that has FALLEN does not -- it asks for a lower
+      # baseline, so a fix never has to edit this workflow.
+      - name: Stage the published tree and compare with the baseline
+        run: |
+          uv run --no-project --with pyyaml python scripts/check_conformance.py \
+            --json rashid.json
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rashid-report
+          path: rashid.json
+          if-no-files-found: ignore
