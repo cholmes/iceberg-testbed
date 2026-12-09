@@ -46,7 +46,10 @@ import layout  # noqa: E402
 HTTP_TIMEOUT = 30
 ATTEMPTS = 4
 BACKOFF_SECONDS = 2.0
-USER_AGENT = "iceberg-testbed-ci/1 (+https://github.com/cholmes/iceberg-testbed)"
+#: Identifies this checker to the host without naming anyone. A scheduled
+#: check is automated traffic and should say so, which is all a host needs to
+#: know to read its own logs.
+USER_AGENT = "iceberg-testbed-catalog-check/1 (automated)"
 
 #: Link relations that name another document in the published tree.
 CHILD_RELS = ("child", "item")
