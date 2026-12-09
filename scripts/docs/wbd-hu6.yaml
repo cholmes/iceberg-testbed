@@ -32,8 +32,8 @@ quickstart:
   - id: basins-per-subregion
     title: How the basins divide the subregions
     intro: >
-      {wbd_hu6_rows} rows grouped by their own prefix, which shows the shape
-      of the hierarchy at this level in one statement.
+      Every row grouped by its own prefix, which shows the shape of the
+      hierarchy at this level in one statement.
     code: |
       INSTALL iceberg; LOAD iceberg;
 

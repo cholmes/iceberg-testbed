@@ -12,7 +12,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, m
 
 ## What this describes
 
-One row is one OSM way, relation or node that a mapper tagged as part of an airfield's surface, taken from the Overture Maps base theme's monthly republication of OSM rather than from an OSM extract directly. A runway is one row, the taxiway beside it is another, and the apron they meet is a third; what groups them into an airfield is the aerodrome link, `aerodrome_osm_id` with `aerodrome_name` and `ourairports_id` beside it, pointing at the aerodrome outline the feature falls inside. It is set on 401,476 of the 527,293 rows.
+One row is one OSM way, relation or node that a mapper tagged as part of an airfield's surface, taken from the Overture Maps base theme's monthly republication of OSM rather than from an OSM extract directly. A runway is one row, the taxiway beside it is another, and the apron they meet is a third; what groups them into an airfield is the aerodrome link, `aerodrome_osm_id` with `aerodrome_name` and `ourairports_id` beside it, pointing at the aerodrome outline the feature falls inside. It is null on 125,817 features, which are the ones no aerodrome polygon contains.
 
 Because it is OSM, the table is a record of mapper attention as much as of pavement. A feature exists here if somebody drew it, carries a surface if somebody tagged it, and carries a width if somebody measured it. Absence in this table is not absence on the ground.
 

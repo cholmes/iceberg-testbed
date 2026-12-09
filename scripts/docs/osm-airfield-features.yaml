@@ -18,8 +18,8 @@ world: >
   one row, the taxiway beside it is another, and the apron they meet is a
   third; what groups them into an airfield is the aerodrome link, `aerodrome_osm_id`
   with `aerodrome_name` and `ourairports_id` beside it, pointing at the
-  aerodrome outline the feature falls inside. It is set on 401,476 of the
-  {osm_airfield_features_rows} rows.
+  aerodrome outline the feature falls inside. It is null on 125,817 features,
+  which are the ones no aerodrome polygon contains.
 
 
   Because it is OSM, the table is a record of mapper attention as much as of

@@ -143,8 +143,11 @@ def test_every_allow_entry_is_still_used():
 def test_the_allow_file_is_sorted_and_parses():
     allowed = json.loads((check_docs.ALLOW_PATH).read_text())
     assert isinstance(allowed, list)
-    keys = [(e.get("file", ""), e["phrase"]) for e in allowed]
+    keys = [(e.get("file", ""), check_docs.entry_phrases(e)[0]) for e in allowed]
     assert keys == sorted(keys)
+    for entry in allowed:
+        phrases = check_docs.entry_phrases(entry)
+        assert phrases == sorted(phrases), entry.get("file")
 
 
 def test_the_lint_reads_the_column_descriptions_too():

@@ -218,10 +218,27 @@ EXEMPT = (
     r"\bzoom\s*\d+(?:\s*(?:to|and|-)\s*\d+)?\b",
     r"\b(?:HU|hu|ADM|adm)-?\s?\d+\b",
     r"\b(?:NAD|WGS)\s?\d+\b",
+    r"\bISO\s?\d+(?:-\d+)?\b",
     r"\b\dD\b",
 )
 EXEMPT_RE = re.compile("|".join(EXEMPT))
-DIGIT_RE = re.compile(r"[\d,]*\d")
+
+#: The digit shapes that are a measurement of this data rather than a fact
+#: about its shape. A figure in the thousands, a percentage, a byte size or a
+#: timing drifts the moment the data is rebuilt, and a grader reads every one
+#: of them as a claim to check. Small bare integers are left alone on purpose:
+#: "three regions", "six WBD levels", "eight columns" describe the catalog's
+#: own structure, they are visible in the generated schema table beside the
+#: prose, and gating them would make this check noise instead of a gate.
+MEASURED = (
+    r"\b\d{1,3}(?:,\d{3})+\b",
+    r"\b\d{4,}\b",
+    r"\b\d+(?:\.\d+)?\s*(?:%|percent)",
+    r"\b\d+(?:\.\d+)?\s*(?:[kKMGT]B|bytes|kilobytes|megabytes|gigabytes)\b",
+    # `31 second-level units` is a count of units, not a timing.
+    r"\b\d+(?:\.\d+)?\s*(?:seconds?|minutes?|hours?|ms)\b(?!-)",
+)
+DIGIT_RE = re.compile("|".join(MEASURED))
 
 
 def lint_sources() -> list[str]:
@@ -301,7 +318,7 @@ def lint_text(
             seen.add((kind, sentence))
             out.append({
                 "file": file, "key": key, "kind": kind,
-                "found": match.group(0).lower(), "sentence": sentence,
+                "found": match.group(0), "sentence": sentence,
             })
     return out
 

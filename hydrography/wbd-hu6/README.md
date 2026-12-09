@@ -22,7 +22,7 @@ This table is reachable two ways. Through the group's static Iceberg REST catalo
 
 ### How the basins divide the subregions
 
-19 rows grouped by their own prefix, which shows the shape of the hierarchy at this level in one statement.
+Every row grouped by its own prefix, which shows the shape of the hierarchy at this level in one statement.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
