@@ -1,0 +1,99 @@
+# Authored content for hydrography/wbd-hu8.
+
+lede: >
+  The WBD level the rest of the group actually
+  reaches: the first eight characters of a flowline's or waterbody's
+  `ReachCode` are a HUC8 in this table.
+
+world: >
+  A subbasin is the scale at which American water management mostly
+  happens: it is roughly the drainage of one river's named stretch, a few
+  thousand square kilometres, and it is the unit federal reports aggregate
+  to. Salinas, Upper San Joaquin, Middle Fork Feather, Death
+  Valley-Lower Amargosa: these are subbasins, and a Californian who follows
+  water news will recognise most of the 131 names.
+
+
+  The reach code was designed for this. USGS builds it as the subbasin's
+  HUC8 followed by a six-digit number assigned within that subbasin, so
+  every reach already carries its subbasin in its identifier and no spatial
+  join is needed to summarise to this level.
+
+limitations:
+  - >
+    12 of the 1,943,065 flowlines have a reach code whose first eight
+    characters match no row here. They are a rounding error, and an inner
+    join drops them silently.
+  - >
+    The table covers three regions. A count over it is not a count
+    over California, because region 16 and 17 subbasins are included where
+    the HU4 downloads reached them.
+  - >
+    `GNIS_ID` is null on every row.
+
+quirks:
+  - title: The eight-character prefix is the join, not a column
+    text: >
+      Neither `nhd-flowline` nor `nhd-waterbody` has a HUC8 column. The join
+      is `SUBSTRING(ReachCode, 1, 8) = HUC8`, which this group declares as a
+      derived column in its semantic model so a client does not have to
+      rediscover it.
+  - title: It is small enough to broadcast
+    text: >
+      The whole table is 13 MB, almost all of it geometry. A query that joins
+      millions of flowlines to this table should put this one on the build
+      side; selecting only `HUC8` and `Name` leaves the geometry unread.
+
+quickstart:
+  - id: largest-subbasins
+    title: The five largest subbasins
+    intro: Two columns of the whole table, sorted.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "HUC8", "Name", round("AreaSqKm") AS area_sq_km
+      FROM hydro.nhdplus_hr.wbd_hu8
+      ORDER BY area_sq_km DESC
+      LIMIT 5;
+
+recipes:
+  - id: waterbodies-per-subbasin
+    title: Which subbasins hold the most waterbodies
+    intro: >
+      The reach-code prefix join, from the waterbodies this time rather than
+      the flowlines. Same predicate, different table.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT b."Name" AS subbasin, count(*) AS waterbodies
+      FROM hydro.nhdplus_hr.nhd_waterbody w
+      JOIN hydro.nhdplus_hr.wbd_hu8 b ON SUBSTRING(w."ReachCode", 1, 8) = b."HUC8"
+      GROUP BY 1
+      ORDER BY waterbodies DESC
+      LIMIT 5;
+
+claims:
+  - about: >
+      Every HUC8 in this table is distinct, so the reach-code prefix join
+      cannot multiply rows.
+    sql: |
+      SELECT "HUC8", count(*) AS rows_sharing_this_code
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu8/table')
+      GROUP BY 1 HAVING count(*) > 1;
+
+sources:
+  - title: "NHD Data Dictionary: feature classes (ReachCode)"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes
+    note: >
+      States that a reach code is the HUC8 followed by randomly assigned
+      sequential numbers unique within that HUC8.
+  - title: "Watershed Boundary Dataset Data Dictionary"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary

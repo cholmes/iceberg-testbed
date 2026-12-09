@@ -1,0 +1,98 @@
+# Authored content for hydrography/nhd-fcode.
+
+lede: >
+  The lookup that turns an `FCode` integer into English. Every
+  flowline, waterbody and area feature in the group carries an `FCode`, and
+  this is the only table that says what one means.
+
+world: >
+  NHD does not classify a feature with a word. It classifies with a
+  five-digit code whose first three digits are the feature type (460
+  stream or river, 336 canal or ditch, 390 lake or pond) and whose last two
+  select among the attributes that type can carry. A canal's code says
+  whether it is lined and what it is for; a reservoir's says its
+  construction material and whether it is above or below ground. The code
+  is compact, and it is unreadable without this table.
+
+
+  Publishing the domain as a table rather than as prose is the point: a
+  client joins to it instead of shipping a copy of the code list that goes
+  stale.
+
+limitations:
+  - >
+    This holds the codes used in region 18, not the whole national NHD
+    domain. A code from another region will not resolve here.
+  - >
+    `OperationalStatus` is a single space on all 95 of its non-null rows and
+    null on the other 27, so no code in this release carries a decoded
+    operational status. Its real value set could not be confirmed against
+    any data, and the column is published as a stated gap.
+  - >
+    `Stage` is populated for the codes that have a stage and blank for the
+    rest, which is a different blank from null.
+
+quirks:
+  - title: A single space is not null
+    text: >
+      Nine of the twelve columns use a literal one-character space string as
+      a "not applicable to this FCode" marker, alongside true SQL nulls, in
+      the same column. `CanalDitchType` has 95 rows of `' '` and 25 of
+      `NULL`. A consumer that coalesces or trims the two together will
+      report an attribute as present where the source says it does not
+      apply.
+  - title: FCode is unique, FType is not a column here
+    text: >
+      One row per code. The broad type is the code's own leading digits
+      rather than a separate column, so joining a feature's `FType` to this
+      table will not work; join on `FCode`.
+
+quickstart:
+  - id: read-the-lookup
+    title: Five codes and what they mean
+    intro: >
+      One data file, one row group, 15.8 kB: the whole table arrives in a
+      single read.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "FCode", "Description", "HydrographicCategory"
+      FROM hydro.nhdplus_hr.nhd_fcode
+      ORDER BY "FCode"
+      LIMIT 5;
+
+recipes:
+  - id: blank-versus-null
+    title: Tell the blank marker from a null
+    intro: >
+      The one query that makes the sentinel visible, so a client can decide
+      what to do about it before it writes a `COALESCE`.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT count(*) FILTER (WHERE "CanalDitchType" IS NULL) AS nulls,
+             count(*) FILTER (WHERE "CanalDitchType" = ' ')   AS blank_markers,
+             count(*) FILTER (WHERE "CanalDitchType" <> ' ')  AS real_values
+      FROM hydro.nhdplus_hr.nhd_fcode;
+
+claims:
+  - about: "FCode identifies a row: the lookup has no duplicate code."
+    sql: |
+      SELECT "FCode", count(*) AS rows_sharing_this_code
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-fcode/table')
+      GROUP BY 1 HAVING count(*) > 1;
+
+sources:
+  - title: "NHD Data Dictionary: feature domains"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains
+    note: >
+      The FCode and FType group definitions and every sub-attribute domain
+      this table's columns come from.

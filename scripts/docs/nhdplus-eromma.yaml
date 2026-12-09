@@ -1,0 +1,112 @@
+# Authored content for hydrography/nhdplus-eromma.
+
+lede: >
+  Modelled mean annual streamflow and velocity for every flowline, from the
+  Enhanced Runoff Method, in six successive versions of the estimate.
+
+world: >
+  Most of California's streams have never been gauged. EROM fills the gap by
+  modelling: it takes a runoff surface, routes it down the network using the
+  same flowline connections as `nhdplus-flow`, and adjusts the result where
+  a real gauge exists. The output is a mean annual flow in cubic feet per
+  second for every reach in the country, including the ones nobody has ever
+  measured.
+
+
+  The letters in the column names are the six stages of that calculation,
+  in order: `QAMA` from catchment runoff alone, `QBMA` after subtracting
+  excess evapotranspiration, `QCMA` after a reference-gage regression,
+  `QDMA` after transfers and withdrawals, `QEMA` after gage adjustment, and
+  `QFMA` from a gage-sequestration run. The User's Guide names `QEMA` the
+  recommended estimate for most uses and says `QFMA` should not be used in
+  applications: it exists to measure how good `QEMA` is. The `V` columns are
+  the matching velocities and the `QIncr` columns are the increment this
+  reach's own catchment contributes rather than the total flowing through.
+
+limitations:
+  - >
+    These are modelled values, not measurements. A reach with no gauge
+    anywhere near it carries the same column as a reach below a gauged dam,
+    and nothing in the row says which. `GageAdjMA` and `GageIDMA` are where
+    a gauge was used.
+  - >
+    Flow is in cubic feet per second and velocity in feet per second, which
+    is what the model publishes. Nothing in this table is metric, unlike
+    `AreaSqKm` and `LengthKM` elsewhere in the group.
+  - >
+    The estimate is mean annual. In a state where most of the runoff arrives
+    in four months, the mean describes no month of the year.
+  - >
+    71,538 flowlines have no row here, the same ones missing from
+    `nhdplus-flowline-vaa`.
+
+accuracy: >
+  The model publishes its own accuracy check as data. `QFMA` is the flow
+  computed with about 20 percent of gages randomly withheld from the gage
+  adjustment, which is how USGS estimates the error in `QEMA`; the
+  difference between the two columns on a gaged reach is that estimate, per
+  reach, in the table. `GageAdjMA` says whether a reach was gage-adjusted at
+  all. No single accuracy figure is published for the region and none is
+  derived here.
+
+quirks:
+  - title: Six flows, one reach
+    text: >
+      `QAMA` through `QFMA` are not alternatives to choose between; they are
+      a pipeline. Comparing two of them on the same row measures the size of
+      one correction. `QDMA` equals `QCMA` on every row nationwide in this
+      release, because the transfers table it applies is empty.
+  - title: It joins one for one but it is not the flowline table
+    text: >
+      `NHDPlusID` is unique here and matches `nhd-flowline` exactly, so a
+      join is safe in either direction. It still has no geometry: to map a
+      modelled flow you need the flowline's line.
+
+quickstart:
+  - id: biggest-flows
+    title: The five largest modelled mean annual flows
+    intro: >
+      A scan of one column over 1.87 million rows, returning the reaches
+      with the most water in them.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "NHDPlusID", round("QEMA", 1) AS mean_annual_cfs
+      FROM hydro.nhdplus_hr.nhdplus_eromma
+      ORDER BY "QEMA" DESC
+      LIMIT 5;
+
+recipes:
+  - id: flow-by-name
+    title: Modelled flow on a named river
+    intro: >
+      Three tables: the flowline for the name, EROM for the flow, and the
+      value-added attributes for the stream order that makes the number
+      interpretable.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      WITH reach AS (
+        SELECT "NHDPlusID", "GNIS_Name"
+        FROM hydro.nhdplus_hr.nhd_flowline
+        WHERE "GNIS_Name" = 'Sacramento River'
+        LIMIT 5
+      )
+      SELECT r."GNIS_Name", v."StreamOrde", round(e."QEMA", 1) AS mean_annual_cfs
+      FROM reach r
+      JOIN hydro.nhdplus_hr.nhdplus_eromma e ON e."NHDPlusID" = r."NHDPlusID"
+      JOIN hydro.nhdplus_hr.nhdplus_flowline_vaa v ON v."NHDPlusID" = r."NHDPlusID"
+      ORDER BY mean_annual_cfs DESC;
+
+sources:
+  - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, table 17 (NHDPlusEROMMA)"
+    url: https://doi.org/10.3133/sir20255031
+    note: Defines every Q, V and QIncr column and the stage each letter stands for.

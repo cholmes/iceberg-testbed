@@ -1,0 +1,8 @@
+# Authored content for standalone/sandy-parcels.
+#
+# Only the licence finding so far. The narrative, quirks, limitations,
+# suggested and inappropriate uses, accuracy and biases are still to be
+# written, in the format the hydrography files use.
+
+licence_note: >
+  The catalog field is `other` because there is nothing to point at: the source catalog states plainly that "Sandy City publishes no licence for this data."

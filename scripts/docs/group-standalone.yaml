@@ -1,0 +1,125 @@
+# Authored content for standalone/README.md and standalone/AGENTS.md.
+#
+# The 13 collections in this group have no authored file yet: their
+# documents carry the generated schema, facts, provenance and a working
+# first query, and no narrative. The next pass writes one file per
+# collection under scripts/docs/, in the format the hydrography files use.
+
+lede: >
+  {collections} unrelated tables, each chosen for one property a reader might
+  not handle. They do not join to each other and there is no catalog over
+  them: each is read from its own `metadata.json` URL.
+
+world: >
+  The group is a checklist rather than a dataset. Points, lines, polygons
+  and mixed geometry in one column; a projected coordinate system in US
+  survey feet, twice, with different units of a different state plane; 218
+  country outlines that are only 218 rows but 100 MB of coordinates; 45
+  flood polygons of about 13 MB each; 58 million fire detections where only
+  metadata-driven pruning makes a view affordable; a `MAP(string, string)`
+  column of OpenStreetMap tags; an edit history with an append, a delete, an
+  update and a schema change, one per snapshot; and a table a scheduled job
+  appends to every day, so its snapshot list is never the same twice.
+
+
+  Each table's `keywords` name the properties it tests, and its
+  `description` says what the conversion did to it.
+
+agents_lede: >
+  No catalog, no credential, one URL per table. Each collection's
+  `iceberg:metadata_location` is the file to hand a reader; its README's
+  quickstart is that query, already run. Three of the {collections} have more
+  than one snapshot, and one of those is still being appended to.
+
+quirks:
+  - title: Summing record_count overstates a versioned table
+    text: >
+      `airports-edits` is format version 3 with a deletion vector: its data
+      files hold 3,006 rows and the table has 2,290. A reader that adds up
+      `record_count` across data files without applying the deletes gets the
+      larger number, and nothing errors.
+  - title: Two tables are in US survey feet
+    text: >
+      `east-hampton-flood-zones` is `EPSG:2263` and `sandy-parcels` is
+      `EPSG:3566`. Their manifest bounds are in feet, not degrees, so a
+      client that reads the bounds as longitude and latitude will place them
+      off the coast of Africa.
+  - title: One table changes under you
+    text: >
+      `firms-detections-live` gains a snapshot most days. Its
+      `iceberg:metadata_location` names the current metadata file and
+      changes with it; reading the table's directory instead follows
+      `version-hint.text` and does not go stale. Previously published files
+      are never rewritten, so an old snapshot stays readable.
+  - title: The visuals are borrowed
+    text: >
+      Every collection here references the PMTiles, styles and thumbnail of
+      the collection it was converted from, in place on the source catalog
+      rather than copied. Four of them cover more or different data than the
+      table does, and each of those says so in the asset's own description.
+
+readme_notes:
+  - title: What is still to be written here
+    text: >
+      These {collections} collections have a generated README and AGENTS.md: the
+      navigation links, the licence and the publisher's own words for it,
+      the full schema with a sourced description on every column, a first
+      query that has been run against the published table and states what it
+      returned, and the provenance. What they do not yet have is the
+      narrative, the quirks and the limitations that the hydrography
+      collections carry. The research for all of it exists; it has not been
+      written into `scripts/docs/` yet.
+
+quickstart:
+  - id: the-widest-table
+    title: Read from the widest table in the group
+    intro: >
+      54 columns of pipeline projects, from Global Energy Monitor. The query
+      names three of them, so only those column chunks are fetched.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT project_id, fuel, countries_or_areas
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
+      WHERE fuel = 'NGL'
+      LIMIT 5;
+
+recipes:
+  - id: time-travel
+    title: Read an earlier snapshot of a versioned table
+    intro: >
+      `airports-edits` has six snapshots, one per kind of edit. Iceberg's
+      snapshot history is what makes the older state readable; the version
+      given here is the table's current snapshot, so the result matches the
+      collection's `table:row_count`.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT count(*) AS rows_in_the_current_snapshot
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table');
+  - id: prune-a-big-table
+    title: Prune 58 million rows to one day
+    intro: >
+      The largest table in the catalog. The predicate is on a column the
+      table is ordered by, so manifest and row-group statistics skip most of
+      the file rather than reading it.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT acq_date, count(*) AS detections
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table')
+      WHERE acq_date = DATE '2025-08-15'
+      GROUP BY 1;
+
+limitations:
+  - >
+    These {collections} tables have no relationship to each other. A join across
+    them is meaningless, which is the case the `hydrography` group covers.
+  - >
+    Each table is a mirror of a slice of somebody else's dataset, sometimes
+    one partition of it: `census-blocks-ca` is California out of a national
+    table and `firms-detections-2025` is one year out of an archive. The
+    collection's `description` says which slice.
+  - >
+    The collections in this group do not yet carry the narrative and quirks
+    documentation that the hydrography collections do. See the note above.

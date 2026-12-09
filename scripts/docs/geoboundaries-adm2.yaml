@@ -1,0 +1,8 @@
+# Authored content for standalone/geoboundaries-adm2.
+#
+# Only the licence finding so far. The narrative, quirks, limitations,
+# suggested and inappropriate uses, accuracy and biases are still to be
+# written, in the format the hydrography files use.
+
+licence_note: >
+  geoBoundaries states that the CGAZ release is licensed CC BY 4.0.

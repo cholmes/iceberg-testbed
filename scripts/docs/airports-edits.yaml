@@ -1,0 +1,8 @@
+# Authored content for standalone/airports-edits.
+#
+# Only the licence finding so far. The narrative, quirks, limitations,
+# suggested and inappropriate uses, accuracy and biases are still to be
+# written, in the format the hydrography files use.
+
+licence_note: >
+  OpenStreetMap data, under the Open Database License 1.0, the same basis as the other OSM-derived table here. The edit history on top of it was built by this repository.

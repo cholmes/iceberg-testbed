@@ -529,7 +529,7 @@ scripts/convert.sh            # gpio sort hilbert, then gpio convert iceberg --l
 uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/validate_tables.py
 
 # 3. Write the STAC documents and TABLES.md from the tables as written.
-uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/build_catalog.py
+uv run --no-project --with pyyaml --with "duckdb==2.0.1" --with fastavro python scripts/build_catalog.py
 
 # 4. Upload every table, or one, and the STAC documents, to Source Cooperative.
 export AWS_PROFILE=source-coop-svc

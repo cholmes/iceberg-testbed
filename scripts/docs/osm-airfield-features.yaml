@@ -1,0 +1,8 @@
+# Authored content for standalone/osm-airfield-features.
+#
+# Only the licence finding so far. The narrative, quirks, limitations,
+# suggested and inappropriate uses, accuracy and biases are still to be
+# written, in the format the hydrography files use.
+
+licence_note: >
+  OpenStreetMap data, "(c) OpenStreetMap contributors", under the Open Database License 1.0, whose share-alike terms can extend to a derived database.

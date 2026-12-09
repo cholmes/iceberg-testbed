@@ -1,0 +1,257 @@
+# Authored content for hydrography/README.md and hydrography/AGENTS.md.
+# Everything measured (counts, sizes, extents, licences, the contents table)
+# is generated from hydrography/catalog.json and the 15 collection documents;
+# only prose a generator cannot derive belongs here.
+
+lede: >
+  {collections} tables that describe where water goes in California: every mapped
+  stream, canal and ditch, the lakes and reservoirs they run through, the
+  patch of land that drains into each one, and the nested watershed
+  boundaries those patches sit inside. They are published so that one
+  `ATTACH` reaches all {collections} and the joins between them are written down.
+
+world: >
+  The National Hydrography Dataset Plus High Resolution is the United States'
+  surface water network: a mapped line for each stream reach, a polygon for
+  each waterbody, and a directed graph saying which reach flows into which.
+  This group holds hydrologic region 18, which is nearly all of California
+  plus the closed basins east of the Sierra. Region 18 is where the question
+  "what is upstream of this point" has the most practical weight in the
+  country: the state moves much of its water hundreds of kilometres through
+  the network these tables describe, and the same `NHDPlusID` that joins a
+  flowline to its catchment here is the identifier the federal water agencies
+  use to attach gauge readings, water rights and modelled flows.
+
+
+  The ten HU4 units that make up region 18 were downloaded as separate file
+  geodatabases and merged, so a query crosses unit boundaries without a union.
+
+agents_lede: >
+  {collections} Iceberg v3 tables behind one static Iceberg REST catalog. The
+  attach below is the whole of the setup; after it, every table is
+  `hydro.nhdplus_hr.<name>` with hyphens turned into underscores, and the
+  joins are declared in each collection's AGENTS.md and in the Apache Ossie
+  semantic model the group links from its `catalog.json`.
+
+quirks:
+  - title: Use `ENDPOINT`, not `URI`
+    text: >
+      DuckDB renamed the option. `URI` is the current spelling and 2.0.1
+      accepts it; DuckDB 1.5.6, which is what `pip install duckdb` gives
+      today, rejects it with `Error: Unhandled options found: uri`.
+      `ENDPOINT` is accepted by both, is deprecated on 2.0.1 rather than
+      removed, and is what the recipes here use so they run on either. Giving
+      both is an error: "Both 'uri' and deprecated 'endpoint' were provided".
+  - title: "`AUTHORIZATION_TYPE 'none'` is required"
+    text: >
+      Without it DuckDB defaults to `oauth2`, asks for a secret, and given
+      one issues a `POST /v1/oauth/tokens` that a tree of stored JSON files
+      cannot answer. This catalog answers the protocol's read endpoints and
+      nothing else: there is no commit path, no OAuth endpoint and no write
+      of any kind.
+  - title: "`SHOW TABLES` after `USE` answers 404"
+    text: >
+      Use `SHOW ALL TABLES`, or `SHOW TABLES FROM hydro.nhdplus_hr`. A bare
+      `SHOW TABLES` after `USE hydro.nhdplus_hr` fails on DuckDB 2.0.1 for a
+      reason that has nothing to do with this catalog: it resolves the
+      internal name `duckdb_tables` as a table in the attached catalog, and
+      that lookup 404s. A listing fetches no load-table response, so
+      `SHOW ALL TABLES` reports every column type as `UNKNOWN`; a statement
+      that touches a table fetches that table's load-table object, every
+      time, with no caching.
+  - title: Do not pass `SUPPORT_NESTED_NAMESPACES true`
+    text: >
+      With it, DuckDB walks `GET /v1/namespaces?parent=<ns>` recursively.
+      Object storage ignores the query string and returns the same body every
+      time, so the walk never terminates. The default is off and resolves
+      everything this catalog holds.
+  - title: The base URI is not fetchable
+    text: >
+      `https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest`
+      is the value to `ATTACH`, but it is a key prefix rather than an object,
+      so a `GET` on it answers 404. The first document a client or a person
+      can actually open is `v1/config` under it, which is what the group's
+      `iceberg-rest-catalog` link points at.
+
+notes:
+  - title: What the tables are for
+    text: >
+      Four of the {collections} carry no geometry at all. They are not incomplete:
+      NHDPlus keeps the attributes that describe a flowline's place in the
+      network (`nhdplus-flowline-vaa`), the modelled flow through it
+      (`nhdplus-eromma`), the network itself (`nhdplus-flow`) and the feature
+      code lookup (`nhd-fcode`) in separate tables keyed by `NHDPlusID` or
+      `FCode`. A client that wants to map any of them joins to
+      `nhd-flowline`. That is the case this group exists to exercise.
+
+recipes:
+  - id: list-the-tables
+    title: Attach the catalog and count what is in it
+    intro: >
+      One statement reaches all {collections} tables, with no credential and no
+      running service behind the URL.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT count(*) AS tables_in_the_namespace FROM (SHOW ALL TABLES);
+  - id: three-table-join
+    title: Three tables at once
+    intro: >
+      The five subbasins with the most kilometres of fifth-order or larger
+      stream. It reads `LengthKM` from the flowlines, `StreamOrde` from the
+      value-added attributes, and the subbasin's name from the watershed
+      boundaries, joining on `NHDPlusID` and on the first eight characters of
+      the reach code. This is the pattern the group exists for: none of the
+      three tables answers the question alone.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT w."Name"                    AS subbasin,
+             count(*)                    AS flowlines,
+             round(sum(f."LengthKM"), 1) AS km_of_stream
+      FROM hydro.nhdplus_hr.nhd_flowline f
+      JOIN hydro.nhdplus_hr.nhdplus_flowline_vaa v
+        ON v."NHDPlusID" = f."NHDPlusID"
+      JOIN hydro.nhdplus_hr.wbd_hu8 w
+        ON SUBSTRING(f."ReachCode", 1, 8) = w."HUC8"
+      WHERE v."StreamOrde" >= 5
+      GROUP BY 1
+      ORDER BY km_of_stream DESC
+      LIMIT 5;
+
+quickstart:
+  - id: name-a-watershed
+    title: Read one table through the catalog
+    intro: >
+      The three region-level watershed polygons the group covers, by name and
+      area. It is the cheapest statement that proves the attach works and
+      that geometry arrives typed.
+    code: |
+      INSTALL iceberg; LOAD iceberg; LOAD spatial;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "Name", "HUC2", round("AreaSqKm") AS area_sq_km, typeof(geometry) AS geometry_type
+      FROM hydro.nhdplus_hr.wbd_hu2
+      ORDER BY area_sq_km DESC;
+
+limitations:
+  - >
+    Geometry is 2D. The source carries an M measure on the flowlines, which
+    is the distance along the reach that linear referencing needs, and
+    DuckDB 2.0.1 cannot write one: an XYM or XYZM geometry copied to Parquet
+    with the spatial extension loaded comes back as a plain `BLOB` that the
+    GeoParquet metadata does not list as a geometry column at all. The build
+    forced every layer to 2D so that the {collections} tables agree. Events cannot
+    be located by measure from these tables.
+  - >
+    Coordinates are NAD83 (`EPSG:4269`), as USGS published them. Nothing was
+    reprojected. Against a WGS 84 layer the two differ by about a metre in
+    this region, which is below the resolution of the data and above the
+    tolerance of an exact spatial join.
+  - >
+    Some geometries fail `ST_IsValid` in DuckDB 2.0.1 because the source has
+    them so, and nothing was repaired: 3,746 of `nhdplus-catchment`'s
+    1,829,200, 25 of `nhd-waterbody`'s 112,407 and 12 of `nhd-area`'s 13,245.
+  - >
+    This is hydrologic region 18 only. A flowline that leaves the region, and
+    the network above a reach whose headwaters are in Oregon or Nevada, are
+    not here.
+  - >
+    `OBJECTID` was dropped from every table, and the identifier columns the
+    source stores as DOUBLE were cast to BIGINT after checking on every row
+    that no value differs from its own floor.
+
+suggested_uses:
+  - >
+    Testing an Iceberg client against related tables: whether it can attach a
+    REST catalog with no credentials, resolve a namespace, and join across
+    tables it discovers rather than ones it was told about.
+  - >
+    Tracing a stream network: `nhdplus-flow` gives the upstream and
+    downstream flowline of every reach, which is the graph a "what is above
+    this point" query walks.
+  - >
+    Summarising anything that carries a reach code or a HUC to a watershed,
+    at any of the six WBD levels.
+
+inappropriate_uses:
+  - >
+    Regulatory or flood work. Nothing here was repaired or validated for that
+    purpose, some geometries are invalid as published, and the release is
+    frozen at February 2025.
+  - >
+    Linear referencing by measure, which the lost M coordinate makes
+    impossible from these tables. Use the USGS source geodatabases.
+  - >
+    Anything outside California. The region boundary is a hydrologic one, not
+    a state one, but it is still a boundary, and the network is cut at it.
+
+accuracy: >
+  USGS states the resolution rather than an error figure: every flowline,
+  waterbody and area feature in this release carries `Resolution = 2`, which
+  the NHD feature-domains page defines as source scale 1:24,000 to 1:12,000.
+  No per-feature uncertainty is published, and none is derived here. What can
+  be checked is published as data: the invalid-geometry counts above were
+  measured with `ST_IsValid`, and the match counts on every declared join
+  were measured by running the join.
+
+biases:
+  - >
+    Mapping effort is not uniform. `VisibilityFilter` records the smallest
+    map scale at which USGS draws a feature, and 1,792,730 of the 1,943,065
+    flowlines carry 0, which means "not evaluated" rather than "always
+    visible": a client that filters on it will silently drop most of the
+    network.
+  - >
+    `GNIS_Name` is populated only where a feature has an official name.
+    Named reaches are longer and more studied than unnamed ones, so any
+    analysis restricted to named features is an analysis of larger streams.
+  - >
+    2,576 flowlines (0.14% of the VAA table) carry placeholder values across
+    several value-added attributes at once, because their processing unit was
+    finished before its downstream neighbour existed. They are a non-random
+    subset: they sit at unit boundaries.
+
+sources:
+  - title: "USGS, NHDPlus High Resolution"
+    url: https://www.usgs.gov/national-hydrography/nhdplus-high-resolution
+    note: The product page, and the `via` link of every collection in this group.
+  - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, USGS SIR 2025-5031"
+    url: https://doi.org/10.3133/sir20255031
+    note: The citation for this data, and the source of most of the column meanings.
+  - title: "NHDPlus HR data release, doi:10.5066/P9WF0BQI"
+    url: https://doi.org/10.5066/P9WF0BQI
+  - title: "NHD Data Dictionary: feature classes"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes
+  - title: "NHD Data Dictionary: feature domains"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains
+  - title: "Watershed Boundary Dataset Data Dictionary"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary
+  - title: "USGS Techniques and Methods 11-A3, federal guidelines for the WBD"
+    url: https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf
+    note: Where the full HUType and HUMod code tables are, which neither web dictionary gives.
+  - title: "USGS copyrights and credits"
+    url: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+    note: >
+      The licence statement: "USGS-authored or produced data and information
+      are considered to be in the U.S. Public Domain."
+
+claims:
+  - about: >
+      The value-added attributes join to the flowlines one for one: no
+      NHDPlusID appears twice in nhdplus-flowline-vaa.
+    sql: |
+      SELECT "NHDPlusID", count(*) AS rows_sharing_this_id
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-flowline-vaa/table')
+      GROUP BY 1 HAVING count(*) > 1;

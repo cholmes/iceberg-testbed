@@ -1,0 +1,90 @@
+# Authored content for hydrography/nhd-area.
+
+lede: >
+  Water that is too wide to draw as a line and is not a lake: braided
+  channels, wide river beds, inundation areas, rapids, dam faces and the
+  flats around them.
+
+world: >
+  Where a river in the Central Valley spreads across a gravel bed hundreds
+  of metres wide, a single line through the middle of it is a poor
+  description. NHD draws those stretches as polygons instead and keeps the
+  flowline through them as an artificial path. The same treatment covers
+  features that are water-adjacent rather than water: the structure of a
+  dam, a levee-protected inundation area, the wash below a rapid.
+
+
+  It is the smallest geometry table in the group, and in practice it is
+  consulted rather than analysed: a flowline that names an area feature in
+  `WBArea_Permanent_Identifier` is telling a map renderer to draw the
+  polygon and not the line.
+
+limitations:
+  - >
+    12 of the 13,245 geometries fail `ST_IsValid` in DuckDB 2.0.1, as
+    published. Nothing was repaired.
+  - >
+    `Elevation` is non-null on exactly 1 of the 13,245 rows, the single
+    area-to-be-submerged feature. The column is effectively empty here, and
+    its unit is undocumented in any USGS page opened for it.
+  - >
+    This table has no `AreaSqKm` worth trusting for small features: it is
+    present, but these polygons are a mixture of water surface and
+    structure, so an area sum over them is not a water-surface area.
+
+quirks:
+  - title: It shares a namespace with the waterbodies
+    text: >
+      A flowline's `WBArea_Permanent_Identifier` can match either this table
+      or `nhd-waterbody`: 65,911 flowlines match here and 89,079 match
+      there. A client resolving the reference has to try both, and 407 match
+      neither.
+  - title: FType here is not the waterbody FType
+    text: >
+      The same `nhd-fcode` lookup decodes both tables, but the codes that
+      occur differ: area features carry codes for rapids, dam structures,
+      inundation areas and wash, which never appear on a waterbody.
+
+quickstart:
+  - id: area-kinds
+    title: What the area features are
+    intro: >
+      Every row grouped by its decoded feature code. Small enough that
+      the whole table is one read.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT c."Description", count(*) AS features
+      FROM hydro.nhdplus_hr.nhd_area a
+      JOIN hydro.nhdplus_hr.nhd_fcode c ON c."FCode" = a."FCode"
+      GROUP BY 1
+      ORDER BY features DESC
+      LIMIT 5;
+
+recipes:
+  - id: named-area-features
+    title: The largest named area features
+    intro: >
+      `GNIS_Name` is populated on a minority of rows. The largest named
+      feature is the Pacific Ocean: the coastline is in this table as an
+      area feature, so an area sum over the table is dominated by it.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "GNIS_Name", round("AreaSqKm", 3) AS area_sq_km, "FCode"
+      FROM hydro.nhdplus_hr.nhd_area
+      WHERE "GNIS_Name" IS NOT NULL
+      ORDER BY area_sq_km DESC
+      LIMIT 5;
+
+sources:
+  - title: "NHD Data Dictionary: feature classes (NHDArea)"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes

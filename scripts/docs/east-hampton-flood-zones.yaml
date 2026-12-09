@@ -1,0 +1,8 @@
+# Authored content for standalone/east-hampton-flood-zones.
+#
+# Only the licence finding so far. The narrative, quirks, limitations,
+# suggested and inappropriate uses, accuracy and biases are still to be
+# written, in the format the hydrography files use.
+
+licence_note: >
+  The catalog field is `other` because no licence is granted anywhere in the chain. The Town of East Hampton's service carries only a disclaimer: "WHILE EVERY EFFORT HAS BEEN MADE TO PROVIDE CURRENT AND ACCURATE INFORMATION, THE TOWN OF EAST HAMPTON MAKES NO REPRESENTATIONS AS TO ACCURACY, COMPLETENESS, CURRENTNESS, SUITABILITY, OR VALIDITY OF ANY INFORMATION ON THIS SITE... ALL INFORMATION IS PROVIDED ON AN AS-IS BASIS."

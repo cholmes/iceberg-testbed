@@ -1,0 +1,100 @@
+# Authored content for hydrography/wbd-hu10.
+
+lede: >
+  The first level that carries the two WBD
+  classification fields: `HUType`, what kind of hydrologic unit this is, and
+  `HUMod`, what has been done to its boundary.
+
+world: >
+  Below the subbasin, the hierarchy stops being a tidy subdivision of
+  rivers. A ten-digit unit can be a standard drainage, but it can also be a
+  closed basin with no outlet, a frontal unit draining straight to the
+  coast, an island, or a stretch of water itself. `HUType` is the field that
+  says which, and in a state with as much interior drainage and as much
+  coastline as California the mixture is not incidental.
+
+
+  `HUMod` is the more interesting one. It records that the natural overland
+  flow of a unit has been altered, and by what: a canal, a diversion, a
+  levee, groundwater pumping. In the Central Valley that field is close to a
+  map of irrigated agriculture.
+
+limitations:
+  - >
+    `HUMod` contains the token `AW`, which is not among the 27 codes in USGS
+    TM 11-A3 first edition, the only edition that could be located. TM
+    11-A3 warns that earlier versions of the guideline offered a different
+    number of choices, so a later edition plausibly added it. This catalog
+    leaves it undecoded rather than guessing.
+  - >
+    `GNIS_ID` is null on every row.
+  - >
+    1,024 rows covering three regions, not California alone.
+
+quirks:
+  - title: HUMod is a list in a string
+    text: >
+      One field, comma-separated when a unit has more than one modification,
+      for example `AW,NC`. Comparing it for equality against a single code
+      finds only the units with exactly that one modification; split it or
+      match a substring.
+  - title: HUType and HUMod appear here and at HU12, nowhere above
+    text: >
+      `wbd-hu2`, `wbd-hu4`, `wbd-hu6` and `wbd-hu8` have neither column in
+      this release. A query that wants either has to work at this level or
+      finer.
+
+quickstart:
+  - id: unit-types
+    title: What kinds of hydrologic unit these are
+    intro: >
+      `HUType` decoded by the WBD guideline: S standard, C closed basin,
+      F frontal, W water, I island, M multiple outlet, U unclassified,
+      D drains to another unit.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "HUType", count(*) AS watersheds
+      FROM hydro.nhdplus_hr.wbd_hu10
+      GROUP BY 1
+      ORDER BY watersheds DESC
+      LIMIT 5;
+
+recipes:
+  - id: modification-tokens
+    title: The modification codes in use, one row per token
+    intro: >
+      Splitting the comma-separated field is the only way to count codes
+      rather than combinations. `AW` in this result is the token no USGS
+      edition found defines.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT token, count(*) AS watersheds
+      FROM (
+        SELECT unnest(string_split("HUMod", ',')) AS token
+        FROM hydro.nhdplus_hr.wbd_hu10
+        WHERE "HUMod" IS NOT NULL
+      )
+      GROUP BY 1
+      ORDER BY watersheds DESC
+      LIMIT 5;
+
+sources:
+  - title: "USGS Techniques and Methods 11-A3, federal guidelines for the WBD"
+    url: https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf
+    note: >
+      Sections 6.2.9 to 6.2.14 hold the full HUType and HUMod domains, which
+      neither the WBD data dictionary page nor the data model poster gives
+      in full.
+  - title: "WBD 2.3.1 data model poster"
+    url: https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/WBD_2.3.1_Model_Poster_01142022_ti2YGnV.pdf
+    note: Confirms the HUType letters independently of TM 11-A3.

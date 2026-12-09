@@ -1,0 +1,8 @@
+# Authored content for standalone/firms-detections-2025.
+#
+# Only the licence finding so far. The narrative, quirks, limitations,
+# suggested and inappropriate uses, accuracy and biases are still to be
+# written, in the format the hydrography files use.
+
+licence_note: >
+  `CC0-1.0` is a practical mapping rather than a quote. NASA's Earth Science Data and Information System states that data from NASA-led missions carries no restrictions on use or redistribution, which is a policy statement rather than a CC0 dedication.

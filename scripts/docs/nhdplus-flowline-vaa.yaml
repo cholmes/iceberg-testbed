@@ -1,0 +1,120 @@
+# Authored content for hydrography/nhdplus-flowline-vaa.
+
+lede: >
+  The attributes that say where each flowline sits in the network:
+  its stream order, how far upstream it is, how much land drains into it,
+  how steep it is, and which reach is immediately above and below it.
+
+world: >
+  A flowline on its own is a line with a name. What makes a drainage network
+  usable is knowing, for each reach, what is upstream of it. NHDPlus
+  computes that once, for the whole country, and stores it as these
+  value-added attributes. `StreamOrde` is the Strahler order, so a 1 is a
+  headwater; the highest in region 18 is 10, on the lower Sacramento. `TotDASqKm` is the total area draining
+  to the downstream end of the reach, which is the number a hydrologist
+  reaches for first. `HydroSeq` is a sort order with the property that a
+  reach always has a higher value than everything downstream of it, which
+  turns "walk the network" into "sort and scan".
+
+
+  None of it is mappable on its own. This table has no geometry; it joins to
+  `nhd-flowline` one for one on `NHDPlusID`, and that is the join the group
+  exists to demonstrate.
+
+limitations:
+  - >
+    2,576 of the 1,871,527 rows carry placeholder values across several
+    columns at once: `StreamOrde`, `StreamCalc`, `RtnDiv` and `Thinner` are
+    -9 and `StreamLeve` is 0. The User's Guide explains the mechanism (a
+    processing unit finished before its downstream neighbour existed gets
+    temporary values pending a national-release update) without ever stating
+    the literal -9, which was found by querying this table. Filter them out
+    before averaging anything.
+  - >
+    71,538 flowlines have no row here at all.
+  - >
+    `DnLevel` is -1 on 37,644 of the 37,674 rows with `TerminalFl = 1`. The
+    Guide documents `DnLevel` as the stream level of the downstream flowline
+    and never states -1 as a terminal marker; this catalog publishes that
+    reading as something measured rather than as a definition.
+  - >
+    `VPUIn` and `VPUOut` are 1 on only 2 and 4 rows respectively, because
+    region 18's ten processing units were merged before publication. They
+    mark the edge of the region, not the edges inside it.
+
+quirks:
+  - title: Minus nine is not a stream order
+    text: >
+      Any aggregate over `StreamOrde`, `StreamCalc`, `RtnDiv` or `Thinner`
+      has to exclude -9 or it is wrong by a small, systematic amount. The
+      rows are not randomly placed: they sit at processing-unit boundaries.
+  - title: StreamOrde and StreamCalc differ on purpose
+    text: >
+      On the minor path of a divergence, `StreamOrde` is held at the value of
+      the divergence while `StreamCalc` is set lower. Use `StreamCalc` for
+      display and for anything that must not double-count a braided reach.
+  - title: Drainage area comes in two flavours
+    text: >
+      `TotDASqKm` is the total drainage area and `DivDASqKm` is the divergence
+      routed version. They differ only where the network splits, and the
+      difference is the whole point of the pair.
+
+quickstart:
+  - id: stream-orders
+    title: How many reaches of each stream order
+    intro: >
+      The placeholder rows are excluded, which is why the filter is there and
+      not an afterthought.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "StreamOrde", count(*) AS flowlines
+      FROM hydro.nhdplus_hr.nhdplus_flowline_vaa
+      WHERE "StreamOrde" <> -9
+      GROUP BY 1
+      ORDER BY "StreamOrde" DESC
+      LIMIT 5;
+
+recipes:
+  - id: biggest-drainage
+    title: The five reaches with the most land draining to them
+    intro: >
+      The pattern that keeps a join from a 1.87 million row table to a 1.94
+      million row table cheap: reduce first, then join. The names come from
+      `nhd-flowline`, which this table has none of.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      WITH top AS (
+        SELECT "NHDPlusID", "TotDASqKm", "StreamOrde"
+        FROM hydro.nhdplus_hr.nhdplus_flowline_vaa
+        ORDER BY "TotDASqKm" DESC
+        LIMIT 5
+      )
+      SELECT f."GNIS_Name", t."StreamOrde", round(t."TotDASqKm") AS drainage_sq_km
+      FROM top t
+      JOIN hydro.nhdplus_hr.nhd_flowline f ON f."NHDPlusID" = t."NHDPlusID"
+      ORDER BY drainage_sq_km DESC;
+
+claims:
+  - about: >
+      The placeholder rows are exactly the ones this README describes: every
+      row with StreamOrde -9 also has StreamLeve 0.
+    sql: |
+      SELECT "NHDPlusID", "StreamOrde", "StreamLeve"
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-flowline-vaa/table')
+      WHERE "StreamOrde" = -9 AND "StreamLeve" <> 0
+      LIMIT 5;
+
+sources:
+  - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, table 16 (NHDPlusFlowlineVAA)"
+    url: https://doi.org/10.3133/sir20255031
+    note: Defines all 42 columns, and the temporary-value mechanism behind the placeholder rows.

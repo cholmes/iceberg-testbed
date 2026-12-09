@@ -1,0 +1,146 @@
+# Authored content for the catalog root's README.md and AGENTS.md.
+# Written to catalog-root/ in the repository and published beside the root
+# catalog.json. Everything measured is generated from catalog.json.
+
+lede: >
+  A fixture for testing Iceberg clients: real published datasets, converted
+  to Apache Iceberg v3 and served from object storage. Nothing here needs a
+  catalog server, a credential or a running service.
+
+world: >
+  Geospatial Iceberg tables that a browser or a notebook can reach are still
+  rare, and the ones that exist are usually behind a catalog service with
+  credentials. That makes it hard to find out what a reader actually
+  supports. This catalog is the fixture: the tables span points,
+  multipolygons and mixed geometry in one column, geographic and projected
+  coordinate systems, tables with one snapshot and tables with an edit
+  history, and two different writers. If a client fails on one of them, the
+  collection's `keywords` say which property it failed on.
+
+
+  The `hydrography` tables are the other half of the point. They are
+  one dataset cut into related tables, and they sit behind a static Iceberg
+  REST catalog built from stored JSON files, so one `ATTACH` reaches all of
+  them and the joins between them are written down. Attaching to a
+  catalog, resolving a namespace and joining across discovered tables is a
+  different test from reading one file.
+
+agents_lede: >
+  Two groups, read two different ways. A `standalone` table is read from its
+  own `metadata.json` URL, which its collection carries in
+  `iceberg:metadata_location`. The `hydrography` tables are read the same
+  way individually, and also through one static Iceberg REST catalog that
+  reaches all {collections} of them. Both recipes are below, and both run against the
+  published data with no credential.
+
+readme_notes:
+  - title: The logo
+    text: >
+      The logo is the Apache Iceberg mark, from the project's official logo
+      ([iceberg.apache.org](https://iceberg.apache.org), Apache-2.0). Apache Iceberg and its logo
+      are trademarks of the Apache Software Foundation; this catalog is not
+      an ASF project.
+  - title: What is not in the counts
+    text: >
+      The root carries a `related` link to one further Iceberg catalog that
+      this repository neither maintains nor validates: Colton Loftus's
+      Iceberg v3 geospatial test fixtures, written with iceberg-go. It is
+      linked because it is useful to a reader testing a client, and it is
+      `related` rather than `child` so that a crawler does not count its
+      collections as this catalog's.
+  - title: Where to go next
+    text: >
+      Each group's README is a table of contents and each group's AGENTS.md
+      has the recipes for that group. A collection's AGENTS.md has its join
+      keys, its coordinate reference system, its quirks and queries that
+      run; its README has the schema with a source on every column.
+
+quickstart:
+  - id: read-one-table
+    title: Read a table with no catalog and no credential
+    intro: >
+      The smallest table in the catalog: 87 Swiss aerodromes. DuckDB
+      autoloads the iceberg extension, follows the `metadata.json` to the
+      manifest list, and reads one row group by range request.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT icao, name, round(elevation) AS elevation
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table')
+      ORDER BY elevation DESC NULLS LAST
+      LIMIT 5;
+
+recipes:
+  - id: attach-the-rest-catalog
+    title: Attach the hydrography catalog
+    intro: >
+      The second access path. `ENDPOINT` rather than `URI`, because DuckDB
+      1.5.6 rejects `URI` and both accept `ENDPOINT`; `AUTHORIZATION_TYPE
+      'none'` because without it DuckDB asks for an OAuth secret that a tree
+      of stored files cannot issue. The namespace is `nhdplus_hr` and each
+      table is its collection's folder name with hyphens turned into
+      underscores.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "Name", "HUC2", round("AreaSqKm") AS area_sq_km
+      FROM hydro.nhdplus_hr.wbd_hu2
+      ORDER BY area_sq_km DESC;
+
+limitations:
+  - >
+    Every geometry in the catalog is 2D. DuckDB 2.0.1 wrote an M-bearing
+    geometry as an untyped `BLOB` that GeoParquet metadata does not list as
+    a geometry column at all, so the build forced 2D everywhere. The cost is
+    linear referencing on the NHD flowlines, which is stated on the
+    collections that lost it.
+  - >
+    The `standalone` tiles, styles and thumbnails are the source catalogs',
+    referenced in place rather than cut from these tables. Four of them show
+    data this catalog does not hold, and each says so in its asset
+    description.
+  - >
+    Each table keeps the licence of its source. They range from CC0 through
+    CC-BY-4.0 and ODbL to `other`, and `other` means no SPDX identifier
+    fits, not that the data is unrestricted. Every collection links the
+    publisher's own terms.
+  - >
+    This is a testbed. The tables are real published data and were not
+    repaired, so some of them carry invalid geometries, sentinel values and
+    coverage gaps on purpose. The collections say which.
+
+suggested_uses:
+  - >
+    Testing an Iceberg reader: format version 3, deletion vectors, snapshot
+    history, geometry types, projected coordinate systems, a `MAP` column, a
+    58 million row table, and a table that grows while you watch.
+  - >
+    Testing a catalog client: a static Iceberg REST catalog with no server
+    behind it, anonymous, read only.
+  - >
+    Testing cross-table work: the hydrography group declares 26 joins and
+    publishes them in an Apache Ossie semantic model.
+
+inappropriate_uses:
+  - >
+    Using any of this as the authoritative copy of the data. Each table is a
+    mirror of somebody else's dataset, converted, and the `canonical` and
+    `via` links on each collection name the original. Go there for anything
+    that matters.
+  - >
+    Benchmarking object storage or Iceberg performance. The tables were
+    written to exercise reader features, not to be representative, and the
+    file layouts differ from table to table on purpose.
+
+sources:
+  - title: The repository that builds this catalog
+    url: https://github.com/cholmes/iceberg-testbed
+    note: Every table here is produced by the scripts in it, and its README records what each conversion did.
+  - title: This catalog on Source Cooperative
+    url: https://source.coop/portolan-mirrors/iceberg-testbed
+  - title: Apache Iceberg
+    url: https://iceberg.apache.org

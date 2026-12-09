@@ -1,0 +1,93 @@
+# Authored content for hydrography/nhdplus-sink.
+
+lede: >
+  Points where the flow network stops without reaching a flowline: a
+  sinkhole, a closed basin floor, a place the mapping ends.
+
+world: >
+  Most of a drainage network eventually reaches the sea. In the south east
+  of region 18 much of it does not: the Amargosa drains into Death Valley,
+  the Mojave into a dry lake, and smaller washes into their own basins.
+  NHDPlus marks each of those terminations with a sink point, so that the
+  flow-direction grid has somewhere to send the water and the catchment
+  delineation has an outlet to work towards.
+
+
+  `PurpCode` says why a sink is there, and the mixture tells you something
+  about the terrain: a karst sinkhole is a different kind of ending from a
+  playa, and a HU12 centroid is not a hydrologic feature at all but a
+  processing device.
+
+limitations:
+  - >
+    A sink's catchment is in `nhdplus-catchment` with
+    `SourceFC = 'NHDPlusSink'`, 1,865 rows. Joining this table to
+    `nhd-flowline` on `NHDPlusID` matches nothing, by design: a sink is
+    where there is no flowline.
+  - >
+    `FeatureID` is stored as DOUBLE in the source and was left as DOUBLE
+    here, unlike `NHDPlusID`, which was cast to BIGINT after checking every
+    row. Comparing a `FeatureID` for equality is comparing floating point.
+  - >
+    This is region 18 only, so a sink here is a termination within
+    California's hydrologic boundary, not necessarily a termination of the
+    national network.
+
+quirks:
+  - title: Eighteen of these sinks are watershed centroids
+    text: >
+      The sinks with `PurpCode = 'SH'` are HU12 polygon minimum points or
+      centroids, per the User's Guide table 30, and they carry the same
+      `NHDPlusID` as the `wbd-hu12` row they stand for. That is the only
+      place in this group where a WBD table and an NHDPlus table share an
+      identifier, and it is not documented anywhere USGS publishes; it was
+      found by joining the two.
+  - title: Burn and Catchment are flags, not measurements
+    text: >
+      `Burn` says whether the sink was burned into the elevation grid during
+      processing and `Catchment` whether a catchment was delineated for it.
+      Neither is a property of the landscape.
+
+quickstart:
+  - id: sinks-by-purpose
+    title: Why each sink is there
+    intro: >
+      One column, grouped over the whole table. The whole table is two row groups.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "PurpCode", count(*) AS sinks
+      FROM hydro.nhdplus_hr.nhdplus_sink
+      GROUP BY 1
+      ORDER BY sinks DESC
+      LIMIT 5;
+
+recipes:
+  - id: sink-catchments
+    title: A sink and the catchment delineated for it
+    intro: >
+      The join that shows what a sink is for: the catchment rows whose
+      `SourceFC` is `NHDPlusSink` are the land draining to these points
+      rather than to a reach.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT s."PurpCode", s."StatusFlag", round(c."AreaSqKm", 3) AS catchment_sq_km
+      FROM hydro.nhdplus_hr.nhdplus_sink s
+      JOIN hydro.nhdplus_hr.nhdplus_catchment c
+        ON c."NHDPlusID" = s."NHDPlusID" AND c."SourceFC" = 'NHDPlusSink'
+      ORDER BY catchment_sq_km DESC
+      LIMIT 5;
+
+sources:
+  - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, tables 8 and 30"
+    url: https://doi.org/10.3133/sir20255031
+    note: Table 8 is the NHDPlusSink feature class; table 30 is the PurpCode domain.

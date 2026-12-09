@@ -1,0 +1,8 @@
+# Authored content for standalone/mangrove-extent-annual.
+#
+# Only the licence finding so far. The narrative, quirks, limitations,
+# suggested and inappropriate uses, accuracy and biases are still to be
+# written, in the format the hydrography files use.
+
+licence_note: >
+  Bunting and others produced the v4.1.12 timeseries and published it on Zenodo under CC BY 4.0.

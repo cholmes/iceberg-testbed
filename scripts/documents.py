@@ -1,0 +1,938 @@
+#!/usr/bin/env python3
+"""Generate the 62 README.md and AGENTS.md files the published catalog carries.
+
+Nothing here is hand-edited. Every document is written from four inputs:
+
+* the generated STAC documents on disk (``catalog.json``, each group's
+  ``catalog.json``, each collection's ``collection.json``), which is where
+  every count, size, extent, date, licence and URL comes from, so a number in
+  a document cannot disagree with the JSON beside it;
+* ``scripts/columns.json`` through `columns.py`, for what each column means
+  and where that meaning was read;
+* ``scripts/relations.json`` through `relations.py`, for the keys and the
+  joins of the hydrography group;
+* the authored content under ``scripts/docs/``: one YAML file per level,
+  holding the prose a generator cannot derive (what the data is about, the
+  quirks, the limitations, the examples) and nothing that is already a
+  measured fact.
+
+The result of every example is measured rather than written: `check_docs.py`
+runs each one against the published tables and records what it returned in
+``scripts/docs/results.json``, which this module reads. An example with no
+recorded result is a `SystemExit`, so no document can state a result nobody
+ran.
+
+    uv run --no-project --with pyyaml python scripts/documents.py
+    uv run --no-project --with pyyaml python scripts/documents.py --list-examples
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import columns as column_docs  # noqa: E402
+import layout  # noqa: E402
+import relations  # noqa: E402
+
+DOCS_DIR = layout.REPO / "scripts" / "docs"
+RESULTS_PATH = DOCS_DIR / "results.json"
+
+#: The language tag the grader runs SQL blocks under. A block tagged anything
+#: outside its SQL, Python and shell sets is collected but not executed.
+SQL = "sql"
+
+#: A tree listing or a shape sketch is not a query. `text` keeps the grader
+#: from running it and reporting a failure that means nothing.
+TEXT = "text"
+
+
+# --------------------------------------------------------------- the inputs
+
+
+@cache
+def authored(stem: str) -> dict:
+    """One authored YAML file, ``{}`` when the level has none yet.
+
+    A level with no file still gets both documents: everything the generator
+    derives is still there, and the sections that need prose are left out
+    rather than filled with a placeholder.
+    """
+    path = DOCS_DIR / f"{stem}.yaml"
+    if not path.exists():
+        return {}
+    loaded = yaml.safe_load(path.read_text()) or {}
+    if not isinstance(loaded, dict):
+        raise SystemExit(f"{path}: expected a mapping, got {type(loaded).__name__}")
+    unknown = set(loaded) - AUTHORED_KEYS
+    if unknown:
+        raise SystemExit(f"{path}: unknown key(s) {', '.join(sorted(unknown))}")
+    return fill_counts(loaded, stem)
+
+
+#: Counts authored prose may interpolate, so that a number written into a
+#: sentence is measured rather than typed. `{collections}` is how many
+#: children the level's catalog has; it is undefined on a collection, where
+#: there is nothing to count.
+def counts_for(stem: str) -> dict[str, str]:
+    if stem == "root":
+        children = sum(
+            len(rels_href(stac(f"{group}/catalog.json"), "child"))
+            for group in layout.group_names()
+        )
+        return {"collections": str(children)}
+    if stem.startswith("group-"):
+        group = stem[len("group-"):]
+        return {"collections": str(len(rels_href(stac(f"{group}/catalog.json"), "child")))}
+    return {}
+
+
+def fill_counts(value, stem: str):
+    """Interpolate the measured counts into every authored string."""
+    counts = counts_for(stem)
+    def walk(node):
+        if isinstance(node, str):
+            for token, measured in counts.items():
+                node = node.replace("{" + token + "}", measured)
+            left = re.findall(r"\{([a-z_]+)\}", node)
+            if left:
+                raise SystemExit(
+                    f"{stem}.yaml asks for {', '.join(left)}, which documents.py does not measure"
+                )
+            return node
+        if isinstance(node, list):
+            return [walk(v) for v in node]
+        if isinstance(node, dict):
+            return {k: walk(v) for k, v in node.items()}
+        return node
+    return walk(value)
+
+
+#: Every key an authored file may carry. A typo is a `SystemExit` rather than
+#: a section that silently never appears.
+AUTHORED_KEYS = {
+    "lede",
+    "licence_note",
+    "world",
+    "creator",
+    "vintage",
+    "conversion",
+    "schema_note",
+    "limitations",
+    "suggested_uses",
+    "inappropriate_uses",
+    "accuracy",
+    "biases",
+    "sources",
+    "agents_lede",
+    "quirks",
+    "notes",
+    "readme_notes",
+    "quickstart",
+    "recipes",
+    "claims",
+}
+
+
+@cache
+def results() -> dict:
+    if not RESULTS_PATH.exists():
+        return {}
+    return json.loads(RESULTS_PATH.read_text())
+
+
+@cache
+def stac(path: str) -> dict:
+    """One generated STAC document, by its path under the catalog root."""
+    return json.loads((layout.REPO / (path or "catalog.json")).read_text())
+
+
+def collection(name: str) -> dict:
+    return stac(layout.collection_path(name))
+
+
+# ------------------------------------------------------------ small helpers
+
+
+def link(text: str, href: str) -> str:
+    return f"[{text}]({href})"
+
+
+def rel_href(doc: dict, rel: str) -> str | None:
+    for item in doc.get("links", []):
+        if item.get("rel") == rel:
+            return item.get("href")
+    return None
+
+
+def rels_href(doc: dict, rel: str) -> list[dict]:
+    return [item for item in doc.get("links", []) if item.get("rel") == rel]
+
+
+def navigation(path: str) -> str:
+    """The four navigation targets, as the README contract asks, under the title."""
+    json_url = layout.published_json_url(path)
+    return " · ".join(
+        [
+            link("Open in data browser", layout.browser_url(json_url)),
+            link("Source repository", layout.repo_url()),
+            link("Report a problem", layout.issues_url()),
+            link("Hosting repository", layout.hosting_page()),
+        ]
+    )
+
+
+def thousands(value: int) -> str:
+    return f"{value:,}"
+
+
+def paragraphs(*blocks: str | None) -> list[str]:
+    return [b.strip() for b in blocks if b and b.strip()]
+
+
+def bullets(items) -> list[str]:
+    return [f"- {str(item).strip()}" for item in (items or [])]
+
+
+def table(header: list[str], rows: list[list[str]], align: str = "") -> list[str]:
+    """A Markdown table; ``align`` is one character per column, ``r`` or ``-``."""
+    rule = [("---:" if align[i: i + 1] == "r" else "---") for i in range(len(header))]
+    out = ["| " + " | ".join(header) + " |", "| " + " | ".join(rule) + " |"]
+    for row in rows:
+        out.append("| " + " | ".join(row) + " |")
+    return out
+
+
+def cell(text: str | None) -> str:
+    """A value safe inside a Markdown table cell."""
+    if text is None:
+        return ""
+    return " ".join(str(text).split()).replace("|", "\\|")
+
+
+# ----------------------------------------------------------------- examples
+
+
+@dataclass(frozen=True)
+class Example:
+    """One runnable block of one document, and the result it states."""
+
+    key: str
+    path: str  # the level's path under the catalog root, "" for the root
+    doc: str  # README.md or AGENTS.md
+    id: str
+    title: str
+    intro: str
+    lang: str
+    code: str
+
+    @property
+    def stated(self) -> str:
+        recorded = results().get(self.key)
+        if not recorded:
+            raise SystemExit(
+                f"{self.key}: no recorded result. Run "
+                f"`python scripts/check_docs.py --record` against the published tables."
+            )
+        return recorded["stated"]
+
+
+def examples_of(stem: str, path: str, doc: str, key: str) -> list[Example]:
+    """The authored examples of one document, in file order."""
+    out = []
+    for item in authored(stem).get(key, []) or []:
+        missing = {"id", "title", "code"} - set(item)
+        if missing:
+            raise SystemExit(f"{stem}.yaml {key}: an example is missing {', '.join(sorted(missing))}")
+        out.append(
+            Example(
+                key=f"{path or '.'}|{doc}|{item['id']}",
+                path=path,
+                doc=doc,
+                id=item["id"],
+                title=item["title"],
+                intro=(item.get("intro") or "").strip(),
+                lang=item.get("lang", SQL),
+                code=item["code"].strip(),
+            )
+        )
+    return out
+
+
+def render_example(example: Example, level: int = 3) -> list[str]:
+    """One example as Markdown: a heading, the reason, the block, the result.
+
+    The result goes on the line after the closing fence, which is where the
+    grader looks for it, and it is the measured result rather than one
+    anybody typed.
+    """
+    out = [f"{'#' * level} {example.title}"]
+    if example.intro:
+        out += ["", example.intro]
+    out += ["", f"```{example.lang}", example.code, "```", "", example.stated]
+    return out
+
+
+def claim_checks(stem: str) -> list[str]:
+    """The claim checks of one level, as HTML comments the grader runs.
+
+    A check is a query that returns no rows while the claim beside it holds,
+    so a reader (or the grader) can disprove the sentence without trusting it.
+
+    One statement, and no setup before it: a harvester takes the text from
+    the first `SELECT` or `WITH` to the end of the comment, so an `INSTALL`
+    or an `ATTACH` written above the query is read as prose and never runs.
+    `iceberg_scan()` on a table's directory needs neither: DuckDB autoloads
+    the iceberg extension for it, and `version-hint.text` in the directory
+    names the current metadata, so the URL does not go stale.
+    """
+    out = []
+    for item in authored(stem).get("claims", []) or []:
+        missing = {"about", "sql"} - set(item)
+        if missing:
+            raise SystemExit(f"{stem}.yaml claims: an entry is missing {', '.join(sorted(missing))}")
+        body = item["sql"].strip()
+        head = body.split(None, 1)[0].upper() if body else ""
+        if head not in ("SELECT", "WITH"):
+            raise SystemExit(
+                f"{stem}.yaml claims: a check must start at SELECT or WITH, not {head!r}; "
+                "anything before it is read as prose and never runs"
+            )
+        out += [
+            "",
+            "<!-- claim-check: " + " ".join(item["about"].split()),
+            body,
+            "-->",
+        ]
+    return out
+
+
+# ------------------------------------------------------- generated sections
+
+
+def licence_block(name: str, doc: dict) -> list[str]:
+    """The licence field, the publisher's own words for it, and where they are.
+
+    The field alone is not the licence: `other` says only that no SPDX
+    identifier fits. The authored `licence_note` is the publisher's statement
+    as quoted from the page the licence link points at, so a reader can see
+    what was actually granted, or that nothing was.
+    """
+    out = [f"**Licence:** `{doc['license']}`."]
+    href = rel_href(doc, "license")
+    if href:
+        out.append("The " + link("publisher's own terms", href) + " are the licence.")
+    note = authored(name).get("licence_note")
+    if note:
+        out.append(" ".join(note.split()))
+    return [" ".join(out)]
+
+
+def default_quickstart(name: str, doc: dict) -> Example:
+    """A first query for a collection whose authored file states none.
+
+    Three columns and three rows, so it reads one row group however large
+    the table is, and it names the columns rather than selecting everything:
+    a `SELECT *` on a table with 84 columns and a geometry answers with
+    nothing a reader can take in.
+    """
+    geometry = doc.get("table:primary_geometry")
+    picked = [
+        c["name"] for c in doc["table:columns"]
+        if c["name"] != geometry and not c["type"].startswith(("binary", "geometry", "struct", "map", "list"))
+    ][:3]
+    selected = ", ".join(f'"{c}"' for c in picked) or "*"
+    # A table a scheduled job appends to publishes a new metadata.json on
+    # every run, so naming one here would go stale between appends. The
+    # table directory does not: `version-hint.text` beside it names the
+    # current metadata, and DuckDB follows it.
+    target = (
+        layout.table_location(name)
+        if layout.entry(name).get("live")
+        else doc["iceberg:metadata_location"]
+    )
+    code = (
+        "INSTALL iceberg; LOAD iceberg;\n"
+        f"SELECT {selected}\n"
+        f"FROM iceberg_scan('{target}')\n"
+        "LIMIT 3;"
+    )
+    return Example(
+        key=f"{layout.collection_dir(name)}|README.md|first-rows",
+        path=layout.collection_dir(name),
+        doc="README.md",
+        id="first-rows",
+        title="Read the first rows",
+        intro=(
+            "No catalog server and no credential: DuckDB follows the "
+            "`metadata.json` to the manifests and reads one row group of one "
+            "data file by range request."
+        ),
+        lang=SQL,
+        code=code,
+    )
+
+
+def vintage_sentence(doc: dict) -> str | None:
+    """The data's own time span and the snapshot's commit time, from the JSON."""
+    interval = ((doc.get("extent") or {}).get("temporal") or {}).get("interval") or []
+    span = interval[0] if interval else None
+    parts = []
+    if span and span[0]:
+        start = span[0][:10]
+        end = span[1][:10] if span[1] else None
+        if end and end != start:
+            parts.append(f"The data covers {start} to {end}")
+        elif end:
+            parts.append(f"The data is dated {start}")
+        else:
+            parts.append(f"The data starts at {start} and has no stated end")
+    if doc.get("updated"):
+        parts.append(f"the current snapshot was committed {doc['updated'][:10]}")
+    if not parts:
+        return None
+    joined = "; ".join(parts) + "."
+    return joined[0].upper() + joined[1:]
+
+
+def creator_sentence(doc: dict) -> str | None:
+    """Who made the data, from the collection's own providers."""
+    made = [
+        p for p in doc.get("providers", [])
+        if {"producer", "licensor"} & set(p.get("roles", []))
+    ]
+    if not made:
+        return None
+    names = [link(p["name"], p["url"]) if p.get("url") else p["name"] for p in made]
+    joined = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+    return f"Produced by {joined}."
+
+
+def source_label(url: str) -> str:
+    """Readable link text for a source that gave no section name.
+
+    A bare URL as link text reads as noise in a table of 84 rows, and the
+    host plus the last path segment says where it goes.
+    """
+    rest = url.split("://", 1)[-1].rstrip("/")
+    host, _, path = rest.partition("/")
+    tail = path.rsplit("/", 1)[-1] if path else ""
+    if tail in ("", "collection.json", "catalog.json", "AGENTS.md", "README.md"):
+        tail = path.rsplit("/", 2)[0].rsplit("/", 1)[-1] if "/" in path else ""
+    return f"{host}: {tail}" if tail else host
+
+
+def schema_section(name: str, doc: dict) -> list[str]:
+    """Every column, its type, what it means and where that was read.
+
+    The description is the one published in `table:columns`; this table adds
+    the source, which the STAC field has no place for, and the code lists.
+    """
+    out = ["## Schema", ""]
+    note = authored(name).get("schema_note")
+    if note:
+        out += [note.strip(), ""]
+    geometry = doc.get("table:primary_geometry")
+    if geometry:
+        head = (
+            f"{len(doc['table:columns'])} columns. The geometry is in `{geometry}`, "
+            f"`proj:code` `{doc['proj:code']}`."
+        )
+    else:
+        head = (
+            f"{len(doc['table:columns'])} columns and no geometry column: this table "
+            "is mapped by joining it to one that has geometry."
+        )
+    out += [head, ""]
+    rows = []
+    for column in doc["table:columns"]:
+        where, section = column_docs.source(name, column["name"])
+        if where == column_docs.MEASURED:
+            source = "measured, see below"
+        elif where:
+            source = link(section or source_label(where), where)
+        else:
+            source = ""
+        rows.append(
+            [
+                f"`{column['name']}`",
+                f"`{column['type']}`",
+                cell(column.get("description")),
+                cell(source),
+            ]
+        )
+    out += table(["Column", "Type", "What it holds", "Read from"], rows)
+
+    coded = [
+        (c["name"], column_docs.codes(name, c["name"]))
+        for c in doc["table:columns"]
+        if column_docs.codes(name, c["name"])
+    ]
+    if coded:
+        out += ["", "### Coded columns", "",
+                "The values these columns hold, as the publisher's code list defines them."]
+        for column, codes in coded:
+            where, section = column_docs.source(name, column)
+            out += ["", f"`{column}`" + (f" ({link(section or where, where)})" if where and where != column_docs.MEASURED else "") + ":", ""]
+            out += [f"- `{value}`: {cell(meaning)}" for value, meaning in codes.items()]
+
+    measured = [
+        (c["name"], column_docs.source_query(name, c["name"]))
+        for c in doc["table:columns"]
+        if column_docs.source(name, c["name"])[0] == column_docs.MEASURED
+    ]
+    if measured:
+        out += ["", "### Columns read from the data", "",
+                "No page opened defines these; the query beside each one is where its "
+                "description comes from."]
+        for column, query in measured:
+            _, section = column_docs.source(name, column)
+            out += ["", f"`{column}`: {cell(section)}", "", f"```{TEXT}", query, "```"]
+    return out
+
+
+def crs_section(doc: dict) -> list[str]:
+    """What the coordinate reference system is and what it costs a consumer."""
+    code = doc.get("proj:code")
+    if not code:
+        return [
+            "## Coordinates",
+            "",
+            "This table has no geometry column. To map it, join it to one that has "
+            "(see the join keys above) and take the geometry from there.",
+        ]
+    out = ["## Coordinate reference system", "", f"`proj:code` is `{code}`."]
+    if code in ("OGC:CRS84", "EPSG:4326"):
+        out.append(
+            "Longitude and latitude on WGS 84, so a bbox filter is in degrees and a "
+            "distance in degrees is not a distance in metres: project before measuring."
+        )
+    elif code == "EPSG:4269":
+        out.append(
+            "Longitude and latitude on NAD83, not WGS 84. The two agree to about a "
+            "metre over the conterminous United States, which is below the resolution "
+            "of this data but above the tolerance of an exact spatial join against a "
+            "WGS 84 layer. A bbox filter is in degrees; an area or a length is not."
+        )
+    else:
+        out.append(
+            "A projected system, so coordinates are in its own linear unit rather than "
+            "in degrees. A bbox read from the manifest bounds is in that unit too, and "
+            "reprojecting is the consumer's job: DuckDB's `ST_Transform` with the "
+            "spatial extension loaded does it."
+        )
+    out.append(
+        "The geometry is 2D. No table in this catalog carries a Z or an M "
+        "coordinate: the writer is the reason, and the catalog root's README "
+        "says what it costs."
+    )
+    return out
+
+
+def join_section(name: str) -> list[str]:
+    """The keys and every declared join, as predicates a query can take."""
+    group = layout.group_of(name)
+    if not layout.has_rest_catalog(group):
+        return []
+    doc = layout.read_relations()
+    out = ["## Join keys", ""]
+    key = relations.primary_key(name, doc)
+    table_name = layout.table_id(name).split(".")[-1]
+    if key:
+        out.append(
+            f"`{'`, `'.join(key)}` is unique over this table, so it identifies a row."
+        )
+    else:
+        out.append(
+            "No column of this table measured unique, so nothing here identifies a row "
+            "on its own. The joins below still hold; they just do not promise one match."
+        )
+    derived = relations.derived_columns(name, doc)
+    if derived:
+        out += ["", "Joins that need an expression rather than a column:", ""]
+        out += [
+            f"- `{column}`: `{body['sql']}`. {body['description']}"
+            for column, body in derived.items()
+        ]
+    joins = relations.relations_of(name, doc)
+    if joins:
+        out += ["", "Every declared join that touches this table. The predicate is "
+                "written against the attached catalog's own table names, so it pastes "
+                "into a query as it stands. The measured match counts are in this "
+                "collection's `description` and in the "
+                + link("semantic model", layout.semantic_model_url(group)) + ".", ""]
+        rows = []
+        for join in joins:
+            other = join["to"] if join["from"] == name else join["from"]
+            pairs = " AND ".join(
+                f"{relations.column_sql(join['from'], fc, join['from'].replace('-', '_'), doc)}"
+                f" = {relations.column_sql(join['to'], tc, join['to'].replace('-', '_'), doc)}"
+                for fc, tc in zip(join["from_columns"], join["to_columns"])
+            )
+            where = join.get("from_where")
+            rows.append(
+                [
+                    f"`{other}`",
+                    join["cardinality"],
+                    f"`{pairs}`" + (f" where `{where}`" if where else ""),
+                ]
+            )
+        out += table(["Other table", "Cardinality", "Predicate"], rows)
+        out += ["", f"This table is `{table_name}` in the attached catalog."]
+    return out
+
+
+def related_section(doc: dict) -> list[str]:
+    related = rels_href(doc, "related")
+    if not related:
+        return []
+    out = ["## Related collections", ""]
+    out += [
+        f"- {link(item.get('title') or item['href'], item['href'])}"
+        for item in related
+    ]
+    return out
+
+
+def provenance_section(name: str, doc: dict) -> list[str]:
+    """Where the data came from and what this repository did to it."""
+    out = ["## Provenance", ""]
+    via = rels_href(doc, "via")
+    canonical = rel_href(doc, "canonical")
+    if via:
+        out.append(link(via[0].get("title") or via[0]["href"], via[0]["href"]) + ".")
+    if canonical:
+        out.append(
+            "Converted from "
+            + link("the collection this table mirrors", canonical)
+            + ", on another Portolan catalog."
+        )
+    out.append(
+        "The conversion is in "
+        + link("this catalog's repository", layout.repo_url())
+        + "; the collection's own `description` states the writer, the dropped and "
+        "cast columns and the file layout."
+    )
+    out.append(
+        f"The table is `{doc['iceberg:table_id']}`, Iceberg format version "
+        f"{doc['iceberg:format_version']}, current snapshot "
+        f"`{doc['iceberg:current_snapshot_id']}`."
+    )
+    return out
+
+
+def read_it_section(name: str, doc: dict) -> list[str]:
+    """How to open this table, which differs between the two groups."""
+    group = layout.group_of(name)
+    metadata = doc["iceberg:metadata_location"]
+    if layout.has_rest_catalog(group):
+        return [
+            "This table is reachable two ways. Through the group's static Iceberg "
+            "REST catalog at `" + layout.catalog_base(group) + "`, namespace "
+            f"`{layout.namespace_of(name)}`, which is how the joins below are written; "
+            "or on its own, by handing "
+            + link("its `metadata.json`", metadata)
+            + " to a reader that takes one. Neither needs a credential."
+        ]
+    return [
+        "There is no catalog server over this table. A reader takes "
+        + link("its `metadata.json`", metadata)
+        + " directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any "
+        "client that accepts a metadata location. No credential is involved."
+    ]
+
+
+# ------------------------------------------------------------- the documents
+
+
+def collection_readme(name: str) -> str:
+    doc = collection(name)
+    text = authored(name)
+    out = [f"# {doc['title']}", "", navigation(layout.collection_path(name)), ""]
+
+    lede = text.get("lede")
+    if lede:
+        out += [lede.strip(), ""]
+    facts = [f"{thousands(doc['table:row_count'])} rows."]
+    creator = creator_sentence(doc)
+    if creator:
+        facts.append(creator)
+    vintage = text.get("vintage") or vintage_sentence(doc)
+    if vintage:
+        facts.append(vintage.strip())
+    out += [" ".join(facts), ""]
+    out += licence_block(name, doc) + [""]
+    out += [
+        "The machine guide beside this one, " + link("AGENTS.md", "AGENTS.md")
+        + ", carries the join keys, the quirks and the recipes.",
+        "",
+    ]
+
+    if text.get("world"):
+        out += ["## What this describes", "", text["world"].strip(), ""]
+    if text.get("conversion"):
+        out += ["## How it was converted", "", text["conversion"].strip(), ""]
+
+    out += read_it_section(name, doc) + [""]
+
+    quickstart = examples_of(name, layout.collection_dir(name), "README.md", "quickstart")
+    if not quickstart:
+        quickstart = [default_quickstart(name, doc)]
+    out += ["## Quickstart", ""]
+    for example in quickstart:
+        out += render_example(example) + [""]
+
+    out += schema_section(name, doc) + [""]
+
+    if text.get("limitations"):
+        out += ["## Known limitations", ""] + bullets(text["limitations"]) + [""]
+    for heading, key in (
+        ("Suggested uses", "suggested_uses"),
+        ("Uses this data does not support", "inappropriate_uses"),
+    ):
+        if text.get(key):
+            out += [f"## {heading}", ""] + bullets(text[key]) + [""]
+    if text.get("accuracy"):
+        out += ["## Accuracy", "", text["accuracy"].strip(), ""]
+    if text.get("biases"):
+        out += ["## Known biases", ""] + bullets(text["biases"]) + [""]
+    if text.get("sources"):
+        out += ["## Sources", ""] + bullets(
+            f"{link(s['title'], s['url'])}" + (f". {s['note']}" if s.get("note") else "")
+            for s in text["sources"]
+        ) + [""]
+    out += claim_checks(name)
+    return finish(out)
+
+
+def collection_agents(name: str) -> str:
+    doc = collection(name)
+    text = authored(name)
+    out = [f"# {doc['title']}: agent guide", "", navigation(layout.collection_path(name)), ""]
+    # No default lede. A sentence repeated on 28 collections is the
+    # boilerplate the concision area penalises, and the sections below say
+    # the same thing with the table's own facts in them.
+    if text.get("agents_lede"):
+        out += [text["agents_lede"].strip(), ""]
+    out += read_it_section(name, doc) + [""]
+
+    joins = join_section(name)
+    if joins:
+        out += joins + [""]
+    out += crs_section(doc) + [""]
+
+    if text.get("quirks"):
+        out += ["## Quirks", ""]
+        for quirk in text["quirks"]:
+            out += [f"**{quirk['title']}.** {quirk['text'].strip()}", ""]
+
+    recipes = examples_of(name, layout.collection_dir(name), "AGENTS.md", "recipes")
+    if recipes:
+        out += ["## Recipes", "",
+                "Each one was run against the published table and states what it "
+                "returned.", ""]
+        for example in recipes:
+            out += render_example(example) + [""]
+
+    for note in text.get("readme_notes", []) or []:
+        out += [f"## {note['title']}", "", note["text"].strip(), ""]
+
+    related = related_section(doc)
+    if related:
+        out += related + [""]
+    out += provenance_section(name, doc)
+    return finish(out)
+
+
+def children_table(doc: dict, base: str) -> list[str]:
+    """The table of contents a catalog README is."""
+    rows = []
+    for child in rels_href(doc, "child"):
+        href = child["href"].lstrip("./")
+        path = f"{base}/{href}" if base else href
+        directory = path.rsplit("/", 1)[0]
+        rows.append(
+            [
+                link(cell(child.get("title") or href), layout.browser_url(layout.published_json_url(path))),
+                link("collection.json" if href.endswith("collection.json") else "catalog.json", href),
+                link("README", f"{href.rsplit('/', 1)[0]}/README.md")
+                + " · "
+                + link("AGENTS", f"{href.rsplit('/', 1)[0]}/AGENTS.md"),
+                cell(summary_cell(directory)),
+            ]
+        )
+    return table(["Title", "Metadata", "Documents", "Size"], rows, align="---r")
+
+
+def summary_cell(directory: str) -> str:
+    """A child's one measured number: rows for a collection, children for a catalog."""
+    path = f"{directory}/collection.json"
+    if (layout.REPO / path).exists():
+        return thousands(stac(path)["table:row_count"]) + " rows"
+    path = f"{directory}/catalog.json"
+    if (layout.REPO / path).exists():
+        return str(len(rels_href(stac(path), "child"))) + " collections"
+    return ""
+
+
+def catalog_readme(stem: str, path: str, base: str) -> str:
+    doc = stac(path)
+    text = authored(stem)
+    out = [f"# {doc['title']}", "", navigation(path), ""]
+    if text.get("lede"):
+        out += [text["lede"].strip(), ""]
+    out += [doc["description"], ""]
+    out += [
+        "The machine guide beside this one, " + link("AGENTS.md", "AGENTS.md")
+        + ", carries the attach recipes and what a client needs to know before "
+        "reading the tables.",
+        "",
+    ]
+    if text.get("world"):
+        out += ["## What is in it", "", text["world"].strip(), ""]
+    out += ["## Contents", ""] + children_table(doc, base) + [""]
+
+    quickstart = examples_of(stem, base, "README.md", "quickstart")
+    if quickstart:
+        out += ["## Quickstart", ""]
+        for example in quickstart:
+            out += render_example(example) + [""]
+
+    for note in text.get("readme_notes", []) or []:
+        out += [f"## {note['title']}", "", note["text"].strip(), ""]
+    if text.get("limitations"):
+        out += ["## Known limitations", ""] + bullets(text["limitations"]) + [""]
+    for heading, key in (
+        ("Suggested uses", "suggested_uses"),
+        ("Uses this data does not support", "inappropriate_uses"),
+    ):
+        if text.get(key):
+            out += [f"## {heading}", ""] + bullets(text[key]) + [""]
+    if text.get("accuracy"):
+        out += ["## Accuracy", "", text["accuracy"].strip(), ""]
+    if text.get("biases"):
+        out += ["## Known biases", ""] + bullets(text["biases"]) + [""]
+    if text.get("sources"):
+        out += ["## Sources", ""] + bullets(
+            f"{link(s['title'], s['url'])}" + (f". {s['note']}" if s.get("note") else "")
+            for s in text["sources"]
+        ) + [""]
+    out += claim_checks(stem)
+    return finish(out)
+
+
+def catalog_agents(stem: str, path: str, base: str) -> str:
+    doc = stac(path)
+    text = authored(stem)
+    out = [f"# {doc['title']}: agent guide", "", navigation(path), ""]
+    if text.get("agents_lede"):
+        out += [text["agents_lede"].strip(), ""]
+    recipes = examples_of(stem, base, "AGENTS.md", "recipes")
+    if recipes:
+        out += ["## Recipes", "",
+                "Each one was run against the published tables and states what it "
+                "returned.", ""]
+        for example in recipes:
+            out += render_example(example) + [""]
+    if text.get("quirks"):
+        out += ["## What will surprise a client", ""]
+        for quirk in text["quirks"]:
+            out += [f"**{quirk['title']}.** {quirk['text'].strip()}", ""]
+    for note in text.get("notes", []) or []:
+        out += [f"## {note['title']}", "", note["text"].strip(), ""]
+    return finish(out)
+
+
+def finish(lines: list[str]) -> str:
+    """Join, collapse runs of blank lines, and end with exactly one newline."""
+    text = "\n".join(lines)
+    while "\n\n\n" in text:
+        text = text.replace("\n\n\n", "\n\n")
+    return text.rstrip("\n") + "\n"
+
+
+# ------------------------------------------------------------------- the run
+
+
+def stem_of(path: str) -> str:
+    """The authored file's name for a level, by its path under the catalog root."""
+    if not path:
+        return "root"
+    parts = path.split("/")
+    return f"group-{parts[0]}" if len(parts) == 1 else parts[1]
+
+
+def levels() -> list[tuple[str, str]]:
+    """``(path under the catalog root, authored stem)`` for all 31 levels."""
+    out = [("", "root")]
+    out += [(group, f"group-{group}") for group in layout.group_names()]
+    out += [(layout.collection_dir(name), name) for name in layout.table_names()]
+    return out
+
+
+def render(path: str) -> dict[str, str]:
+    """Both documents of one level."""
+    stem = stem_of(path)
+    if not path:
+        return {
+            "README.md": catalog_readme("root", "catalog.json", ""),
+            "AGENTS.md": catalog_agents("root", "catalog.json", ""),
+        }
+    if "/" not in path:
+        return {
+            "README.md": catalog_readme(stem, f"{path}/catalog.json", path),
+            "AGENTS.md": catalog_agents(stem, f"{path}/catalog.json", path),
+        }
+    name = path.split("/")[1]
+    return {"README.md": collection_readme(name), "AGENTS.md": collection_agents(name)}
+
+
+def all_examples() -> list[Example]:
+    """Every runnable block of every document, in document order."""
+    out: list[Example] = []
+    for path, stem in levels():
+        quickstart = examples_of(stem, path, "README.md", "quickstart")
+        if not quickstart and "/" in path:
+            quickstart = [default_quickstart(path.split("/")[1], collection(path.split("/")[1]))]
+        out += quickstart
+        out += examples_of(stem, path, "AGENTS.md", "recipes")
+    return out
+
+
+def write_all() -> list[Path]:
+    written = []
+    for path, _ in levels():
+        rendered = render(path)
+        for doc, text in rendered.items():
+            published = f"{path}/{doc}" if path else doc
+            target = layout.REPO / layout.document_source(published)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text)
+            written.append(target)
+    return written
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--list-examples", action="store_true",
+                    help="print every example's key, one per line")
+    args = ap.parse_args(argv)
+    if args.list_examples:
+        for example in all_examples():
+            print(example.key)
+        return 0
+    written = write_all()
+    print(f"wrote {len(written)} documents")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

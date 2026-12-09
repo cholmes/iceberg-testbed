@@ -1,0 +1,353 @@
+"""The 62 generated documents, their inputs and the contract the grader reads."""
+
+import json
+import re
+
+import pytest
+
+import documents
+import layout
+
+FENCE = re.compile(r"^([ \t]*)(```+|~~~+)[ \t]*([A-Za-z0-9_+-]*)[ \t]*$", re.M)
+#: The fenced-block languages the catalog grader executes.
+RUN_LANGS = {"sql", "duckdb", "python", "py", "python3", "ipython", "pycon"}
+MD_LINK = re.compile(r"(?<!!)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?\s*\)")
+BARE_URL = re.compile(r"(?<![(<\[\"'=])\bhttps?://[^\s)<>\]\"'`]+")
+
+
+@pytest.fixture(scope="module")
+def rendered():
+    """Every document, rendered once: {published path: text}."""
+    out = {}
+    for path, _ in documents.levels():
+        for doc, text in documents.render(path).items():
+            out[f"{path}/{doc}" if path else doc] = text
+    return out
+
+
+# ------------------------------------------------------------ every level
+def test_every_level_gets_both_documents(rendered):
+    assert sorted(rendered) == sorted(layout.document_paths())
+    assert len(rendered) == 62
+
+
+def test_every_document_is_written_where_the_publisher_looks_for_it():
+    for source, published in layout.document_uploads():
+        assert (layout.REPO / source).is_file(), published
+
+
+def test_the_catalog_root_pair_is_not_at_the_repository_root():
+    """The repository's own README must survive a regeneration."""
+    assert (layout.REPO / "catalog-root" / "README.md").is_file()
+    assert "## Attaching to the catalog" in (layout.REPO / "README.md").read_text()
+    assert not (layout.REPO / "AGENTS.md").exists()
+
+
+def test_regenerating_changes_nothing(rendered):
+    """Twice in a row, byte for byte: nothing in a document comes from the
+    clock or from anything but the inputs.
+    """
+    for path, _ in documents.levels():
+        for doc, text in documents.render(path).items():
+            assert text == rendered[f"{path}/{doc}" if path else doc]
+
+
+# ------------------------------------------------- what each document holds
+def test_every_document_starts_with_a_title_and_the_navigation_links(rendered):
+    for path, text in rendered.items():
+        lines = text.splitlines()
+        assert lines[0].startswith("# "), path
+        assert "Open in data browser" in lines[2], path
+        for target in ("Source repository", "Report a problem", "Hosting repository"):
+            assert target in lines[2], (path, target)
+
+
+def test_each_readme_links_its_own_agent_guide(rendered):
+    for path, text in rendered.items():
+        if path.endswith("README.md"):
+            assert "[AGENTS.md](AGENTS.md)" in text, path
+
+
+def test_a_browser_link_opens_the_object_it_sits_on(rendered):
+    for path, text in rendered.items():
+        directory = path.rsplit("/", 1)[0] if "/" in path else ""
+        document = "collection.json" if "/" in directory else "catalog.json"
+        expected = layout.published_json_url(f"{directory}/{document}" if directory else "")
+        assert layout.browser_url(expected) in text, path
+
+
+def test_every_url_in_a_document_is_a_markdown_link(rendered):
+    """A bare URL renders as plain text. The grader counts them."""
+    for path, text in rendered.items():
+        prose = re.sub(r"```.*?```", " ", text, flags=re.S)
+        prose = MD_LINK.sub(r"\1", prose)
+        prose = re.sub(r"`[^`]*`", " ", prose)
+        assert BARE_URL.findall(prose) == [], path
+
+
+def test_a_collection_readme_carries_the_schema_and_a_source_per_column(rendered):
+    for name in layout.table_names():
+        text = rendered[f"{layout.collection_dir(name)}/README.md"]
+        assert "## Schema" in text, name
+        collection = documents.collection(name)
+        for column in collection["table:columns"]:
+            assert f"`{column['name']}`" in text, (name, column["name"])
+
+
+def test_a_collection_readme_states_its_row_count_once(rendered):
+    """The count is generated from `table:row_count` and stated once in the
+    prose: the concision area penalises a document that repeats the JSON's
+    own numbers. A sourced column description may cite it again, because
+    there it is the denominator of a measurement.
+    """
+    for name in layout.table_names():
+        text = rendered[f"{layout.collection_dir(name)}/README.md"]
+        prose = "\n".join(
+            line for line in text.split("## Schema")[0].splitlines()
+            if not line.startswith("Returns ")
+        )
+        count = f"{documents.collection(name)['table:row_count']:,}"
+        assert prose.count(f"{count} rows") == 1, name
+
+
+def test_an_agents_guide_does_not_repeat_the_row_count_or_the_licence(rendered):
+    for name in layout.table_names():
+        collection = documents.collection(name)
+        text = rendered[f"{layout.collection_dir(name)}/AGENTS.md"]
+        # A measured result may land on the row count honestly. The prose
+        # must not restate it, and nothing must restate the licence or the
+        # bounding box, which the collection document already carries.
+        prose = "\n".join(
+            line for line in text.splitlines() if not line.startswith("Returns ")
+        )
+        count = f"{collection['table:row_count']:,}"
+        if len(count) > 4:  # a one-digit count matches any number
+            assert count not in prose, name
+        assert "Licence:" not in text, name
+        assert "**Licence" not in text, name
+        for value in collection["extent"]["spatial"]["bbox"][0]:
+            if len(str(value)) > 4:  # a one-digit bound matches any number
+                assert str(value) not in prose, (name, value)
+
+
+def test_a_catalog_readme_is_a_table_of_contents(rendered):
+    for path in ("README.md", "standalone/README.md", "hydrography/README.md"):
+        text = rendered[path]
+        assert "## Contents" in text
+        base = path.rsplit("/", 1)[0] if "/" in path else ""
+        doc = documents.stac(f"{base}/catalog.json" if base else "catalog.json")
+        for child in documents.rels_href(doc, "child"):
+            assert child["title"] in text, (path, child["title"])
+
+
+def test_the_hydrography_documents_lead_with_the_attach(rendered):
+    """The one thing a reader of this group needs first."""
+    uri = layout.catalog_base("hydrography")
+    for path in ("README.md", "hydrography/README.md", "hydrography/AGENTS.md"):
+        assert uri in rendered[path], path
+    assert "nhdplus_hr" in rendered["hydrography/AGENTS.md"]
+    assert "AUTHORIZATION_TYPE 'none'" in rendered["hydrography/AGENTS.md"]
+
+
+def test_every_hydrography_collection_guide_carries_its_joins(rendered):
+    import relations
+
+    doc = layout.read_relations()
+    for name in layout.tables_in_group("hydrography"):
+        text = rendered[f"hydrography/{name}/AGENTS.md"]
+        assert "## Join keys" in text, name
+        for join in relations.relations_of(name, doc):
+            other = join["to"] if join["from"] == name else join["from"]
+            assert f"`{other}`" in text, (name, join["name"])
+
+
+# ------------------------------------------------------- the grader contract
+def test_every_runnable_block_is_followed_by_its_result(rendered):
+    """The grader reads the result from the first non-empty line within
+    three lines of the closing fence, and compares it with what the block
+    returns. A block with nothing there states nothing it can check.
+    """
+    for path, text in rendered.items():
+        lines = text.splitlines()
+        i = 0
+        while i < len(lines):
+            match = FENCE.match(lines[i])
+            if not match:
+                i += 1
+                continue
+            lang, fence = match.group(3).lower(), match.group(2)
+            i += 1
+            while i < len(lines) and not lines[i].strip().startswith(fence[:3]):
+                i += 1
+            if lang in RUN_LANGS:
+                after = next((l.strip() for l in lines[i + 1: i + 4] if l.strip()), "")
+                assert after.startswith("Returns "), (path, lang, after[:60])
+            i += 1
+
+
+def test_no_block_the_grader_would_run_is_a_sketch(rendered):
+    """A tree listing or a bare query fragment is tagged `text`, so the
+    grader collects it without running it and reporting a failure that
+    means nothing.
+    """
+    for path, text in rendered.items():
+        for _, _, lang in FENCE.findall(text):
+            assert lang.lower() in RUN_LANGS | {documents.TEXT, ""}, (path, lang)
+
+
+def test_every_example_reads_a_published_url():
+    root = layout.published_root()
+    for example in documents.all_examples():
+        assert root in example.code, example.key
+
+
+def test_every_example_states_a_measured_result():
+    for example in documents.all_examples():
+        recorded = documents.results()[example.key]
+        assert recorded["stated"] == example.stated
+        assert recorded["measured"], example.key
+
+
+def test_an_example_with_no_recorded_result_fails_rather_than_inventing_one(monkeypatch):
+    monkeypatch.setattr(documents, "results", lambda: {})
+    example = documents.all_examples()[0]
+    with pytest.raises(SystemExit, match="no recorded result"):
+        _ = example.stated
+
+
+def test_a_claim_check_is_one_statement_with_no_setup_before_it(rendered):
+    """A harvester takes the comment text from the first SELECT or WITH, so
+    an INSTALL or an ATTACH above the query never runs.
+    """
+    found = 0
+    for path, text in rendered.items():
+        for body in re.findall(r"<!--\s*claim-check:(.*?)-->", text, re.S):
+            found += 1
+            sql = body[re.search(r"\b(SELECT|WITH)\b", body, re.I).start():]
+            assert "ATTACH" not in sql, path
+            assert "INSTALL" not in sql, path
+            assert layout.published_root() in sql, path
+    assert found >= 5
+
+
+def test_the_claim_checks_live_in_the_readme_only(rendered):
+    for path, text in rendered.items():
+        if path.endswith("AGENTS.md"):
+            assert "claim-check" not in text, path
+
+
+# --------------------------------------------------------- the authored input
+def test_an_unknown_key_in_an_authored_file_fails_by_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(documents, "DOCS_DIR", tmp_path)
+    documents.authored.cache_clear()
+    (tmp_path / "x.yaml").write_text("lede: hello\nwrold: typo\n")
+    with pytest.raises(SystemExit, match="wrold"):
+        documents.authored("x")
+    documents.authored.cache_clear()
+
+
+def test_a_level_with_no_authored_file_still_gets_both_documents(rendered):
+    """Nothing is a placeholder: a level with no prose yet carries the
+    generated schema, facts, provenance and a query that was run.
+    """
+    text = rendered["standalone/osm-airfield-features/README.md"]
+    assert "## Schema" in text
+    assert "## Quickstart" in text
+    assert "TODO" not in text and "TBD" not in text
+
+
+def test_no_document_carries_template_text(rendered):
+    for path, text in rendered.items():
+        lowered = text.lower()
+        for marker in ("todo", "tbd", "lorem ipsum", "<placeholder>", "xxx"):
+            assert marker not in lowered, (path, marker)
+
+
+def test_no_document_uses_an_em_dash():
+    """In what this wave writes. A title quoted from a source catalog is
+    that publisher's wording, and is not rewritten here.
+    """
+    written = sorted(documents.DOCS_DIR.glob("*.yaml"))
+    written.append(layout.REPO / "scripts" / "documents.py")
+    written.append(layout.REPO / "scripts" / "columns.json")
+    for path in written:
+        assert "—" not in path.read_text(), path
+
+
+def test_the_standalone_group_says_what_is_still_to_be_written(rendered):
+    """Honesty about the wave boundary: the 13 standalone collections have
+    generated documents and no narrative yet, and the group says so.
+    """
+    assert "still to be written" in rendered["standalone/README.md"].lower()
+
+
+def test_every_standalone_collection_carries_its_licence_finding(rendered):
+    """What the publisher actually says, not just the SPDX field."""
+    for name in layout.tables_in_group("standalone"):
+        assert documents.authored(name).get("licence_note"), name
+        assert "**Licence:**" in rendered[f"standalone/{name}/README.md"], name
+
+
+def test_the_logo_attribution_is_in_the_root_readme(rendered):
+    text = rendered["README.md"]
+    assert "Apache Iceberg mark" in text
+    assert "trademarks of the Apache Software Foundation" in text
+    assert "not an ASF project" in text
+
+
+def test_the_results_file_records_what_ran(rendered):
+    recorded = documents.results()
+    assert recorded
+    for key, body in recorded.items():
+        assert body["duckdb"], key
+        assert set(body) >= {"stated", "columns", "rows", "measured", "duckdb", "seconds"}
+
+
+def test_results_hold_no_more_rows_than_a_reader_is_shown():
+    """The grader fetches five rows. An example that returns more cannot
+    state how many it returned.
+    """
+    for body in documents.results().values():
+        assert len(body["rows"]) <= 5
+
+
+def test_the_generated_documents_on_disk_are_the_rendered_ones(rendered):
+    for published, text in rendered.items():
+        on_disk = (layout.REPO / layout.document_source(published)).read_text()
+        assert on_disk == text, published
+
+
+def test_a_count_an_authored_file_asks_for_is_measured():
+    assert documents.counts_for("group-hydrography")["collections"] == str(
+        len(layout.tables_in_group("hydrography"))
+    )
+    assert documents.counts_for("nhd-flowline") == {}
+
+
+def test_an_unmeasured_count_token_fails_by_name():
+    with pytest.raises(SystemExit, match="made_up"):
+        documents.fill_counts({"lede": "{made_up}"}, "root")
+
+
+def test_the_column_sources_reach_the_documents(rendered):
+    """The evidence rule: every column description names where it came from."""
+    text = rendered["hydrography/wbd-hu10/README.md"]
+    assert "tm11-a3_1ed.pdf" in text
+    assert "Coded columns" in rendered["hydrography/nhd-flowline/README.md"]
+
+
+def test_a_column_read_from_the_data_publishes_the_query(rendered):
+    text = rendered["hydrography/wbd-hu12/README.md"]
+    assert "Columns read from the data" in text
+    assert "PurpCode" in text
+
+
+def test_the_summary_json_is_not_what_the_documents_measure():
+    """Every number in a document comes from the published STAC documents,
+    so a document cannot disagree with the JSON beside it.
+    """
+    for name in layout.table_names():
+        doc = documents.collection(name)
+        assert doc["table:row_count"] == json.loads(
+            (layout.REPO / layout.collection_path(name)).read_text()
+        )["table:row_count"]

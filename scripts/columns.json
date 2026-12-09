@@ -2,7 +2,7 @@
   "airports-edits": {
     "columns": {
       "area_km2": {
-        "description": "Derived. Area of the outline on the WGS84 ellipsoid (ST_Area_Spheroid), km². Null for points.",
+        "description": "Derived. Area of the outline on the WGS84 ellipsoid (ST_Area_Spheroid), km\u00b2. Null for points.",
         "source": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json",
         "source_section": "table:columns.area_km2"
       },
@@ -128,17 +128,17 @@
         "source_section": "table:columns.bbox"
       },
       "geoid": {
-        "description": "15-character 2020 census block GEOID — state (2) + county (3) + tract (6) + block (4), e.g. `020130001001000`. The geoheader's `GEOCODE` field, not its `GEOID` (which carries a `7500000US` summary-level prefix); the build asserts `GEOCODE == STATE || COUNTY || TRACT || BLOCK` on every row. `substr(geoid, 1, 12)` is the block group, so blocks join the ACS block-group collections by prefix.",
+        "description": "15-character 2020 census block GEOID \u2014 state (2) + county (3) + tract (6) + block (4), e.g. `020130001001000`. The geoheader's `GEOCODE` field, not its `GEOID` (which carries a `7500000US` summary-level prefix); the build asserts `GEOCODE == STATE || COUNTY || TRACT || BLOCK` on every row. `substr(geoid, 1, 12)` is the block group, so blocks join the ACS block-group collections by prefix.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.geoid"
       },
       "geometry": {
-        "description": "Boundary polygon (Polygon or MultiPolygon), WKB-encoded, in EPSG:4326 / OGC:CRS84 — the GeoParquet default CRS, written as an omitted `crs` key. TIGER/Line 2024 `TABBLOCK20`, which is **not** shoreline-clipped: a coastal block extends to the 3-mile limit. Generalized for mapping and point-in-polygon work, not for legal-boundary or precise-area work.",
+        "description": "Boundary polygon (Polygon or MultiPolygon), WKB-encoded, in EPSG:4326 / OGC:CRS84 \u2014 the GeoParquet default CRS, written as an omitted `crs` key. TIGER/Line 2024 `TABBLOCK20`, which is **not** shoreline-clipped: a coastal block extends to the 3-mile limit. Generalized for mapping and point-in-polygon work, not for legal-boundary or precise-area work.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.geometry"
       },
       "group_quarters_pop": {
-        "description": "Population living in group quarters — correctional facilities, juvenile facilities, nursing facilities, college/university housing, military quarters, other group quarters. Universe: population in group quarters. Table P5, cell 1 (`P0050001`) of [P5](https://data.census.gov/table/DECENNIALPL2020.P5). Group-quarters residents are included in `pop_total` but live in no housing unit, which is how a block can hold hundreds of people and few or no units.",
+        "description": "Population living in group quarters \u2014 correctional facilities, juvenile facilities, nursing facilities, college/university housing, military quarters, other group quarters. Universe: population in group quarters. Table P5, cell 1 (`P0050001`) of [P5](https://data.census.gov/table/DECENNIALPL2020.P5). Group-quarters residents are included in `pop_total` but live in no housing unit, which is how a block can hold hundreds of people and few or no units.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.group_quarters_pop"
       },
@@ -158,7 +158,7 @@
         "source_section": "table:columns.housing_vacant"
       },
       "pct_black": {
-        "description": "`pop_black` as a percent of `pop_total`, 2 decimals. Universe: total population — and note the numerator is race-alone, crossing Hispanic origin, unlike the ACS collections' `pct_black`. NULL where `pop_total` is 0 (28.97% of blocks, measured).",
+        "description": "`pop_black` as a percent of `pop_total`, 2 decimals. Universe: total population \u2014 and note the numerator is race-alone, crossing Hispanic origin, unlike the ACS collections' `pct_black`. NULL where `pop_total` is 0 (28.97% of blocks, measured).",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.pct_black"
       },
@@ -168,12 +168,12 @@
         "source_section": "table:columns.pct_hispanic"
       },
       "pct_vacant": {
-        "description": "`housing_vacant` as a percent of `housing_units`, 2 decimals. Universe: housing units. NULL where the block has no housing units — 27.64% of blocks (measured).",
+        "description": "`housing_vacant` as a percent of `housing_units`, 2 decimals. Universe: housing units. NULL where the block has no housing units \u2014 27.64% of blocks (measured).",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.pct_vacant"
       },
       "pct_white_nh": {
-        "description": "`pop_white_nh` as a percent of `pop_total`, 2 decimals. Universe: total population. NULL where `pop_total` is 0 — 28.97% of blocks (measured), because roughly three in ten census blocks are unpopulated by design. That is a property of census blocks, not missing data: filter `pop_total > 0` before averaging.",
+        "description": "`pop_white_nh` as a percent of `pop_total`, 2 decimals. Universe: total population. NULL where `pop_total` is 0 \u2014 28.97% of blocks (measured), because roughly three in ten census blocks are unpopulated by design. That is a property of census blocks, not missing data: filter `pop_total > 0` before averaging.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.pct_white_nh"
       },
@@ -193,7 +193,7 @@
         "source_section": "table:columns.pop_black"
       },
       "pop_density": {
-        "description": "People per square kilometre of land area, rounded to 1 decimal: `pop_total / aland_sqkm`. NULL where `ALAND20` is 0 — a water-only block has no land to divide by; 2.92% of the 8,174,955 blocks are NULL on this column (measured).",
+        "description": "People per square kilometre of land area, rounded to 1 decimal: `pop_total / aland_sqkm`. NULL where `ALAND20` is 0 \u2014 a water-only block has no land to divide by; 2.92% of the 8,174,955 blocks are NULL on this column (measured).",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "units": "people per square kilometre"
       },
@@ -213,7 +213,7 @@
         "source_section": "table:columns.pop_other"
       },
       "pop_total": {
-        "description": "Total population of the block, from the 2020 Decennial Census. Universe: total population. Table P1, cell 1 (`P0010001`) of [P1](https://data.census.gov/table/DECENNIALPL2020.P1). Read from the 2020 P.L. 94-171 redistricting file at the field position pinned in `docs/blocks-build-notes.md` against the Census Bureau's own R import scripts. A complete count, not a survey estimate, so there is no margin of error — but it is protected by the 2020 disclosure-avoidance system, which injects noise at the block level and exact-counts states. Blocks tile their state exhaustively: summed over the 50 states and DC this column equals 331,449,281, the published 2020 resident population, exactly. 28.97% of all 8,174,955 blocks have a population of 0 (measured).",
+        "description": "Total population of the block, from the 2020 Decennial Census. Universe: total population. Table P1, cell 1 (`P0010001`) of [P1](https://data.census.gov/table/DECENNIALPL2020.P1). Read from the 2020 P.L. 94-171 redistricting file at the field position pinned in `docs/blocks-build-notes.md` against the Census Bureau's own R import scripts. A complete count, not a survey estimate, so there is no margin of error \u2014 but it is protected by the 2020 disclosure-avoidance system, which injects noise at the block level and exact-counts states. Blocks tile their state exhaustively: summed over the 50 states and DC this column equals 331,449,281, the published 2020 resident population, exactly. 28.97% of all 8,174,955 blocks have a population of 0 (measured).",
         "note": "28.97% of US blocks have pop_total = 0 nationally (by design: most blocks are unpopulated); 27.4% in this California-only partition, measured directly (142,132 of 519,723 rows).",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "units": "people"
@@ -224,22 +224,22 @@
         "source_section": "table:columns.pop_two_plus"
       },
       "pop_white": {
-        "description": "Population reporting White alone. Universe: total population. Table P1, cell 3 (`P0010003`) of [P1](https://data.census.gov/table/DECENNIALPL2020.P1) — a race-alone count, crossing Hispanic origin, so it is not comparable to `pop_white_nh`.",
+        "description": "Population reporting White alone. Universe: total population. Table P1, cell 3 (`P0010003`) of [P1](https://data.census.gov/table/DECENNIALPL2020.P1) \u2014 a race-alone count, crossing Hispanic origin, so it is not comparable to `pop_white_nh`.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.pop_white"
       },
       "pop_white_nh": {
-        "description": "Population reporting White alone and not Hispanic or Latino. Universe: total population. Table P2, cell 5 (`P0020005`) of [P2](https://data.census.gov/table/DECENNIALPL2020.P2) — the not-Hispanic branch, so this is a subset of `pop_white` and the two are not interchangeable.",
+        "description": "Population reporting White alone and not Hispanic or Latino. Universe: total population. Table P2, cell 5 (`P0020005`) of [P2](https://data.census.gov/table/DECENNIALPL2020.P2) \u2014 the not-Hispanic branch, so this is a subset of `pop_white` and the two are not interchangeable.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.pop_white_nh"
       },
       "state": {
-        "description": "Two-letter USPS state or territory code (`MO`, `PR`, `GU`). Carried on every collection from the `STATEFP → USPS` lookup embedded in `tools/specs.py` rather than read off the boundary files, because the 2024 cartographic boundary block-group file has no `STUSPS` column while the tract, county and state files do. In the block collection this sits alongside the hive partition key `state_fips`, which carries the numeric FIPS code.",
+        "description": "Two-letter USPS state or territory code (`MO`, `PR`, `GU`). Carried on every collection from the `STATEFP \u2192 USPS` lookup embedded in `tools/specs.py` rather than read off the boundary files, because the 2024 cartographic boundary block-group file has no `STUSPS` column while the tract, county and state files do. In the block collection this sits alongside the hive partition key `state_fips`, which carries the numeric FIPS code.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.state"
       },
       "vap_total": {
-        "description": "Voting-age population: people 18 years and over. Universe: population 18 years and over. Table P3, cell 1 (`P0030001`) of [P3](https://data.census.gov/table/DECENNIALPL2020.P3). The table this column comes from is the one P.L. 94-171 exists to publish — the race detail behind redistricting — and `pop_total − vap_total` is the under-18 population.",
+        "description": "Voting-age population: people 18 years and over. Universe: population 18 years and over. Table P3, cell 1 (`P0030001`) of [P3](https://data.census.gov/table/DECENNIALPL2020.P3). The table this column comes from is the one P.L. 94-171 exists to publish \u2014 the race detail behind redistricting \u2014 and `pop_total \u2212 vap_total` is the under-18 population.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.vap_total"
       }
@@ -509,25 +509,25 @@
       "bright_t31": {
         "description": "MODIS channel 31 brightness temperature, kelvin. NULL for VIIRS rows. Used with `brightness` in the MODIS detection algorithm; the contrast between the two is what separates a fire from a hot background.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs",
+        "source_section": "FIRMS active fire data attributes",
         "units": "kelvin"
       },
       "bright_ti4": {
         "description": "VIIRS I-4 channel brightness temperature, kelvin. NULL for MODIS rows. The VIIRS analogue of `brightness`, and NOT interchangeable with it.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs",
+        "source_section": "FIRMS active fire data attributes",
         "units": "kelvin"
       },
       "bright_ti5": {
         "description": "VIIRS I-5 channel brightness temperature, kelvin. NULL for MODIS rows. The VIIRS analogue of `bright_t31`.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs",
+        "source_section": "FIRMS active fire data attributes",
         "units": "kelvin"
       },
       "brightness": {
         "description": "MODIS channel 21/22 brightness temperature, kelvin. NULL for VIIRS rows. Defined in the [MODIS fire user guide](https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf).",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs",
+        "source_section": "FIRMS active fire data attributes",
         "units": "kelvin"
       },
       "confidence": {
@@ -551,13 +551,13 @@
       "frp": {
         "description": "Fire radiative power in megawatts: the rate at which the pixel radiates energy, which scales with how much biomass is burning per unit time. It is the closest thing in this table to fire intensity, and it is what to sum when you want a measure of fire ACTIVITY rather than a count of flagged pixels. Integrate FRP over time to approximate total radiated energy and hence fuel consumed. Not comparable pixel-for-pixel across sensors of different resolution, and suppressed by cloud and heavy smoke. Derivation is in the [MODIS fire user guide](https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf).",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf",
+        "source_section": "MODIS collection 6.1 fire product user guide",
         "units": "megawatts"
       },
       "geometry": {
         "description": "Detection centre point (CRS84). The centre of the flagged PIXEL, not the located fire: the true source can be anywhere inside the footprint that `scan` and `track` describe, and is often smaller than one pixel. Do not read the coordinate as a fire perimeter or a point ignition.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs"
+        "source_section": "FIRMS active fire data attributes"
       },
       "instrument": {
         "description": "MODIS or VIIRS. The sensor family behind `sensor`.",
@@ -638,25 +638,25 @@
       "bright_t31": {
         "description": "MODIS channel 31 brightness temperature, kelvin. NULL for VIIRS rows. Used with `brightness` in the MODIS detection algorithm; the contrast between the two is what separates a fire from a hot background.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs",
+        "source_section": "FIRMS active fire data attributes",
         "units": "kelvin"
       },
       "bright_ti4": {
         "description": "VIIRS I-4 channel brightness temperature, kelvin. NULL for MODIS rows. The VIIRS analogue of `brightness`, and NOT interchangeable with it.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs",
+        "source_section": "FIRMS active fire data attributes",
         "units": "kelvin"
       },
       "bright_ti5": {
         "description": "VIIRS I-5 channel brightness temperature, kelvin. NULL for MODIS rows. The VIIRS analogue of `bright_t31`.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs",
+        "source_section": "FIRMS active fire data attributes",
         "units": "kelvin"
       },
       "brightness": {
         "description": "MODIS channel 21/22 brightness temperature, kelvin. NULL for VIIRS rows. Defined in the [MODIS fire user guide](https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf).",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs",
+        "source_section": "FIRMS active fire data attributes",
         "units": "kelvin"
       },
       "confidence": {
@@ -679,13 +679,13 @@
       "frp": {
         "description": "Fire radiative power in megawatts: the rate at which the pixel radiates energy, which scales with how much biomass is burning per unit time. It is the closest thing in this table to fire intensity, and it is what to sum when you want a measure of fire ACTIVITY rather than a count of flagged pixels. Integrate FRP over time to approximate total radiated energy and hence fuel consumed. Not comparable pixel-for-pixel across sensors of different resolution, and suppressed by cloud and heavy smoke. Derivation is in the [MODIS fire user guide](https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf).",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf",
+        "source_section": "MODIS collection 6.1 fire product user guide",
         "units": "megawatts"
       },
       "geometry": {
         "description": "Detection centre point (CRS84). The centre of the flagged PIXEL, not the located fire: the true source can be anywhere inside the footprint that `scan` and `track` describe, and is often smaller than one pixel. Do not read the coordinate as a fire perimeter or a point ignition.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "source_section": "https://www.earthdata.nasa.gov/data/tools/firms/active-fire-data-attributes-modis-viirs"
+        "source_section": "FIRMS active fire data attributes"
       },
       "instrument": {
         "description": "MODIS or VIIRS. The sensor family behind `sensor`.",
@@ -977,10 +977,10 @@
           "Bidirectionality upgrade only": 1,
           "Capacity expansion only": 20,
           "Mapped route (at any accuracy)": 1551,
-          "Not mapped (but could be — route or endpoints are known)": 344,
+          "Not mapped (but could be \u2014 route or endpoints are known)": 344,
           "Unavailable (cannot find route)": 10
         },
-        "description": "Identifies the type of route; choose from: Mapped route (at any accuracy); Not mapped (but could be — route or endpoints are known); Capacity expansion only; Bidirectionality upgrade only; Unavailable (cannot find route). Source column: \"RouteType\".",
+        "description": "Identifies the type of route; choose from: Mapped route (at any accuracy); Not mapped (but could be \u2014 route or endpoints are known); Capacity expansion only; Bidirectionality upgrade only; Unavailable (cannot find route). Source column: \"RouteType\".",
         "source": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
         "source_section": "table:columns.route_type"
       },
@@ -1220,25 +1220,25 @@
       "AreaSqKm": {
         "description": "The area feature's area, in square kilometers, based on an Albers Equal Area projection (not the geometry as delivered here).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, AreaSqKm",
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, AreaSqKm",
         "units": "km2"
       },
       "Elevation": {
         "description": "The feature's elevation, relative to the vertical datum used for the source DEM, null when not surveyed. Only 1 of 13,245 rows here is non-null (the single AreaToBeSubmerged feature).",
         "note": "Unit not stated on the domain page; not confirmed in a source opened for this column.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, ElevationRange domain",
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, ElevationRange domain",
         "unverified": true
       },
       "FCode": {
         "description": "The 5-digit feature code classifying this area feature (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, FCode"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, FCode"
       },
       "FDate": {
         "description": "The date USGS last modified this feature's attribution.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, FDate"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, FDate"
       },
       "FType": {
         "codes": {
@@ -1262,27 +1262,27 @@
         },
         "description": "The 3-digit feature-type group this area feature's FCode belongs to.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, FType groups"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, FType groups"
       },
       "GNIS_ID": {
         "description": "The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, GNIS_ID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, GNIS_ID"
       },
       "GNIS_Name": {
         "description": "The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, GNIS_Name"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, GNIS_Name"
       },
       "NHDPlusID": {
         "description": "The identifier shared with this area feature's NHDPlus HR record.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, NHDPlusID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, NHDPlusID"
       },
       "Permanent_Identifier": {
         "description": "USGS's 40-character globally-unique identifier for this areal water feature; not unique here because features split across a VPU boundary share one identifier.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Permanent_Identifier"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Permanent_Identifier"
       },
       "Resolution": {
         "codes": {
@@ -1292,22 +1292,22 @@
         },
         "description": "The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, Resolution domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, Resolution domain"
       },
       "Shape_Area": {
         "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Area"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Area"
       },
       "Shape_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "VPUID": {
         "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, VPUID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, VPUID"
       },
       "VisibilityFilter": {
         "codes": {
@@ -1324,7 +1324,7 @@
         "description": "The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 11,797 of 13,245 area features here are VisibilityFilter=0 (not evaluated).",
         "note": "The full domain also defines 4800, 12500 and 150000, which do not occur in this release.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, VisibilityFilter domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, VisibilityFilter domain"
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
@@ -1346,7 +1346,7 @@
         "description": "For CanalDitch codes (FType 336), which kind of canal or ditch this is; a single space ' ' (not a true null) marks codes where this attribute does not apply, distinct from the 25 rows that are genuinely null.",
         "note": "The ' ' sentinel-vs-null distinction was found by querying the live table, not stated as such in the source page.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, CanalDitchType domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, CanalDitchType domain"
       },
       "ConstructionMaterial": {
         "codes": {
@@ -1356,17 +1356,17 @@
         "description": "For DamWeir and some Reservoir codes, the predominant material of construction.",
         "note": "' ' (7 rows) is a not-applicable sentinel distinct from null (37 rows); found by querying the live table.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, ConstructionMaterial domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, ConstructionMaterial domain"
       },
       "Description": {
         "description": "The full plain-text name of this feature code (for example 'StreamRiver: Hydrographic Category = Perennial'), combining the base feature type with the sub-attributes that distinguish this particular code within it.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, FCode domain descriptions"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, FCode domain descriptions"
       },
       "FCode": {
         "description": "The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group (122 codes used across the group's spatial tables, all present here).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, FCode"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, FCode"
       },
       "HydrographicCategory": {
         "codes": {
@@ -1377,7 +1377,7 @@
         "description": "For StreamRiver and LakePond codes, how much of the year the feature holds water.",
         "note": "' ' (80 rows) is a not-applicable sentinel distinct from null (26 rows); found by querying the live table.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, HydrographicCategory domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, HydrographicCategory domain"
       },
       "InundationControlStatus": {
         "codes": {
@@ -1387,13 +1387,13 @@
         "description": "For InundationArea codes, whether flooding at the feature is controlled.",
         "note": "' ' (94 rows) is a not-applicable sentinel distinct from null (25 rows).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, InundationControlStatus domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, InundationControlStatus domain"
       },
       "OperationalStatus": {
         "description": "For Pipeline and similar codes, the feature's operational status. In this release every non-null value is the ' ' not-applicable sentinel (95 rows); no code here actually has a decoded operational status, and 27 rows are null.",
         "note": "The domain's real value set (for example In Use / Not in Use / Under Construction / Abandoned) was not confirmed in the pages opened, because no row in this data has a non-sentinel, non-null value to check against it.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, OperationalStatus domain",
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, OperationalStatus domain",
         "unverified": true
       },
       "PipelineType": {
@@ -1407,7 +1407,7 @@
         "description": "For Pipeline codes (FType 428), what the pipeline is used for.",
         "note": "' ' (84 rows) is a not-applicable sentinel distinct from null (17 rows).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, PipelineType domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, PipelineType domain"
       },
       "PositionalAccuracy": {
         "codes": {
@@ -1418,7 +1418,7 @@
         "description": "For UndergroundConduit codes, how confidently the feature's location is known.",
         "note": "' ' (90 rows) is a not-applicable sentinel distinct from null (27 rows).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, PositionalAccuracy domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, PositionalAccuracy domain"
       },
       "RelationshipToSurface": {
         "codes": {
@@ -1431,7 +1431,7 @@
         "description": "For Pipeline codes, how the pipeline relates to the ground surface.",
         "note": "' ' (82 rows) is a not-applicable sentinel distinct from null (22 rows).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, RelationshipToSurface domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, RelationshipToSurface domain"
       },
       "ReservoirType": {
         "codes": {
@@ -1451,7 +1451,7 @@
         "description": "For Reservoir codes (FType 436), what the reservoir is used for.",
         "note": "' ' (79 rows) is a not-applicable sentinel distinct from null (23 rows).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, ReservoirType domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, ReservoirType domain"
       },
       "Stage": {
         "codes": {
@@ -1465,7 +1465,7 @@
         "description": "For LakePond codes, what water-level condition the feature's mapped extent represents.",
         "note": "115 of 122 rows are null (Stage only applies to a handful of LakePond variant codes); the domain name/values were read off the individual FCode descriptions on the Feature Domains page rather than a single named 'Stage domain' table, so treat the exact domain name as inferred.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, Stage domain (inferred from LakePond FCode descriptions)"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, Stage domain (inferred from LakePond FCode descriptions)"
       }
     },
     "group": "hydrography"
@@ -1480,17 +1480,17 @@
         "description": "Whether this feature can participate in an Esri geometric network. Every one of the 1,943,065 flowlines here is Enabled=1; the field is a legacy ArcGIS artifact, not an NHDPlus HR analytic attribute.",
         "note": "All-1 confirmed by querying the live table.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Enabled; Feature Domains, Enabled domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Enabled; Feature Domains, Enabled domain"
       },
       "FCode": {
         "description": "The 5-digit feature code classifying this flowline (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, FCode"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, FCode"
       },
       "FDate": {
         "description": "The date USGS last modified this feature's attribution.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, FDate"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, FDate"
       },
       "FType": {
         "codes": {
@@ -1504,7 +1504,7 @@
         },
         "description": "The 3-digit feature-type group this flowline's FCode belongs to (the first 3 digits of FCode).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, FType groups"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, FType groups"
       },
       "FlowDir": {
         "codes": {
@@ -1513,17 +1513,17 @@
         },
         "description": "Whether a flow direction has been established for this flowline relative to how its vertices were digitized. 71,538 flowlines (the ones with no VAA or EROM row, and InNetwork=0) are FlowDir=0.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, HydroFlowDirections domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, HydroFlowDirections domain"
       },
       "GNIS_ID": {
         "description": "The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, GNIS_ID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, GNIS_ID"
       },
       "GNIS_Name": {
         "description": "The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, GNIS_Name"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, GNIS_Name"
       },
       "InNetwork": {
         "codes": {
@@ -1532,12 +1532,12 @@
         },
         "description": "Whether this flowline is part of the NHDPlus HR hydrologic network (and so has a row in nhdplus-flowline-vaa and nhdplus-eromma). 71,538 of 1,943,065 flowlines are InNetwork=0.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, InNetwork"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, InNetwork"
       },
       "LengthKM": {
         "description": "The length of the flowline, in kilometers, computed by USGS when the data were in an Albers Equal Area projection (not from the geometry as delivered here).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, LengthKM",
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, LengthKM",
         "units": "km"
       },
       "MainPath": {
@@ -1550,22 +1550,22 @@
         "description": "A legacy NHD geometric-network field marking the main path at a confluence or divergence. Every one of the 1,943,065 flowlines here is MainPath=0 (Unspecified); it is not populated in this release and StreamOrde/StreamCalc/Divergence in nhdplus-flowline-vaa are the fields NHDPlus HR actually uses for this.",
         "note": "All-0 confirmed by querying the live table (GROUP BY MainPath returns a single row).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, MainPath domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, MainPath domain"
       },
       "NHDPlusID": {
         "description": "The unique identifier for this flowline, found only in NHDPlus HR (not plain NHD); the key every VAA, EROM and catchment row joins back to.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, NHDPlusID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, NHDPlusID"
       },
       "Permanent_Identifier": {
         "description": "USGS's 40-character globally-unique identifier (GUID) for this flowline feature in The National Map, independent of NHDPlusID.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Permanent_Identifier"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Permanent_Identifier"
       },
       "ReachCode": {
         "description": "The 14-digit reach identifier for this flowline: the first 8 digits are its wbd-hu8 HUC8, the last 6 are a sequential number assigned within that HUC8 (not necessarily in any particular order).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, ReachCode"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, ReachCode"
       },
       "Resolution": {
         "codes": {
@@ -1575,17 +1575,17 @@
         },
         "description": "The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, Resolution domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, Resolution domain"
       },
       "Shape_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "VPUID": {
         "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, VPUID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, VPUID"
       },
       "VisibilityFilter": {
         "codes": {
@@ -1602,12 +1602,12 @@
         "description": "The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 1,792,730 of 1,943,065 flowlines here are VisibilityFilter=0 (not evaluated), so most flowlines carry no cartographic-scale hint at all.",
         "note": "The full domain also defines 4800, 12500 and 150000, which do not occur in this release.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, VisibilityFilter domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, VisibilityFilter domain"
       },
       "WBArea_Permanent_Identifier": {
         "description": "The Permanent_Identifier of the nhd-waterbody or nhd-area polygon this flowline runs through; null when it runs through neither.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, WBArea_Permanent_Identifier"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, WBArea_Permanent_Identifier"
       },
       "geometry": {
         "description": "The feature's multilinestring geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
@@ -1624,25 +1624,25 @@
       "AreaSqKm": {
         "description": "The waterbody's area, in square kilometers, based on an Albers Equal Area projection (not the geometry as delivered here).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, AreaSqKm",
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, AreaSqKm",
         "units": "km2"
       },
       "Elevation": {
         "description": "The waterbody's water-surface elevation, relative to the vertical datum used for the source DEM (NAVD88 per the NHDPlus HR User's Guide), null when not surveyed. The documented domain runs from -400 to 9000 (units not stated on the domain page; context elsewhere in the guide implies meters).",
         "note": "The domain page gives only a min/max range (-400 to 9000) with no stated unit; the unit was not confirmed in a source actually opened for this column specifically.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, ElevationRange domain",
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, ElevationRange domain",
         "unverified": true
       },
       "FCode": {
         "description": "The 5-digit feature code classifying this waterbody (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, FCode"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, FCode"
       },
       "FDate": {
         "description": "The date USGS last modified this feature's attribution.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, FDate"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, FDate"
       },
       "FType": {
         "codes": {
@@ -1655,32 +1655,32 @@
         },
         "description": "The 3-digit feature-type group this waterbody's FCode belongs to.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, FType groups"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, FType groups"
       },
       "GNIS_ID": {
         "description": "The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, GNIS_ID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, GNIS_ID"
       },
       "GNIS_Name": {
         "description": "The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, GNIS_Name"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, GNIS_Name"
       },
       "NHDPlusID": {
         "description": "The identifier shared with this waterbody's NHDPlus HR record; not a flowline identifier despite the field's generic alias in the data dictionary.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, NHDPlusID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, NHDPlusID"
       },
       "Permanent_Identifier": {
         "description": "USGS's 40-character globally-unique identifier for this lake or reservoir polygon; not unique here because features that straddle a VPU boundary are split and the pieces share one identifier.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Permanent_Identifier"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Permanent_Identifier"
       },
       "ReachCode": {
         "description": "The 14-digit reach code assigned to this waterbody, whose first 8 digits are the wbd-hu8 HUC8 it falls in; null for waterbodies with no reach assignment.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, ReachCode"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, ReachCode"
       },
       "Resolution": {
         "codes": {
@@ -1690,22 +1690,22 @@
         },
         "description": "The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, Resolution domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, Resolution domain"
       },
       "Shape_Area": {
         "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Area"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Area"
       },
       "Shape_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "VPUID": {
         "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, VPUID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, VPUID"
       },
       "VisibilityFilter": {
         "codes": {
@@ -1722,7 +1722,7 @@
         "description": "The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 95,156 of 112,407 waterbodies here are VisibilityFilter=0 (not evaluated).",
         "note": "The full domain also defines 4800, 12500 and 150000, which do not occur in this release.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
-        "source_section": "NHD Data Dictionary — Feature Domains, VisibilityFilter domain"
+        "source_section": "NHD Data Dictionary \u2014 Feature Domains, VisibilityFilter domain"
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
@@ -1755,12 +1755,12 @@
       "SHAPE_Area": {
         "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Area"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Area"
       },
       "SHAPE_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "SourceFC": {
         "codes": {
@@ -1774,7 +1774,7 @@
       "VPUID": {
         "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, VPUID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, VPUID"
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
@@ -1954,7 +1954,7 @@
       "VPUID": {
         "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, VPUID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, VPUID"
       }
     },
     "group": "hydrography"
@@ -2181,7 +2181,7 @@
       "ReachCode": {
         "description": "The 14-digit reach identifier of the flowline this VAA row belongs to, carried here as well as on nhd-flowline.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, ReachCode"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, ReachCode"
       },
       "RtnDiv": {
         "codes": {
@@ -2303,7 +2303,7 @@
       "VPUID": {
         "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, VPUID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, VPUID"
       },
       "VPUIn": {
         "codes": {
@@ -2404,7 +2404,7 @@
       "VPUID": {
         "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, VPUID"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, VPUID"
       },
       "geometry": {
         "description": "The feature's point geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
@@ -2439,7 +2439,7 @@
         "source_section": "table:columns.aeroway"
       },
       "area_m2": {
-        "description": "Derived. Area of an area feature on the WGS84 ellipsoid, m². Null otherwise.",
+        "description": "Derived. Area of an area feature on the WGS84 ellipsoid, m\u00b2. Null otherwise.",
         "source": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json",
         "units": "square metres"
       },
@@ -3505,12 +3505,12 @@
       "Shape_Area": {
         "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Area"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Area"
       },
       "Shape_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "SourceDataDesc": {
         "description": "A free-text description of the base data used to update or change this polygon.",
@@ -3634,7 +3634,7 @@
       },
       "NHDPlusID": {
         "description": "An NHDPlus-assigned identifier for this WBDHU12 polygon, distinct from a flowline's NHDPlusID and unique per row here. It is the identifier used when this HU12's minimum point or centroid is recorded as an 'SH' sink in nhdplus-sink: 18 of this release's 4,453 HU12 polygons have a matching nhdplus-sink row by this identifier, exactly the 18 sinks with PurpCode=SH.",
-        "note": "This field is not documented in the NHDPlus HR User's Guide, the NHD data dictionary or the WBD data dictionary/TM 11-A3 — none of those sources mention an NHDPlusID on a WBDHU12 feature. The description above is derived entirely from querying the live tables (uniqueness, non-match to nhd-flowline, exact match to the 18 PurpCode=SH sinks) and from Table 30's definition of the SH purpose code.",
+        "note": "This field is not documented in the NHDPlus HR User's Guide, the NHD data dictionary or the WBD data dictionary/TM 11-A3 \u2014 none of those sources mention an NHDPlusID on a WBDHU12 feature. The description above is derived entirely from querying the live tables (uniqueness, non-match to nhd-flowline, exact match to the 18 PurpCode=SH sinks) and from Table 30's definition of the SH purpose code.",
         "source": "measured",
         "source_query": "SELECT count(*) AS hu12_matching_sh_sinks FROM hydro.nhdplus_hr.wbd_hu12 w JOIN hydro.nhdplus_hr.nhdplus_sink s ON s.\"NHDPlusID\" = w.\"NHDPlusID\" WHERE s.\"PurpCode\" = 'SH'",
         "source_section": "Measured against the published tables: the identifier is unique per row, matches no nhd-flowline NHDPlusID, and matches exactly the 18 nhdplus-sink rows whose PurpCode is SH, which the NHDPlus HR User's Guide (SIR 2025-5031, table 30) defines as the HU12 polygon's minimum point or centroid.",
@@ -3660,12 +3660,12 @@
       "Shape_Area": {
         "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Area"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Area"
       },
       "Shape_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "SourceDataDesc": {
         "description": "A free-text description of the base data used to update or change this polygon.",
@@ -3707,7 +3707,7 @@
         "description": "The NHDPlus HR vector-processing unit this WBDHU12 polygon is associated with, matching a wbd-hu4 HUC4 code; present on wbd-hu12 but not on wbd-hu2/4/6/8/10 in this release.",
         "note": "VPUID is documented generically for NHDPlus HR feature classes, but neither the User's Guide nor the WBD documentation says WBDHU12 (a WBD, not NHDPlus, feature class) carries it; likely added by the NHDPlus HR production process when WBDHU12 is distributed inside the HU4 geodatabase.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, VPUID (field reused here; its presence specifically on WBDHU12 is not called out in a source opened for this column)",
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, VPUID (field reused here; its presence specifically on WBDHU12 is not called out in a source opened for this column)",
         "unverified": true
       },
       "geometry": {
@@ -3763,12 +3763,12 @@
       "Shape_Area": {
         "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Area"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Area"
       },
       "Shape_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "SourceDataDesc": {
         "description": "A free-text description of the base data used to update or change this polygon.",
@@ -3848,12 +3848,12 @@
       "Shape_Area": {
         "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Area"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Area"
       },
       "Shape_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "SourceDataDesc": {
         "description": "A free-text description of the base data used to update or change this polygon.",
@@ -3933,12 +3933,12 @@
       "Shape_Area": {
         "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Area"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Area"
       },
       "Shape_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "SourceDataDesc": {
         "description": "A free-text description of the base data used to update or change this polygon.",
@@ -4018,12 +4018,12 @@
       "Shape_Area": {
         "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Area"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Area"
       },
       "Shape_Length": {
         "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres).",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
-        "source_section": "NHD Data Dictionary — Feature Classes, Shape_Length"
+        "source_section": "NHD Data Dictionary \u2014 Feature Classes, Shape_Length"
       },
       "SourceDataDesc": {
         "description": "A free-text description of the base data used to update or change this polygon.",

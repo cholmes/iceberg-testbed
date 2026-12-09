@@ -1,0 +1,71 @@
+# Authored content for hydrography/wbd-hu6.
+
+lede: >
+  The level between the subregions and the subbasins, and
+  the one nothing else in this group references: no NHDPlus column carries a
+  HUC6.
+
+world: >
+  The six-digit level splits a subregion into its major basins. In region 18
+  that mostly means separating a valley floor from the mountains that feed
+  it, so the Sacramento subregion becomes an upper and a lower basin and the
+  San Joaquin does the same. It is a real level of the hierarchy and it is
+  reached the same way as any other, by prefix.
+
+
+  Its practical use here is as the middle term: a query that wants to roll
+  subbasins up to subregions can go through it, and a query that does not
+  can skip it entirely, because the prefixes nest.
+
+limitations:
+  - >
+    Nothing in the NHDPlus tables carries a HUC6, so this table is only
+    reachable from `wbd-hu8` or `wbd-hu4` by prefix. There is no direct join
+    from a flowline.
+  - >
+    Nineteen rows covering three regions, so a count by region reflects which
+    HU4 downloads were included rather than anything about the landscape.
+  - >
+    `GNIS_ID` is null on every row.
+
+quickstart:
+  - id: basins-per-subregion
+    title: How the basins divide the subregions
+    intro: >
+      Nineteen rows grouped by their own prefix, which is the cheapest way
+      to see the shape of the hierarchy at this level.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT SUBSTRING("HUC6", 1, 4) AS huc4, count(*) AS basins
+      FROM hydro.nhdplus_hr.wbd_hu6
+      GROUP BY 1
+      ORDER BY basins DESC, huc4
+      LIMIT 5;
+
+recipes:
+  - id: basin-names
+    title: Basins with the subregion they belong to
+    intro: >
+      Two WBD levels joined on the prefix, which is the pattern for every
+      pair of adjacent levels in this group.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT s."Name" AS subregion, b."Name" AS basin, round(b."AreaSqKm") AS area_sq_km
+      FROM hydro.nhdplus_hr.wbd_hu6 b
+      JOIN hydro.nhdplus_hr.wbd_hu4 s ON s."HUC4" = SUBSTRING(b."HUC6", 1, 4)
+      ORDER BY area_sq_km DESC
+      LIMIT 5;
+
+sources:
+  - title: "Watershed Boundary Dataset Data Dictionary"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary

@@ -1673,6 +1673,15 @@ def main() -> None:
     )
     write_json(HERE / "build" / "summary.json", summaries)
 
+    # The 62 README.md and AGENTS.md files, written from the documents above
+    # plus the authored content under scripts/docs/. Imported here rather
+    # than at module scope because it needs PyYAML and this module's other
+    # callers do not.
+    import documents
+
+    written = documents.write_all()
+    print(f"ok   {len(written)} documents written from scripts/docs/ and the catalog")
+
 
 if __name__ == "__main__":
     main()

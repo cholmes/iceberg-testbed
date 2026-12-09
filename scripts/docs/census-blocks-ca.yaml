@@ -1,0 +1,8 @@
+# Authored content for standalone/census-blocks-ca.
+#
+# Only the licence finding so far. The narrative, quirks, limitations,
+# suggested and inappropriate uses, accuracy and biases are still to be
+# written, in the format the hydrography files use.
+
+licence_note: >
+  `CC0-1.0` is a practical mapping rather than a quote: Census data is a US government work in the public domain by statute (17 U.S.C. 105), and the Census Bureau does not itself label it CC0.
