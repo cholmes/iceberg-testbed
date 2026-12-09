@@ -20,6 +20,7 @@ import re
 import struct
 import sys
 import urllib.request
+from functools import cache
 from urllib.parse import urljoin
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -28,7 +29,9 @@ import duckdb
 import fastavro
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hydro_source  # noqa: E402
 import layout  # noqa: E402
+import relations  # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent
 
@@ -36,7 +39,21 @@ ICEBERG_EXT = "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema
 TABLE_EXT = "https://stac-extensions.github.io/table/v1.2.0/schema.json"
 PROJ_EXT = "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
 FILE_EXT = "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+OSI_EXT = "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+OSI_VERSION = "0.3.0.dev0"
 ICEBERG_MEDIA_TYPE = "application/vnd.apache.iceberg+json"
+SEMANTIC_MODEL_MEDIA_TYPE = "application/yaml"
+
+# The fallback license for a group whose tables have no source collection to
+# inherit one from. The group's own `tables.json` entry is read first; this
+# exists only so a group with neither fails by name rather than writing a
+# collection with no license.
+GROUP_LICENSE: dict[str, str] = {"hydrography": "public-domain"}
+
+# A geographic CRS states its bounds in longitude and latitude, so the table's
+# own manifest bounds are already a STAC bbox. EPSG:4269 (NAD83) is one, which
+# is why the Iceberg spec's Hilbert frame for it is in degrees.
+LONLAT_CRS = ("OGC:CRS84", "EPSG:4326", "EPSG:4269")
 
 
 def fetch_json(url: str) -> dict:
@@ -112,9 +129,9 @@ def table_facts(name: str, entry: dict | None = None) -> dict:
     metadata_name, metadata = current_metadata(table_dir)
     schema = next(s for s in metadata["schemas"] if s["schema-id"] == metadata["current-schema-id"])
     geoms = geometry_fields(schema)
-    if not geoms:
-        raise SystemExit(f"{name}: no geometry column in the current schema")
-    geom = geoms[0]
+    # An attribute table has no geometry column: every geometry-derived fact
+    # below comes back empty rather than raising.
+    geom = geoms[0] if geoms else None
     snapshot = next(s for s in metadata["snapshots"] if s["snapshot-id"] == metadata["current-snapshot-id"])
 
     # A live table's own temporal extent, read from the same manifest bounds.
@@ -141,7 +158,7 @@ def table_facts(name: str, entry: dict | None = None) -> dict:
             data_files.append(data_file)
             lower = {b["key"]: b["value"] for b in data_file["lower_bounds"] or []}
             upper = {b["key"]: b["value"] for b in data_file["upper_bounds"] or []}
-            if geom["id"] in lower and geom["id"] in upper:
+            if geom is not None and geom["id"] in lower and geom["id"] in upper:
                 lo = struct.unpack("<2d", lower[geom["id"]][:16])
                 hi = struct.unpack("<2d", upper[geom["id"]][:16])
                 bounds.append((lo[0], lo[1], hi[0], hi[1]))
@@ -154,12 +171,22 @@ def table_facts(name: str, entry: dict | None = None) -> dict:
 
     paths = [str(local_path(table_dir, name, f["file_path"])) for f in data_files]
     con = duckdb.connect()
-    row_groups, codec, geo_types = con.execute(
-        "select count(distinct (file_name, row_group_id)), any_value(compression),"
-        " list_sort(list_distinct(flatten(list(geo_types)))) from parquet_metadata(?)"
-        " where path_in_schema = ?",
-        [paths, geom["name"]],
-    ).fetchone()
+    if geom is not None:
+        row_groups, codec, geo_types = con.execute(
+            "select count(distinct (file_name, row_group_id)), any_value(compression),"
+            " list_sort(list_distinct(flatten(list(geo_types)))) from parquet_metadata(?)"
+            " where path_in_schema = ?",
+            [paths, geom["name"]],
+        ).fetchone()
+    else:
+        # No geometry column to read `geo_types` from, so the same two file
+        # facts are counted over every column instead.
+        row_groups, codec = con.execute(
+            "select count(distinct (file_name, row_group_id)), any_value(compression)"
+            " from parquet_metadata(?)",
+            [paths],
+        ).fetchone()
+        geo_types = []
     all_bytes = sum(p.stat().st_size for p in table_dir.rglob("*") if p.is_file())
 
     return {
@@ -167,7 +194,7 @@ def table_facts(name: str, entry: dict | None = None) -> dict:
         "metadata": metadata,
         "schema": schema,
         "geometry": geom,
-        "crs": crs_of(geom["type"]),
+        "crs": crs_of(geom["type"]) if geom is not None else None,
         "snapshot": snapshot,
         "rows": sum(f["record_count"] for f in data_files),
         "data_files": len(data_files),
@@ -195,16 +222,276 @@ def table_facts(name: str, entry: dict | None = None) -> dict:
     }
 
 
-def lonlat_bbox(name: str, facts: dict, source: dict) -> list[float]:
+def lonlat_bbox(name: str, facts: dict, source: dict | None = None) -> list[float]:
     """The table's bbox in longitude and latitude.
 
-    A table in CRS84 or EPSG:4326 states it in its own manifest bounds. For a
-    projected table the bounds are in the table's units, so the source
-    collection's bbox (the same rows) is used instead.
+    A table in a geographic CRS (CRS84, EPSG:4326, EPSG:4269) states it in its
+    own manifest bounds. For a projected table the bounds are in the table's
+    units, so the source collection's bbox (the same rows) is used instead; a
+    projected table with no source collection to fall back to is an error
+    rather than a silent wrong answer, because `group_bbox` is built from this.
     """
-    if facts["crs"] in ("OGC:CRS84", "EPSG:4326") and facts["native_bounds"]:
+    if facts["crs"] in LONLAT_CRS and facts["native_bounds"]:
         return [round(v, 6) for v in facts["native_bounds"]]
+    if source is None:
+        raise SystemExit(
+            f"{name}: CRS {facts['crs']} is not geographic and there is no source "
+            "collection to take a longitude/latitude bbox from"
+        )
     return source["extent"]["spatial"]["bbox"][0]
+
+
+@cache
+def group_bbox(group: str) -> list[float]:
+    """The union of the group's spatial tables' bboxes, rounded to six places.
+
+    This is the extent a collection with no geometry states: STAC requires
+    one, and the honest answer for an attribute table is the footprint of the
+    tables it joins to.
+    """
+    boxes = [
+        lonlat_bbox(name, table_facts(name, layout.entry(name)))
+        for name in layout.tables_in_group(group)
+        if layout.is_spatial(name)
+    ]
+    if not boxes:
+        raise SystemExit(f"group {group!r} has no spatial table to take an extent from")
+    return [
+        round(min(b[0] for b in boxes), 6),
+        round(min(b[1] for b in boxes), 6),
+        round(max(b[2] for b in boxes), 6),
+        round(max(b[3] for b in boxes), 6),
+    ]
+
+
+USGS_CITATION = (
+    "Cite Moore and others, 2025, USGS Scientific Investigations Report 2025-5031, "
+    "`https://doi.org/10.3133/sir20255031`; the data DOI is "
+    "`https://doi.org/10.5066/P9WF0BQI`."
+)
+
+# Measured on the ten source geodatabases: `NHDFlowline` carries both an M
+# measure and a (nominal, all-zero) Z in every unit; `NHDWaterbody` and
+# `NHDArea` carry Z and no M. No other layer carries either, so no other
+# collection claims anything was dropped.
+SOURCE_HAS_MZ: dict[str, str] = {
+    "nhd-flowline": "zm",
+    "nhd-waterbody": "z",
+    "nhd-area": "z",
+}
+
+# The source geometry column, as the geodatabase spells it: measured per
+# layer, `SHAPE` on the two NHDPlus layers and `Shape` on the rest.
+SOURCE_GEOMETRY_COLUMN: dict[str, str] = {
+    "nhdplus-catchment": "SHAPE",
+    "nhdplus-sink": "SHAPE",
+}
+
+
+def group_license(group: str) -> str:
+    """The license every table in the group carries, from `tables.json` then `GROUP_LICENSE`."""
+    license_id = layout.config()["groups"][group].get("license") or GROUP_LICENSE.get(group)
+    if not license_id:
+        raise SystemExit(
+            f"group {group!r} has no license in tables.json and none in GROUP_LICENSE"
+        )
+    return license_id
+
+
+def table_title(name: str) -> str:
+    """The collection title for a table with no source collection to take one from."""
+    return layout.entry(name).get("title") or name
+
+
+def preparation_paragraph(name: str) -> str:
+    """The `**Source and preparation.**` paragraph a hydrography collection carries.
+
+    Every claim here is about what the build did to this one table: what was
+    read, what was dropped and what was renamed.
+    """
+    entry = layout.entry(name)
+    layer = entry["source_layer"]
+    units = hydro_source.UNITS
+    base_url = hydro_source.ZIP_URL.rsplit("/", 1)[0]
+    casts = hydro_source.BIGINT_CASTS.get(name, ())
+
+    sentences = [
+        f"**Source and preparation.** USGS NHDPlus High Resolution for hydrologic "
+        f"region 18 (California), layer `{layer}` of each HU4 file geodatabase "
+        f"`NHDPLUS_H_<unit>_HU4_GDB.zip` for units {units[0]} to {units[-1]}, "
+        f"downloaded from `{base_url}/`.",
+        "Public domain, produced by the U.S. Geological Survey.",
+        USGS_CITATION,
+        "NHDPlus HR is frozen: USGS has published no update to it since February 2025.",
+    ]
+    if layout.is_spatial(name):
+        sentences.append(
+            "Coordinates are NAD83, EPSG:4269, as the source has them; nothing was reprojected."
+        )
+
+    mz = SOURCE_HAS_MZ.get(name)
+    if mz == "zm":
+        sentences.append(
+            "Geometry is 2D: the source's M measure along the reach has no home in "
+            "GeoParquet, and the nominal Z the layer carries alongside it (every value 0) "
+            "was dropped with it."
+        )
+    elif mz == "z":
+        sentences.append(
+            "Geometry is 2D: the nominal Z the source layer carries (every value 0) was dropped."
+        )
+
+    sentences.append("`OBJECTID` was dropped.")
+    if casts:
+        columns = ", ".join(f"`{c}`" for c in casts)
+        verb = "was" if len(casts) == 1 else "were"
+        sentences.append(
+            f"The identifier column{'' if len(casts) == 1 else 's'} {columns} {verb} cast "
+            "from DOUBLE to BIGINT, after checking on every row that no value differs from "
+            "its own floor."
+        )
+
+    if layout.is_spatial(name):
+        source_column = SOURCE_GEOMETRY_COLUMN.get(name, "Shape")
+        sentences.append(
+            f"The geometry column was renamed to `geometry` from the source's `{source_column}`."
+        )
+        sentences.append(
+            "In DuckDB 2.0.1 its type prints as `GEOMETRY('EPSG:4269')` only when the spatial "
+            "extension is loaded; without it the printed type carries the full PROJJSON."
+        )
+
+    if name.startswith("wbd-hu"):
+        huc = f"HUC{name.removeprefix('wbd-hu')}"
+        sentences.append(
+            f"The ten geodatabases repeat boundary polygons across units, so one row per "
+            f"`{huc}` code was kept: the copy with the latest `LoadDate`, tie-broken by vertex "
+            "count and then by unit number."
+        )
+        sentences.append(
+            "Codes that do not start with `18` belong to watersheds in neighbouring regions "
+            "that reach across the region 18 boundary; they were kept rather than filtered out."
+        )
+    if name == "nhd-fcode":
+        sentences.append(
+            "This lookup is identical in all ten units, so one copy of it was kept."
+        )
+    if name == "wbd-hu12":
+        sentences.append(
+            "Its `NHDPlusID` matches almost nothing here: 15 of the 4,453 rows match a "
+            "catchment and none match a flowline, so it is not a usable key; join on `HUC12`."
+        )
+
+    return " ".join(sentences)
+
+
+def column_table(facts: dict, name: str) -> list[dict]:
+    """`table:columns`, in schema order, with a description where there is one."""
+    descriptions = (
+        relations.column_descriptions(name)
+        if layout.has_rest_catalog(layout.group_of(name))
+        else {}
+    )
+    columns = []
+    for field in facts["schema"]["fields"]:
+        column = {"name": field["name"], "type": type_name(field["type"])}
+        if field["name"] in descriptions:
+            column["description"] = descriptions[field["name"]]
+        columns.append(column)
+    return columns
+
+
+def relation_summary(name: str) -> tuple[list[dict], str]:
+    """`related` links to the other tables, and the `**Relations.**` paragraph."""
+    links = [
+        {
+            "rel": "related",
+            "href": f"../{other}/collection.json",
+            "type": "application/json",
+            "title": table_title(other),
+        }
+        for other in relations.related_tables(name)
+    ]
+
+    bullets = []
+    for relation in relations.relations_of(name):
+        other = relation["to"] if relation["from"] == name else relation["from"]
+        pairs = ", ".join(
+            f"{relations.column_sql(relation['from'], from_column)} = "
+            f"{relations.column_sql(relation['to'], to_column)}"
+            for from_column, to_column in zip(relation["from_columns"], relation["to_columns"])
+        )
+        # The left side of the join is always the relation's `from` table, so
+        # the sentence says which table that is rather than leaving it to the
+        # reader to work out.
+        joins = (
+            f"This table joins to `{other}`"
+            if relation["from"] == name
+            else f"`{other}` joins to this table"
+        )
+        where = relation.get("from_where")
+        bullets.append(
+            f"- {joins} ({relation['cardinality']}) on `{pairs}`"
+            + (f", over the rows where `{where}`" if where else "")
+            + f". {relation['description']}"
+        )
+
+    prose = (
+        "**Relations.** Every count below was measured by joining the tables as written.\n"
+        + "\n".join(bullets)
+    )
+    return links, prose
+
+
+def no_geometry_paragraph(name: str) -> str:
+    """The sentence an attribute table carries in place of its geometry facts."""
+    columns = []
+    for relation in relations.relations_of(name):
+        side = "from_columns" if relation["from"] == name else "to_columns"
+        for column in relation[side]:
+            if column not in columns:
+                columns.append(column)
+    joined = ", ".join(f"`{c}`" for c in columns) or "the keys the relations below name"
+    return (
+        "**No geometry.** This table carries no geometry column. Join it to the group's "
+        f"spatial tables on {joined} to put its rows on a map. The spatial extent stated "
+        "below is the whole group's footprint, not this table's."
+    )
+
+
+def local_visual_assets(entry: dict) -> dict:
+    """The tiles, style and thumbnail cut from this table, where they exist on disk.
+
+    Unlike `source_visual_assets`, these were made from this table's own rows,
+    so each `href` is relative to the collection. A file that is not in the
+    working tree is simply absent: the PMTiles and thumbnails are published to
+    the bucket but gitignored.
+    """
+    name = entry["name"]
+    specs = {
+        f"{name}-tiles": ("pmtiles", PMTILES_MEDIA_TYPE, ["visual"]),
+        "styles/default": ("style", STYLE_MEDIA_TYPE, ["style", "default"]),
+        "thumbnail": ("thumbnail", "image/jpeg", ["thumbnail"]),
+    }
+    assets = {}
+    for key, (kind, media_type, roles) in specs.items():
+        path = layout.tiles_path(name, kind)
+        if not (HERE / path).exists():
+            continue
+        asset = {
+            "href": "./" + path.removeprefix(layout.collection_dir(name) + "/"),
+            "type": media_type,
+            "roles": roles,
+        }
+        if kind == "pmtiles":
+            # One layer, named after the Parquet file `portolan add` cut it from.
+            asset["pmtiles:layers"] = [name]
+            asset["description"] = (
+                "Vector tiles cut from this table's own rows with "
+                "`portolan add --pmtiles` and tippecanoe."
+            )
+        assets[key] = asset
+    return assets
 
 
 def mb(n: int) -> str:
@@ -234,6 +521,8 @@ def include_snapshot_section(versioned: bool, snapshot_text: str) -> bool:
 
 def build_collection(entry: dict) -> tuple[dict, dict]:
     name = entry["name"]
+    group = layout.group_of(name)
+    group_config = layout.config()["groups"][group]
     facts = table_facts(name, entry)
     expected_location = layout.table_location(name)
     if facts["metadata"].get("location", "").rstrip("/") != expected_location.rstrip("/"):
@@ -242,34 +531,53 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
             f"{facts['metadata'].get('location')} != {expected_location} "
             "(the local files have not been relocated to this location yet)"
         )
-    source_url = f"{layout.config()['source_root']}/{entry['source']}"
-    source = fetch_json(source_url)
+    # A hydrography table has no source collection: everything the `**Source.**`
+    # paragraph, the title, the license, the providers and the temporal extent
+    # would come from is in `tables.json` and in `preparation_paragraph`.
+    source_url = f"{layout.config()['source_root']}/{entry['source']}" if entry.get("source") else None
+    source = fetch_json(source_url) if source_url else None
     metadata_url = f"{expected_location}/metadata/{facts['metadata_name']}"
     snapshots, snapshot_text = snapshot_lines(name)
     n_snapshots = len(facts["metadata"]["snapshots"])
 
-    first_paragraph = source.get("description", "").strip().split("\n\n")[0]
-    # A relative Markdown link pointed into the source catalog; here it leads nowhere.
-    first_paragraph = re.sub(r"\[([^\]]+)\]\((?!https?://)[^)]+\)", r"\1", first_paragraph)
     # Deletion vectors remove rows without removing data files, so the live
     # count of a table with deletes is the snapshot history's, not the files'.
     live_rows = snapshots[-1]["rows"] if snapshots else facts["rows"]
     geometry_types = ", ".join(facts["geometry_types"]) or "not recorded"
-    parts = [
-        entry["tests"],
-        f"**Source.** {source.get('title', entry['source'])}. {first_paragraph}"
-        + (f" {entry['source_note']}" if entry.get("source_note") else ""),
+    written = (
         "**The table, as written.** "
         f"{live_rows:,} rows"
         + (f" ({facts['rows']:,} before deletes)" if live_rows != facts["rows"] else "")
         + f" in {facts['data_files']} data file{'s' if facts['data_files'] != 1 else ''} "
         f"({mb(facts['data_bytes'])}, {facts['row_groups']} row group{'s' if facts['row_groups'] != 1 else ''}, {facts['codec']}). "
-        f"Geometry column `{facts['geometry']['name']}` of type `{facts['geometry']['type']}`, holding {geometry_types}. "
-        f"{len(facts['schema']['fields'])} top-level columns. "
+        + (
+            f"Geometry column `{facts['geometry']['name']}` of type `{facts['geometry']['type']}`, holding {geometry_types}. "
+            if facts["geometry"]
+            else ""
+        )
+        + f"{len(facts['schema']['fields'])} top-level columns. "
         f"{n_snapshots} snapshot{'s' if n_snapshots != 1 else ''}"
         + (f", {facts['delete_files']} delete file{'s' if facts['delete_files'] != 1 else ''} in the current one. " if facts["delete_files"] else ". ")
-        + f"{facts['files_with_bounds']} of {facts['data_files']} data files carry geometry bounds in the manifest.",
-    ]
+        + (
+            f"{facts['files_with_bounds']} of {facts['data_files']} data files carry geometry bounds in the manifest."
+            if facts["geometry"]
+            else ""
+        )
+    ).rstrip()
+    parts = [entry["tests"]]
+    if source is not None:
+        first_paragraph = source.get("description", "").strip().split("\n\n")[0]
+        # A relative Markdown link pointed into the source catalog; here it leads nowhere.
+        first_paragraph = re.sub(r"\[([^\]]+)\]\((?!https?://)[^)]+\)", r"\1", first_paragraph)
+        parts.append(
+            f"**Source.** {source.get('title', entry['source'])}. {first_paragraph}"
+            + (f" {entry['source_note']}" if entry.get("source_note") else "")
+        )
+    else:
+        parts.append(preparation_paragraph(name))
+    parts.append(written)
+    if not facts["geometry"]:
+        parts.append(no_geometry_paragraph(name))
     if include_snapshot_section(layout.is_versioned(name), snapshot_text):
         parts.append("**Snapshots, oldest first.**\n\n" + snapshot_text)
     if entry.get("outcome"):
@@ -288,12 +596,12 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         "stac_version": "1.1.0",
         "stac_extensions": [ICEBERG_EXT, TABLE_EXT, PROJ_EXT],
         "id": name,
-        "title": source.get("title", name),
+        "title": source.get("title", name) if source else table_title(name),
         "description": "\n\n".join(parts),
         "keywords": [layout.group_of(name), layout.history_keyword(name), *entry["keywords"]],
-        "license": source.get("license", "other"),
+        "license": source.get("license", "other") if source else group_license(group),
         "providers": [
-            *source.get("providers", []),
+            *(source.get("providers", []) if source else group_config.get("providers", [])),
             {
                 "name": "Iceberg testbed",
                 "roles": ["processor"],
@@ -302,25 +610,34 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
             },
         ],
         "extent": {
-            "spatial": {"bbox": [lonlat_bbox(name, facts, source)]},
+            "spatial": {
+                "bbox": [
+                    lonlat_bbox(name, facts, source)
+                    if facts["geometry"]
+                    else group_bbox(group)
+                ]
+            },
             # A live table holds a recent window, not the source's whole
             # archive, so its own manifest time bounds are the honest extent.
             "temporal": (
                 {"interval": [facts["time_extent"]]}
                 if entry.get("live") and facts["time_extent"]
-                else source["extent"]["temporal"]
+                else source["extent"]["temporal"] if source
+                # NHDPlus HR's last release, open-ended: the data is frozen and
+                # carries no per-feature date.
+                else {"interval": [group_config["temporal"]]}
             ),
         },
         "proj:code": facts["crs"],
         "iceberg:catalog_type": "static",
         "iceberg:authorization_type": "none",
-        "iceberg:table_id": f"testbed.{name.replace('-', '_')}",
+        "iceberg:table_id": layout.table_id(name),
         "iceberg:metadata_location": metadata_url,
         "iceberg:format_version": facts["metadata"]["format-version"],
         "iceberg:current_snapshot_id": str(facts["metadata"]["current-snapshot-id"]),
-        "table:primary_geometry": facts["geometry"]["name"],
+        "table:primary_geometry": facts["geometry"]["name"] if facts["geometry"] else None,
         "table:row_count": live_rows,
-        "table:columns": [{"name": f["name"], "type": type_name(f["type"])} for f in facts["schema"]["fields"]],
+        "table:columns": column_table(facts, name),
         "assets": {
             "iceberg": {
                 "href": metadata_url,
@@ -331,14 +648,62 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         },
         "links": [
             {"rel": "root", "href": "../../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
-            {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": layout.config()["groups"][layout.group_of(name)]["title"]},
-            {"rel": "via", "href": source_url, "type": "application/json", "title": "The source collection this table was converted from"},
+            {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": group_config["title"]},
         ],
     }
-    collection["assets"].update(source_visual_assets(entry, source, source_url))
+    if not facts["geometry"]:
+        del collection["proj:code"]
+        del collection["table:primary_geometry"]
+    if source_url is not None:
+        collection["links"].append(
+            {"rel": "via", "href": source_url, "type": "application/json", "title": "The source collection this table was converted from"}
+        )
+
+    if layout.has_rest_catalog(group):
+        # One `ATTACH` of the static tree reaches every table in the group, and
+        # the semantic model is where its keys and joins are written down.
+        model_url = layout.semantic_model_url(group)
+        collection["stac_extensions"].append(OSI_EXT)
+        collection["iceberg:catalog_uri"] = layout.catalog_base(group)
+        collection["osi:version"] = OSI_VERSION
+        collection["osi:semantic_model_href"] = model_url
+        primary_key = relations.primary_key(name)
+        if primary_key is not None:
+            collection["table:primary_key"] = primary_key
+        collection["assets"]["semantic-model"] = {
+            "href": model_url,
+            "type": SEMANTIC_MODEL_MEDIA_TYPE,
+            "title": "Apache Ossie semantic model for the group",
+            "roles": ["osi", "semantic-model"],
+        }
+        related_links, relation_prose = relation_summary(name)
+        collection["links"].append(
+            {
+                "rel": "osi-semantic-model",
+                "href": model_url,
+                "type": SEMANTIC_MODEL_MEDIA_TYPE,
+                "title": "Apache Ossie semantic model for the group",
+            }
+        )
+        collection["links"].extend(related_links)
+        collection["description"] += "\n\n" + relation_prose
+
+    if source is not None:
+        collection["assets"].update(source_visual_assets(entry, source, source_url))
+    collection["assets"].update(local_visual_assets(entry))
+    if f"{name}-tiles" in collection["assets"]:
+        collection["links"].append(
+            {
+                "rel": "pmtiles",
+                "href": collection["assets"][f"{name}-tiles"]["href"],
+                "type": PMTILES_MEDIA_TYPE,
+                "title": "Vector tiles cut from this table",
+                "pmtiles:layers": collection["assets"][f"{name}-tiles"]["pmtiles:layers"],
+            }
+        )
     if any("file:size" in a for a in collection["assets"].values()):
         collection["stac_extensions"].append(FILE_EXT)
-    for link in source.get("links", []):
+    for link in (source or {}).get("links", []):
         if link.get("rel") == "license" and link.get("href", "").startswith("http"):
             collection["links"].append(link)
     summary = {
@@ -472,6 +837,36 @@ def committed_collection(name: str) -> Path | None:
     return matches[0] if matches else None
 
 
+def root_description(summaries: list[dict], children: dict[str, list]) -> str:
+    """The root catalog's description: what is here, and how a client reads it.
+
+    The two groups are read differently, so the description says so rather
+    than claiming one access path for everything.
+    """
+    total_rows = sum(s["rows"] for s in summaries)
+    no_geometry = sum(1 for s in summaries if not layout.is_spatial(s["name"]))
+    crs_count = len({s.get("crs") for s in summaries if s.get("crs")})
+    return (
+        f"{len(summaries)} static Apache Iceberg v3 tables, {total_rows:,} rows in all, "
+        "for testing Iceberg support in Portolan and in browser clients. Each table is real "
+        "published data, hosted on Source Cooperative, and none of them needs a catalog "
+        f"server to read. The {len(children.get('standalone', []))} tables in `standalone` "
+        "are unrelated to each "
+        "other and each is read from its own `metadata.json` URL; there is no catalog over "
+        f"them. The {len(children.get('hydrography', []))} tables in `hydrography` are "
+        "NHDPlus HR tables that join to each other, so besides their own `metadata.json` URLs "
+        "they are also reachable through a static Iceberg REST catalog at "
+        f"`{layout.catalog_base('hydrography')}`: a tree of JSON files that answers the "
+        "protocol's read endpoints, so one `ATTACH` with no credentials and no running "
+        "service reaches all of them. Their keys and the joins between them are written down "
+        "in an Apache Ossie semantic model that every collection in the group links to. The "
+        f"tables are chosen to differ: 87 rows to 58 million, points, lines and polygons, "
+        f"{no_geometry} attribute tables with no geometry at all, {crs_count} coordinate "
+        "reference systems, and three tables with snapshot histories, one of which a "
+        "scheduled job appends a new snapshot to every day."
+    )
+
+
 def main() -> None:
     only_built = "--only-built" in sys.argv
     seed_live = "--seed-live" in sys.argv
@@ -528,6 +923,17 @@ def main() -> None:
             {"rel": "root", "href": "../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
             {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
         ]
+        if info.get("semantic_model"):
+            # A STAC Catalog has no assets, so the model is a link here and an
+            # asset on each collection.
+            links.append(
+                {
+                    "rel": "osi-semantic-model",
+                    "href": f"./{info['semantic_model']}",
+                    "type": SEMANTIC_MODEL_MEDIA_TYPE,
+                    "title": "Apache Ossie semantic model for the group",
+                }
+            )
         links += [
             {"rel": "child", "href": f"./{name}/collection.json", "type": "application/json", "title": title}
             for name, title in children[group]
@@ -547,7 +953,6 @@ def main() -> None:
     for wild in layout.config().get("wild", []):
         root_links.append({"rel": "child", "href": wild["href"], "type": "application/json", "title": wild["title"]})
 
-    total_rows = sum(s["rows"] for s in summaries)
     write_json(
         HERE / "catalog.json",
         {
@@ -555,15 +960,7 @@ def main() -> None:
             "stac_version": "1.1.0",
             "id": "iceberg-testbed",
             "title": "Iceberg testbed",
-            "description": (
-                f"{len(summaries)} static Apache Iceberg v3 tables with native geometry columns, "
-                f"{total_rows:,} rows in all, for testing Iceberg support in Portolan and in browser clients. "
-                "Each table is real published data converted from GeoParquet, hosted on Source Cooperative "
-                "and readable with no catalog server: a client needs only the metadata.json URL. "
-                "The tables are chosen to differ: 87 rows to 58 million, points, lines and polygons, "
-                "three coordinate reference systems, and three tables with snapshot histories, "
-                "one of which a scheduled job appends a new snapshot to every day."
-            ),
+            "description": root_description(summaries, children),
             "links": root_links,
         },
     )
@@ -581,7 +978,7 @@ def main() -> None:
         snaps = "—" if s["snapshots"] is None else str(s["snapshots"])
         lines.append(
             f"| [`{s['name']}`]({s['group']}/{s['name']}/collection.json) | {s['group']} | {s['rows']:,} | {files} | "
-            f"{groups} | {size} | {s['crs']} | {', '.join(s['geometry_types'])} | {snaps} | {', '.join(s['keywords'])} |"
+            f"{groups} | {size} | {s['crs'] or '—'} | {', '.join(s['geometry_types']) or '—'} | {snaps} | {', '.join(s['keywords'])} |"
         )
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
     (HERE / "TABLES.md").write_text(

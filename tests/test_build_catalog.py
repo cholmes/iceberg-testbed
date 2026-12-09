@@ -235,3 +235,226 @@ def test_local_path_rejects_a_uri_outside_the_tables_location(tmp_path):
         build_catalog.local_path(
             tmp_path, "t", "http://127.0.0.1:9/standalone/other/table/data/x.parquet"
         )
+
+
+# --- hydrography: no geometry, keys, relations and the catalog fields --------
+
+needs_tables = pytest.mark.skipif(
+    not (layout.build_dir("nhd-flowline") / "metadata").exists(),
+    reason="the hydrography tables are not built until Task 14/15",
+)
+
+
+@needs_tables
+def test_a_collection_with_no_geometry_states_the_groups_extent():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-fcode"))
+    assert "table:primary_geometry" not in doc
+    assert "proj:code" not in doc
+    assert doc["extent"]["spatial"]["bbox"] == [build_catalog.group_bbox("hydrography")]
+    assert "no geometry" in doc["description"]
+
+
+@needs_tables
+def test_a_spatial_hydrography_collection_keeps_epsg_4269():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    assert doc["proj:code"] == "EPSG:4269"
+    assert doc["table:primary_geometry"] == "geometry"
+
+
+@needs_tables
+def test_the_catalog_fields_name_the_static_rest_surface():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    assert doc["iceberg:catalog_type"] == "static"
+    assert doc["iceberg:authorization_type"] == "none"
+    assert doc["iceberg:table_id"] == "nhdplus_hr.nhd_flowline"
+    assert doc["iceberg:catalog_uri"] == (
+        "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest"
+    )
+    assert "iceberg:rest_prefix" not in doc
+    assert doc["iceberg:metadata_location"].startswith(
+        "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table/metadata/"
+    )
+
+
+@needs_tables
+def test_the_primary_key_is_declared_only_where_it_measured_unique():
+    flowline, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    waterbody, _ = build_catalog.build_collection(layout.entry("nhd-waterbody"))
+    assert flowline["table:primary_key"] == ["NHDPlusID"]
+    assert "table:primary_key" not in waterbody
+
+
+@needs_tables
+def test_the_table_extension_stays_at_v1_2_0_which_accepts_primary_key():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    assert "https://stac-extensions.github.io/table/v1.2.0/schema.json" in doc["stac_extensions"]
+    assert not any("table/v1.3.0" in e for e in doc["stac_extensions"])
+
+
+@needs_tables
+def test_the_semantic_model_is_an_asset_and_a_link():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-fcode"))
+    assert doc["osi:version"] == "0.3.0.dev0"
+    assert doc["osi:semantic_model_href"].endswith("/hydrography/nhdplus-hr.osi.yaml")
+    assert doc["assets"]["semantic-model"]["roles"] == ["osi", "semantic-model"]
+    assert doc["assets"]["semantic-model"]["type"] == "application/yaml"
+    assert any(l["rel"] == "osi-semantic-model" for l in doc["links"])
+    assert build_catalog.OSI_EXT in doc["stac_extensions"]
+
+
+@needs_tables
+def test_a_related_link_per_related_collection_and_nothing_else():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-fcode"))
+    related = [l["href"] for l in doc["links"] if l["rel"] == "related"]
+    assert related == [
+        "../nhd-flowline/collection.json",
+        "../nhd-waterbody/collection.json",
+        "../nhd-area/collection.json",
+    ]
+
+
+@needs_tables
+def test_the_relation_prose_states_the_join_and_the_measured_counts():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    relations_para = next(
+        p for p in doc["description"].split("\n\n") if p.startswith("**Relations.**")
+    )
+    assert "SUBSTRING(ReachCode, 1, 8)" in relations_para
+    assert "71,538" in doc["description"]
+
+
+@needs_tables
+def test_the_key_and_join_columns_carry_descriptions():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    by_name = {c["name"]: c for c in doc["table:columns"]}
+    assert "description" in by_name["NHDPlusID"]
+    assert "description" in by_name["ReachCode"]
+    assert "description" in by_name["VPUID"]
+    assert len(by_name) == 19          # every column is listed, described or not
+
+
+@needs_tables
+def test_the_preparation_paragraph_states_the_source_and_what_was_changed():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    prep = next(
+        p for p in doc["description"].split("\n\n") if p.startswith("**Source and preparation.**")
+    )
+    assert "10.3133/sir20255031" in prep and "10.5066/P9WF0BQI" in prep
+    assert "EPSG:4269" in prep and "2D" in prep
+    assert "OBJECTID" in prep and "BIGINT" in prep
+    assert "renamed" in prep
+
+
+@needs_tables
+def test_a_watershed_collection_says_one_row_per_huc_code_was_kept():
+    doc, _ = build_catalog.build_collection(layout.entry("wbd-hu8"))
+    assert "LoadDate" in doc["description"]
+
+
+@needs_tables
+def test_the_hu12_collection_says_its_nhdplusid_is_not_a_usable_key():
+    doc, _ = build_catalog.build_collection(layout.entry("wbd-hu12"))
+    assert "not a usable key" in doc["description"]
+    assert doc["table:primary_key"] == ["HUC12"]
+
+
+@needs_tables
+def test_a_table_whose_source_carried_no_m_does_not_claim_a_dropped_measure():
+    doc, _ = build_catalog.build_collection(layout.entry("wbd-hu2"))
+    assert "measure along the reach" not in doc["description"]
+
+
+@needs_tables
+def test_no_invented_relationship_field():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    assert not any(k.startswith("osi:relation") for k in doc)
+
+
+@needs_tables
+def test_a_hydrography_collection_fetches_no_source_collection(monkeypatch):
+    monkeypatch.setattr(
+        build_catalog, "fetch_json", lambda url: pytest.fail(f"fetched {url}")
+    )
+    build_catalog.build_collection(layout.entry("nhd-flowline"))
+
+
+@needs_tables
+def test_the_license_and_providers_come_from_the_group():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    assert doc["license"] == "public-domain"
+    assert any(p["name"].startswith("U.S. Geological Survey") for p in doc["providers"])
+
+
+def test_a_group_with_no_license_anywhere_fails_by_name(monkeypatch):
+    monkeypatch.setattr(build_catalog, "GROUP_LICENSE", {})
+    monkeypatch.setattr(
+        layout, "config", lambda path=None: {"groups": {"g": {"title": "G"}}, "tables": []}
+    )
+    with pytest.raises(SystemExit, match="'g'"):
+        build_catalog.group_license("g")
+
+
+def test_the_local_tiles_are_registered_when_they_exist(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    collection_dir = tmp_path / "hydrography" / "nhd-flowline"
+    (collection_dir / "styles").mkdir(parents=True)
+    (collection_dir / "nhd-flowline.pmtiles").write_bytes(b"pm")
+    (collection_dir / "styles" / "default.json").write_text("{}")
+    (collection_dir / "nhd-flowline.thumb.jpg").write_bytes(b"jpg")
+
+    assets = build_catalog.local_visual_assets(layout.entry("nhd-flowline"))
+    assert assets["nhd-flowline-tiles"]["href"] == "./nhd-flowline.pmtiles"
+    assert assets["nhd-flowline-tiles"]["type"] == "application/vnd.pmtiles"
+    assert assets["nhd-flowline-tiles"]["roles"] == ["visual"]
+    assert assets["styles/default"]["href"] == "./styles/default.json"
+    assert assets["styles/default"]["roles"] == ["style", "default"]
+    assert assets["thumbnail"]["href"] == "./nhd-flowline.thumb.jpg"
+    assert assets["thumbnail"]["type"] == "image/jpeg"
+
+
+def test_a_missing_tile_is_simply_absent(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    assert build_catalog.local_visual_assets(layout.entry("nhd-flowline")) == {}
+
+
+@needs_tables
+def test_the_standalone_collections_table_id_does_not_change():
+    doc, _ = build_catalog.build_collection(layout.entry("ch-aerodromes"))
+    assert doc["iceberg:table_id"] == "testbed.ch_aerodromes"
+
+
+def test_regenerating_leaves_the_standalone_collections_byte_identical():
+    # the spec's non-goal: no change to the 13 standalone tables' collections.
+    # `standalone` has a namespace but no iceberg_rest flag, so none of the
+    # catalog or OSI fields reach it.
+    assert layout.has_rest_catalog("standalone") is False
+    for name in layout.tables_in_group("standalone"):
+        if layout.is_versioned(name) or not (layout.build_dir(name) / "metadata").exists():
+            continue                     # the live table's collection is left alone anyway
+        committed = (layout.REPO / layout.collection_path(name)).read_text()
+        doc, _ = build_catalog.build_collection(layout.entry(name))
+        assert json.dumps(doc, indent=2, ensure_ascii=False) + "\n" == committed, name
+
+
+def test_an_epsg_4269_table_states_its_own_manifest_bounds():
+    facts = {"crs": "EPSG:4269",
+             "native_bounds": [-124.4820034, 32.5288315, -114.1312108, 43.3251756]}
+    assert build_catalog.lonlat_bbox("nhd-flowline", facts, None) == [
+        -124.482003, 32.528832, -114.131211, 43.325176]
+
+
+def test_a_projected_table_with_no_source_collection_fails_by_name():
+    facts = {"crs": "EPSG:3857", "native_bounds": [0.0, 0.0, 1.0, 1.0]}
+    with pytest.raises(SystemExit, match="nhd-flowline"):
+        build_catalog.lonlat_bbox("nhd-flowline", facts, None)
+
+
+def test_the_root_description_names_both_groups_and_the_static_catalog():
+    text = build_catalog.root_description(
+        [{"name": "ch-aerodromes", "rows": 87}, {"name": "nhd-fcode", "rows": 122}],
+        {"standalone": [("ch-aerodromes", "CH aerodromes")], "hydrography": [("nhd-fcode", "FCode")]},
+    )
+    assert "`standalone`" in text and "`hydrography`" in text
+    assert layout.catalog_base("hydrography") in text
+    assert "a client needs only the metadata.json URL" not in text
+    assert "209 rows in all" in text
