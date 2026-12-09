@@ -20,6 +20,7 @@ import os
 import re
 import struct
 import sys
+import time
 import urllib.error
 import urllib.request
 from functools import cache
@@ -87,6 +88,20 @@ HOST_PROVIDER: dict = {
 # build would cost hours of transfer for a field the spec only recommends.
 REMOTE_HASH_LIMIT = 16_000_000
 
+# How long a cached measurement of a referenced file is trusted without
+# re-asking the server, in seconds. Past this, `remote_file_meta` revalidates
+# (one HEAD) before reusing it; within it, a rebuild costs no request, which
+# is what keeps a build run twice in an hour -- and the test suite -- off the
+# network. Six hours bounds how long a republished upstream file can keep its
+# old size in this catalog, which with one publish a day at most means no
+# published size is ever a day stale.
+REMOTE_CACHE_TTL = 6 * 3600
+
+# Every request this build makes carries this, in seconds. One server that
+# accepts a connection and then says nothing would otherwise stall the whole
+# build with no way out but Ctrl-C.
+HTTP_TIMEOUT = 30
+
 # The fallback license for a group whose tables have no source collection to
 # inherit one from. The group's own `tables.json` entry is read first; this
 # exists only so a group with neither fails by name rather than writing a
@@ -109,7 +124,7 @@ def fetch_json(url: str) -> dict:
     cache = HERE / "build" / "cache" / url.replace("://", "_").replace("/", "_")
     if cache.exists():
         return json.loads(cache.read_text())
-    with urllib.request.urlopen(url) as response:  # noqa: S310 - https URL from our own config
+    with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as response:  # noqa: S310 - https URL from our own config
         body = response.read().decode()
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(body)
@@ -119,6 +134,31 @@ def fetch_json(url: str) -> dict:
 def _remote_cache_path(url: str) -> Path:
     key = url.replace("://", "_").replace("/", "_")
     return HERE / "build" / "cache" / "remote" / f"{key}.json"
+
+
+def _read_remote_cache(cache: Path) -> dict | None:
+    """One cache entry as ``{"meta": ..., "validator": ...}``, or ``None``.
+
+    An entry written before this file carried validators is a bare meta dict;
+    it is read as an entry with no validator, which simply means the first
+    build after the upgrade revalidates it.
+    """
+    if not cache.exists():
+        return None
+    try:
+        entry = json.loads(cache.read_text())
+    except ValueError:
+        return None
+    if not isinstance(entry, dict):
+        return None
+    if "meta" in entry:
+        return entry
+    return {"meta": entry, "validator": None, "measured": 0}
+
+
+def _write_remote_cache(cache: Path, meta: dict, validator: str | None, measured: int) -> None:
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps({"meta": meta, "validator": validator, "measured": measured}))
 
 
 def remote_file_meta(url: str) -> dict:
@@ -131,35 +171,66 @@ def remote_file_meta(url: str) -> dict:
     a larger one is sized only, because this catalog does not host those bytes.
 
     Cached under `build/cache/remote/`, like `fetch_json`'s source documents,
-    so a rebuild is deterministic and does not need the network. A measurement
-    that cannot be made (no network, a refusing server) yields nothing and says
-    so, rather than publishing a number nobody checked.
+    but -- unlike a source document, which is a new URL when it changes -- a
+    file's bytes change underneath an href that stays the same string. So the
+    cache is a measurement plus the validator the server gave for the bytes
+    measured (its `ETag`, or failing that its `Last-Modified`, or failing both
+    its `Content-Length`), and an entry older than `REMOTE_CACHE_TTL` is
+    re-asked: same validator, reuse the measurement and do not transfer the
+    bytes again; different validator, measure the file again. One `HEAD` per
+    referenced file per six hours is the price of never republishing a size
+    the file no longer has.
+
+    A measurement that cannot be made at all (no network, a refusing server)
+    yields nothing and says so, rather than publishing a number nobody
+    checked. A measurement that cannot be *re*checked keeps the cached value
+    and says so, because output that silently shrinks when the network is
+    unavailable is worse than output a day out of date.
     """
     cache = _remote_cache_path(url)
-    if cache.exists():
-        return json.loads(cache.read_text())
-    meta: dict = {}
+    entry = _read_remote_cache(cache)
+    now = int(time.time())
+    if entry is not None and now - int(entry.get("measured") or 0) < REMOTE_CACHE_TTL:
+        return dict(entry["meta"])
     try:
         head = urllib.request.Request(url, method="HEAD")  # noqa: S310 - https URL from our own config
-        with urllib.request.urlopen(head) as response:  # noqa: S310
-            length = response.headers.get("Content-Length")
+        with urllib.request.urlopen(head, timeout=HTTP_TIMEOUT) as response:  # noqa: S310
+            headers = response.headers
+            length = headers.get("Content-Length")
+            validator = headers.get("ETag") or headers.get("Last-Modified") or length
         size = int(length) if length is not None else None
-        if size is not None and size > 0:
-            meta["file:size"] = size
-        if size is not None and size <= REMOTE_HASH_LIMIT:
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        if entry is not None:
+            print(f"::warning::could not revalidate {url}: {exc}; keeping the cached measurement")
+            return dict(entry["meta"])
+        print(f"::warning::could not measure {url}: {exc}")
+        return {}
+
+    if entry is not None and validator is not None and entry.get("validator") == validator:
+        # Still the same bytes: keep the measurement and restart its clock, so
+        # the next build inside the window asks nothing.
+        _write_remote_cache(cache, entry["meta"], validator, now)
+        return dict(entry["meta"])
+
+    meta: dict = {}
+    if size is not None and size > 0:
+        meta["file:size"] = size
+    if size is not None and size <= REMOTE_HASH_LIMIT:
+        try:
             digest = hashlib.sha256()
-            with urllib.request.urlopen(url) as response:  # noqa: S310
+            with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as response:  # noqa: S310
                 read = 0
                 for chunk in iter(lambda: response.read(1 << 20), b""):
                     digest.update(chunk)
                     read += len(chunk)
-            if read == size:
-                meta["file:checksum"] = multihash(digest.digest())
-    except (urllib.error.URLError, OSError, ValueError) as exc:
-        print(f"::warning::could not measure {url}: {exc}")
-        return {}
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_text(json.dumps(meta))
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            # The size is the server's own answer and stands; the checksum is
+            # not cached, so the next build tries the transfer again.
+            print(f"::warning::could not hash {url}: {exc}")
+            return meta
+        if read == size:
+            meta["file:checksum"] = multihash(digest.digest())
+    _write_remote_cache(cache, meta, validator, now)
     return meta
 
 

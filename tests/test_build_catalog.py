@@ -604,6 +604,137 @@ def test_a_copied_asset_loses_the_projection_field_v2_dropped():
     assert assets["tiles"]["proj:code"] == "EPSG:3566"
 
 
+class _FakeResponse:
+    def __init__(self, headers: dict, body: bytes):
+        self.headers = headers
+        self._body = body
+        self._at = 0
+
+    def read(self, size: int | None = None):
+        chunk = self._body[self._at:] if size is None else self._body[self._at:self._at + size]
+        self._at += len(chunk)
+        return chunk
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class _FakeServer:
+    """One file served over a stubbed `urlopen`, counting every request."""
+
+    def __init__(self, body: bytes, etag: str | None = '"v1"'):
+        self.body, self.etag = body, etag
+        self.heads, self.gets, self.timeouts = 0, 0, []
+        self.fail: Exception | None = None
+
+    def urlopen(self, request, timeout=None):
+        self.timeouts.append(timeout)
+        if self.fail is not None:
+            raise self.fail
+        method = "GET" if isinstance(request, str) else request.get_method()
+        headers = {"Content-Length": str(len(self.body))}
+        if self.etag is not None:
+            headers["ETag"] = self.etag
+        if method == "HEAD":
+            self.heads += 1
+            return _FakeResponse(headers, b"")
+        self.gets += 1
+        return _FakeResponse(headers, self.body)
+
+
+def _serve(monkeypatch, tmp_path, server: _FakeServer, *, ttl: int = 0) -> None:
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    monkeypatch.setattr(build_catalog, "REMOTE_CACHE_TTL", ttl)
+    monkeypatch.setattr(build_catalog.urllib.request, "urlopen", server.urlopen)
+
+
+REMOTE_URL = "https://example.org/data/fire-latest.pmtiles"
+
+
+def test_a_republished_source_file_is_remeasured_rather_than_served_from_the_cache(
+    tmp_path, monkeypatch
+):
+    """PTL-LIV-002 again, one build later: the cache is keyed on the href, and
+    an href whose bytes changed keeps the same string. Without revalidation the
+    first measurement is republished forever.
+    """
+    server = _FakeServer(b"x" * 10, etag='"first"')
+    _serve(monkeypatch, tmp_path, server)
+    assert build_catalog.remote_file_meta(REMOTE_URL)["file:size"] == 10
+
+    server.body, server.etag = b"y" * 25, '"second"'
+    meta = build_catalog.remote_file_meta(REMOTE_URL)
+    assert meta["file:size"] == 25
+    assert meta["file:checksum"] == build_catalog.multihash(hashlib.sha256(b"y" * 25).digest())
+
+
+def test_an_unchanged_source_file_is_revalidated_but_not_downloaded_again(tmp_path, monkeypatch):
+    server = _FakeServer(b"x" * 10, etag='"first"')
+    _serve(monkeypatch, tmp_path, server)
+    first = build_catalog.remote_file_meta(REMOTE_URL)
+    assert build_catalog.remote_file_meta(REMOTE_URL) == first
+    assert server.heads == 2, "the second build revalidates"
+    assert server.gets == 1, "but does not fetch the bytes again"
+
+
+def test_a_source_file_with_no_validator_is_revalidated_by_its_length(tmp_path, monkeypatch):
+    server = _FakeServer(b"x" * 10, etag=None)
+    _serve(monkeypatch, tmp_path, server)
+    first = build_catalog.remote_file_meta(REMOTE_URL)
+    assert build_catalog.remote_file_meta(REMOTE_URL) == first
+    assert server.gets == 1
+    server.body = b"y" * 11
+    assert build_catalog.remote_file_meta(REMOTE_URL)["file:size"] == 11
+
+
+def test_a_measurement_younger_than_the_cache_age_costs_no_request_at_all(
+    tmp_path, monkeypatch
+):
+    """Revalidation is bounded, not free: within `REMOTE_CACHE_TTL` a rebuild
+    reuses the measurement without asking, so a build run twice in an hour
+    does not re-HEAD every referenced file (and still works offline).
+    """
+    server = _FakeServer(b"x" * 10)
+    _serve(monkeypatch, tmp_path, server, ttl=6 * 3600)
+    first = build_catalog.remote_file_meta(REMOTE_URL)
+    before = (server.heads, server.gets)
+    assert build_catalog.remote_file_meta(REMOTE_URL) == first
+    assert (server.heads, server.gets) == before
+
+
+def test_a_cached_measurement_survives_a_build_that_cannot_reach_the_server(
+    tmp_path, monkeypatch
+):
+    """Revalidation must not make the build's output depend on reachability:
+    an unreachable server means the measurement cannot be rechecked, not that
+    the file has no size.
+    """
+    server = _FakeServer(b"x" * 10)
+    _serve(monkeypatch, tmp_path, server)
+    first = build_catalog.remote_file_meta(REMOTE_URL)
+    server.fail = OSError("no route to host")
+    assert build_catalog.remote_file_meta(REMOTE_URL) == first
+
+
+def test_an_unmeasurable_file_with_nothing_cached_states_no_size(tmp_path, monkeypatch):
+    server = _FakeServer(b"x" * 10)
+    server.fail = OSError("no route to host")
+    _serve(monkeypatch, tmp_path, server)
+    assert build_catalog.remote_file_meta(REMOTE_URL) == {}
+
+
+def test_every_request_this_build_makes_carries_a_timeout(tmp_path, monkeypatch):
+    """One hanging server must not hang the whole build with no way out."""
+    server = _FakeServer(b'{"a": 1}')
+    _serve(monkeypatch, tmp_path, server)
+    build_catalog.remote_file_meta(REMOTE_URL)
+    build_catalog.fetch_json("https://example.org/data/collection.json")
+    assert server.timeouts and all(t for t in server.timeouts)
+
+
 def test_a_copied_asset_never_keeps_the_sources_size_or_checksum(monkeypatch):
     """PTL-LIV-002: a copied file:size is whatever the source claimed when it
     was written. Only a measurement of the href this catalog publishes goes in.
