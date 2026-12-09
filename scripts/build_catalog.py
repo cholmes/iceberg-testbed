@@ -34,6 +34,7 @@ import fastavro
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import columns as column_descriptions  # noqa: E402
 import hydro_source  # noqa: E402
+import hydro_styles  # noqa: E402
 import file_meta  # noqa: E402
 from file_meta import local_file_meta, multihash, rfc3339  # noqa: E402
 import layout  # noqa: E402
@@ -809,23 +810,31 @@ def local_visual_assets(entry: dict) -> dict:
         "thumbnail": ("thumbnail", THUMBNAIL_MEDIA_TYPE, ["thumbnail"]),
     }
     # One title and description per kind, so no asset is published nameless.
-    said = {
-        "pmtiles": (
-            f"{title}: vector tiles",
-            "Vector tiles cut from this table's own rows with "
-            "`portolan add --pmtiles` and tippecanoe.",
-        ),
-        "style": (
-            f"{title}: default MapLibre style",
-            "The MapLibre GL style a client draws the vector tiles with when the "
-            "reader picks none.",
-        ),
-        "thumbnail": (
+    # Built per kind as the loop reaches a file that exists: only a spatial
+    # table has a style, and only a spatial table has a `hydro_styles` entry
+    # to take the style's name and legend from.
+    def said(kind: str) -> tuple[str, str]:
+        if kind == "pmtiles":
+            return (
+                f"{title}: vector tiles",
+                "Vector tiles cut from this table's own rows with "
+                "`portolan add --pmtiles` and tippecanoe.",
+            )
+        if kind == "style":
+            # The legend in words, from the one module that writes the style,
+            # so the description cannot describe colours the style stopped
+            # using.
+            return (
+                f"{hydro_styles.SPECS[name]['name']} ({title})",
+                hydro_styles.legend(name),
+            )
+        return (
             f"{title}: thumbnail",
-            "A still of the default style over this table's own tiles, rendered at "
-            "the collection's full extent.",
-        ),
-    }
+            "A still of the default style over this table's own tiles, framed 3:2 "
+            "over a pale street basemap (Esri World Light Gray, "
+            "`https://www.esri.com/en-us/legal/terms/data-attributions`).",
+        )
+
     assets = {}
     for key, (kind, media_type, roles) in specs.items():
         path = layout.tiles_path(name, kind)
@@ -835,8 +844,8 @@ def local_visual_assets(entry: dict) -> dict:
             "href": "./" + path.removeprefix(layout.collection_dir(name) + "/"),
             "type": media_type,
             "roles": roles,
-            "title": said[kind][0],
-            "description": said[kind][1],
+            "title": said(kind)[0],
+            "description": said(kind)[1],
         }
         if kind == "pmtiles":
             # One layer, named after the Parquet file `portolan add` cut it from.

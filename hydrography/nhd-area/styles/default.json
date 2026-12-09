@@ -1,6 +1,6 @@
 {
   "version": 8,
-  "name": "Default",
+  "name": "Water-surface areas by type",
   "sources": {
     "data": {
       "type": "vector",
@@ -11,14 +11,88 @@
   },
   "layers": [
     {
-      "id": "nhd-area-fill",
+      "id": "area-fill",
       "type": "fill",
       "source": "data",
       "source-layer": "nhd-area",
       "paint": {
-        "fill-color": "#3388ff",
-        "fill-opacity": 0.6,
-        "fill-outline-color": "#2266cc"
+        "fill-color": [
+          "match",
+          [
+            "get",
+            "FType"
+          ],
+          484,
+          "#DDCC77",
+          403,
+          "#88CCEE",
+          460,
+          "#332288",
+          364,
+          "#999933",
+          336,
+          "#CC6677",
+          431,
+          "#AA4499",
+          343,
+          "#882255",
+          445,
+          "#44AA99",
+          455,
+          "#117733",
+          "#9a9a9a"
+        ],
+        "fill-opacity": 0.8
+      }
+    },
+    {
+      "id": "area-outline",
+      "type": "line",
+      "source": "data",
+      "source-layer": "nhd-area",
+      "paint": {
+        "line-color": [
+          "match",
+          [
+            "get",
+            "FType"
+          ],
+          484,
+          "#DDCC77",
+          403,
+          "#88CCEE",
+          460,
+          "#332288",
+          364,
+          "#999933",
+          336,
+          "#CC6677",
+          431,
+          "#AA4499",
+          343,
+          "#882255",
+          445,
+          "#44AA99",
+          455,
+          "#117733",
+          "#9a9a9a"
+        ],
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          0.7,
+          6,
+          1.0,
+          12,
+          1.5
+        ],
+        "line-opacity": 1
       }
     }
   ]

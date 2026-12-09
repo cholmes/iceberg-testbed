@@ -29,6 +29,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hydro_styles  # noqa: E402
 import layout  # noqa: E402
 import prepare_hydro  # noqa: E402
 
@@ -166,13 +167,23 @@ def cut(name: str, *, force: bool = False) -> dict[str, Path]:
 
 
 def install(name: str, artifacts: dict[str, Path]) -> list[str]:
-    """Copy each artifact beside the real collection; return the repo-relative paths."""
+    """Put each artifact beside the real collection; return the repo-relative paths.
+
+    The PMTiles and the thumbnail are copied. The style is not: the one
+    `portolan add` writes is a placeholder that paints every feature a flat
+    `#3388ff`, identical on all eleven siblings, so `hydro_styles.write()`
+    writes this collection's own data-driven style over it instead. Cutting
+    tiles therefore cannot quietly put the placeholder back.
+    """
     written = []
     for kind, src in artifacts.items():
         rel = layout.tiles_path(name, kind)
         dest = layout.REPO / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dest)
+        if kind == "style":
+            hydro_styles.write(name)
+        else:
+            shutil.copyfile(src, dest)
         written.append(rel)
     return written
 

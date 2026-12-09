@@ -1,6 +1,6 @@
 {
   "version": 8,
-  "name": "Default",
+  "name": "Region boundaries by area",
   "sources": {
     "data": {
       "type": "vector",
@@ -16,9 +16,47 @@
       "source": "data",
       "source-layer": "wbd-hu2",
       "paint": {
-        "fill-color": "#3388ff",
-        "fill-opacity": 0.6,
-        "fill-outline-color": "#2266cc"
+        "fill-color": [
+          "step",
+          [
+            "get",
+            "AreaSqKm"
+          ],
+          "#c6c7e8",
+          400000,
+          "#8f91cf",
+          700000,
+          "#332288"
+        ],
+        "fill-opacity": 0.75
+      }
+    },
+    {
+      "id": "wbd-hu2-outline",
+      "type": "line",
+      "source": "data",
+      "source-layer": "wbd-hu2",
+      "layout": {
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#211657",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          1.4,
+          6,
+          2.6,
+          10,
+          3.6
+        ],
+        "line-opacity": 0.95
       }
     }
   ]

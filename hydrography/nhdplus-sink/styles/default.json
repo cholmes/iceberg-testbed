@@ -1,6 +1,6 @@
 {
   "version": 8,
-  "name": "Default",
+  "name": "Sinks by purpose code",
   "sources": {
     "data": {
       "type": "vector",
@@ -11,14 +11,125 @@
   },
   "layers": [
     {
-      "id": "nhdplus-sink-circle",
+      "id": "sink-common",
       "type": "circle",
       "source": "data",
       "source-layer": "nhdplus-sink",
+      "filter": [
+        "match",
+        [
+          "get",
+          "PurpCode"
+        ],
+        [
+          "SE",
+          "SP"
+        ],
+        true,
+        false
+      ],
       "paint": {
-        "circle-color": "#3388ff",
-        "circle-radius": 4,
-        "circle-opacity": 0.8
+        "circle-color": [
+          "match",
+          [
+            "get",
+            "PurpCode"
+          ],
+          "SE",
+          "#0072B2",
+          "SP",
+          "#D55E00",
+          "SH",
+          "#009E73",
+          "SC",
+          "#CC79A7",
+          "SO",
+          "#E69F00",
+          "SD",
+          "#000000",
+          "#9a9a9a"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          0.8,
+          3,
+          1.6,
+          5,
+          2.6,
+          7,
+          4.5
+        ],
+        "circle-opacity": 0.8,
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 0.3
+      }
+    },
+    {
+      "id": "sink-rare",
+      "type": "circle",
+      "source": "data",
+      "source-layer": "nhdplus-sink",
+      "filter": [
+        "match",
+        [
+          "get",
+          "PurpCode"
+        ],
+        [
+          "SE",
+          "SP"
+        ],
+        false,
+        true
+      ],
+      "paint": {
+        "circle-color": [
+          "match",
+          [
+            "get",
+            "PurpCode"
+          ],
+          "SE",
+          "#0072B2",
+          "SP",
+          "#D55E00",
+          "SH",
+          "#009E73",
+          "SC",
+          "#CC79A7",
+          "SO",
+          "#E69F00",
+          "SD",
+          "#000000",
+          "#9a9a9a"
+        ],
+        "circle-radius": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          1.44,
+          3,
+          2.88,
+          5,
+          4.68,
+          7,
+          8.1
+        ],
+        "circle-opacity": 0.95,
+        "circle-stroke-color": "#ffffff",
+        "circle-stroke-width": 0.6
       }
     }
   ]
