@@ -29,7 +29,7 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 ## Quirks
 
-**Eighteen of these polygons are also sink points.** `NHDPlusID` here matches `nhdplus-sink` for exactly 18 rows, and those 18 are precisely the sinks whose `PurpCode` is `SH`, which the User's Guide table 30 defines as a HU12 polygon's minimum point or centroid. It never matches `nhd-flowline`. That is the whole of what the column means, and it was found by joining rather than read anywhere.
+**Fifteen of these polygons are also sink points.** Every `nhdplus-sink` row whose `PurpCode` is `SH` carries an `NHDPlusID` from this column, which the User's Guide table 30 defines as a HU12 polygon's minimum point or centroid. There are 18 such sinks and they share 15 distinct identifiers, so they point at 15 of the subwatersheds here. No `NHDPlusID` in this table matches `nhd-flowline`. That is the whole of what the column means, and it was found by joining rather than read anywhere. The claim checks below are both halves.
 
 **VPUID is here and nowhere else in the WBD tables.** `wbd-hu2` through `wbd-hu10` have no `VPUID`. This table does, almost certainly because the NHDPlus HR production process distributes WBDHU12 inside the HU4 geodatabase, but no USGS page checked says so.
 
@@ -37,9 +37,9 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 Each one was run against the published table and states what it returned.
 
-### The eighteen subwatersheds that are also sinks
+### The subwatersheds that are also sinks
 
-The join that explains this table's undocumented `NHDPlusID`. Every match has `PurpCode = 'SH'`, and nothing else in the group links a WBD row to an NHDPlus row by identifier.
+The join that explains this table's `NHDPlusID`. Every match has `PurpCode = 'SH'`. It is the group's one join between a WBD table and an NHDPlus table on a shared row identifier; the other WBD joins go through `VPUID` to a `HUC4`, which identifies a download rather than a feature.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;

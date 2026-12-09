@@ -12,7 +12,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys
 
 ## What this describes
 
-The Watershed Boundary Dataset splits the United States into nested drainage areas, each with a hydrologic unit code. Two digits is a region, and there are 21 of them in the country. This table holds the three a query over region 18 can run into: region 18 itself (California), plus 16 (Great Basin) and 17 (Pacific Northwest), which the HU4 geodatabases carry across the boundary.
+The Watershed Boundary Dataset splits the United States into nested drainage areas, each with a hydrologic unit code. Two digits is a region. This table holds the three a query over region 18 can run into: region 18 itself (California), plus 16 (Great Basin) and 17 (Pacific Northwest), which the HU4 geodatabases carry across the boundary.
 
 Nothing joins to this table by identifier from the NHDPlus side. It is reached by taking the first two characters of any longer HUC, which is what makes the whole hierarchy work: a HUC12 contains its HUC10 contains its HUC8, all the way up, as string prefixes.
 
@@ -46,8 +46,8 @@ Every description below was read from [www.usgs.gov: watershed-boundary-dataset-
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `TNMID` | `string` | A unique 40-character identifier for this element in The National Map database. |
-| `MetaSourceID` | `string` | A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically. |
+| `TNMID` | `string` | A unique 38-character brace-wrapped GUID for this element in The National Map database. |
+| `MetaSourceID` | `string` | The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature. |
 | `SourceDataDesc` | `string` | A free-text description of the base data used to update or change this polygon. |
 | `SourceOriginator` | `string` | The agency that created the base data used to improve this polygon. |
 | `SourceFeatureID` | `string` | A unique code identifying the parent feature if this polygon resulted from a split or merge of an earlier one. |
@@ -82,7 +82,7 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `tiny`, `watersh
 
 ## Known limitations
 
-- The polygons are the whole regions, not the part inside California. The Pacific Northwest polygon in this table is 836,517 square kilometres and almost none of it drains through region 18. An area sum over this table is not the area of anything this catalog covers.
+- The polygons are the whole regions, not the part inside California. The Pacific Northwest polygon in this table is 836,517 square kilometres, the figure the claim check below reads, and its drainage is the Columbia basin rather than anything in region 18. An area sum over this table is not the area of anything this catalog covers.
 - Three rows is not a sample of the WBD. Use `wbd-hu8` or finer for any summary that is meant to describe region 18.
 
 ## Suggested uses
@@ -98,3 +98,28 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `tiny`, `watersh
 ## Sources
 
 - [Watershed Boundary Dataset Data Dictionary](https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary). Defines TNMID, the HUC columns, Name, States, AreaAcres and AreaSqKm.
+
+<!-- claim-check: All three rows carry a distinct GNIS_ID, and no row of the five finer WBD levels carries one at all.
+WITH here AS (
+  SELECT count(*) AS rows_here,
+         count("GNIS_ID") AS with_id,
+         count(DISTINCT "GNIS_ID") AS distinct_ids
+  FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu2/table')
+), finer AS (
+  SELECT count("GNIS_ID") AS populated FROM (
+    SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu4/table')
+    UNION ALL SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu6/table')
+    UNION ALL SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu8/table')
+    UNION ALL SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu10/table')
+    UNION ALL SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table')
+  )
+)
+SELECT * FROM here, finer
+WHERE rows_here <> 3 OR with_id <> 3 OR distinct_ids <> 3 OR populated <> 0;
+-->
+
+<!-- claim-check: The Pacific Northwest polygon's published area is 836,517 square kilometres.
+SELECT "HUC2", round("AreaSqKm") AS area_sq_km
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu2/table')
+WHERE "HUC2" = '17' AND round("AreaSqKm") <> 836517;
+-->

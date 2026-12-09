@@ -47,7 +47,7 @@ Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://p
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `NHDPlusID` | `long` | The flowline this row of modeled runoff and streamflow estimates (EROM) describes; joins one-to-one to nhd-flowline. |
+| `NHDPlusID` | `long` | The flowline this row of modeled runoff and streamflow estimates (EROM) describes: one row per in-network flowline, joining to nhd-flowline on NHDPlusID. A flowline with InNetwork=0 has no row here. |
 | `QAMA` | `double` | Mean annual flow estimated from catchment runoff alone (EROM step 1, before any adjustment). |
 | `VAMA` | `double` | Mean annual flow velocity corresponding to QAMA, from the Jobson (1996) method. |
 | `QIncrAMA` | `double` | The incremental (this catchment's own) contribution to QAMA, before accumulation downstream. |

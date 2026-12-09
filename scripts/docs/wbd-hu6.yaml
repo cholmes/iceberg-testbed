@@ -8,8 +8,8 @@ lede: >
 world: >
   The six-digit level splits a subregion into its major basins. In region 18
   that mostly means separating a valley floor from the mountains that feed
-  it, so the Sacramento subregion becomes an upper and a lower basin and the
-  San Joaquin does the same. It is a real level of the hierarchy and it is
+  it: the Sacramento subregion becomes an upper and a lower basin, while the
+  San Joaquin stays one. It is a real level of the hierarchy and it is
   reached the same way as any other, by prefix.
 
 
@@ -23,7 +23,7 @@ limitations:
     reachable from `wbd-hu8` or `wbd-hu4` by prefix. There is no direct join
     from a flowline.
   - >
-    Nineteen rows covering three regions, so a count by region reflects which
+    {wbd_hu6_rows} rows covering three regions, so a count by region reflects which
     HU4 downloads were included rather than anything about the landscape.
   - >
     `GNIS_ID` is null on every row.
@@ -32,8 +32,8 @@ quickstart:
   - id: basins-per-subregion
     title: How the basins divide the subregions
     intro: >
-      Nineteen rows grouped by their own prefix, which is the cheapest way
-      to see the shape of the hierarchy at this level.
+      {wbd_hu6_rows} rows grouped by their own prefix, which shows the shape
+      of the hierarchy at this level in one statement.
     code: |
       INSTALL iceberg; LOAD iceberg;
 

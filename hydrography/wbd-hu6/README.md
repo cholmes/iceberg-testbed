@@ -12,7 +12,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys
 
 ## What this describes
 
-The six-digit level splits a subregion into its major basins. In region 18 that mostly means separating a valley floor from the mountains that feed it, so the Sacramento subregion becomes an upper and a lower basin and the San Joaquin does the same. It is a real level of the hierarchy and it is reached the same way as any other, by prefix.
+The six-digit level splits a subregion into its major basins. In region 18 that mostly means separating a valley floor from the mountains that feed it: the Sacramento subregion becomes an upper and a lower basin, while the San Joaquin stays one. It is a real level of the hierarchy and it is reached the same way as any other, by prefix.
 
 Its practical use here is as the middle term: a query that wants to roll subbasins up to subregions can go through it, and a query that does not can skip it entirely, because the prefixes nest.
 
@@ -22,7 +22,7 @@ This table is reachable two ways. Through the group's static Iceberg REST catalo
 
 ### How the basins divide the subregions
 
-Nineteen rows grouped by their own prefix, which is the cheapest way to see the shape of the hierarchy at this level.
+19 rows grouped by their own prefix, which shows the shape of the hierarchy at this level in one statement.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
@@ -48,8 +48,8 @@ Every description below was read from [www.usgs.gov: watershed-boundary-dataset-
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `TNMID` | `string` | A unique 40-character identifier for this element in The National Map database. |
-| `MetaSourceID` | `string` | A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically. |
+| `TNMID` | `string` | A unique 38-character brace-wrapped GUID for this element in The National Map database. |
+| `MetaSourceID` | `string` | The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature. |
 | `SourceDataDesc` | `string` | A free-text description of the base data used to update or change this polygon. |
 | `SourceOriginator` | `string` | The agency that created the base data used to improve this polygon. |
 | `SourceFeatureID` | `string` | A unique code identifying the parent feature if this polygon resulted from a split or merge of an earlier one. |
@@ -85,7 +85,7 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `tiny`, `watersh
 ## Known limitations
 
 - Nothing in the NHDPlus tables carries a HUC6, so this table is only reachable from `wbd-hu8` or `wbd-hu4` by prefix. There is no direct join from a flowline.
-- Nineteen rows covering three regions, so a count by region reflects which HU4 downloads were included rather than anything about the landscape.
+- 19 rows covering three regions, so a count by region reflects which HU4 downloads were included rather than anything about the landscape.
 - `GNIS_ID` is null on every row.
 
 ## Suggested uses

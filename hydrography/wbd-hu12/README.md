@@ -12,7 +12,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys
 
 ## What this describes
 
-A twelve-digit hydrologic unit is a few tens of square kilometres, small enough that a farm, a town or a reservoir sits inside one rather than spanning twenty. It is the level at which conservation programmes are targeted and at which a nutrient or sediment budget is usually computed.
+A twelve-digit hydrologic unit here has a median area of 76 square kilometres, small enough that a farm, a town or a reservoir sits inside one rather than spanning twenty. It is the level at which conservation programmes are targeted and at which a nutrient or sediment budget is usually computed.
 
 What makes this table different from the five coarser ones is `ToHUC`: each subwatershed names the subwatershed it drains into. That turns the WBD from a nested classification into a network of its own, parallel to the flowline network in `nhdplus-flow` and much coarser. Where the two disagree is where a boundary has been drawn through terrain the flowlines do not resolve.
 
@@ -49,8 +49,8 @@ Every description below was read from [www.usgs.gov: watershed-boundary-dataset-
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `TNMID` | `string` | A unique 40-character identifier for this element in The National Map database. |
-| `MetaSourceID` | `string` | A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically. |
+| `TNMID` | `string` | A unique 38-character brace-wrapped GUID for this element in The National Map database. |
+| `MetaSourceID` | `string` | The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature. |
 | `SourceDataDesc` | `string` | A free-text description of the base data used to update or change this polygon. |
 | `SourceOriginator` | `string` | The agency that created the base data used to improve this polygon. |
 | `SourceFeatureID` | `string` | A unique code identifying the parent feature if this polygon resulted from a split or merge of an earlier one. |
@@ -64,15 +64,17 @@ Every description below was read from [www.usgs.gov: watershed-boundary-dataset-
 | `States` | `string` | The two-letter postal abbreviation(s) of the U.S. state(s), or bordering country, this hydrologic unit falls within or touches, comma-separated when more than one (for example CA,NV,OR or CA,MX). |
 | `HUC12` | `string` | The unique 12-digit hydrologic unit code identifying this subwatershed. |
 | `HUType` | `string` | The single-letter abbreviation for this subwatershed's type (same domain as wbd-hu10.HUType). |
-| `HUMod` | `string` | Two-character abbreviation(s), comma-separated when more than one (most-to-least predominant), for a modification to natural overland flow affecting this subwatershed's boundary, or a special condition; 548 distinct combinations occur in this release. Not confirmed: As with wbd-hu10.HUMod, the code 'AW' occurs in the data but is not in the TM 11-A3 1st-edition domain list; left undecoded rather than guessed. Other 2-letter tokens in the 548 combinations are all within the documented 27-code list above. |
+| `HUMod` | `string` | Two-character abbreviation(s), comma-separated when more than one (most-to-least predominant), for a modification to natural overland flow affecting this subwatershed's boundary, or a special condition; 548 distinct combinations occur in this release. |
 | `ToHUC` | `string` | The 12-digit HUC12 downstream of and receiving most of this subwatershed's flow, or one of three special values confirmed in this release's data: OCEAN, CLOSED BASIN (74 and 143 rows respectively), or (per the source) CANADA/MEXICO where applicable. |
 | `Shape_Length` | `double` | The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres). |
 | `Shape_Area` | `double` | The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres). |
-| `NHDPlusID` | `long` | An NHDPlus-assigned identifier for this WBDHU12 polygon, distinct from a flowline's NHDPlusID and unique per row here. It is the identifier used when this HU12's minimum point or centroid is recorded as an 'SH' sink in nhdplus-sink: 18 of this release's 4,453 HU12 polygons have a matching nhdplus-sink row by this identifier, exactly the 18 sinks with PurpCode=SH. Not confirmed: This field is not documented in the NHDPlus HR User's Guide, the NHD data dictionary or the WBD data dictionary/TM 11-A3 — none of those sources mention an NHDPlusID on a WBDHU12 feature. The description above is derived entirely from querying the live tables (uniqueness, non-match to nhd-flowline, exact match to the 18 PurpCode=SH sinks) and from Table 30's definition of the SH purpose code. |
+| `NHDPlusID` | `long` | An NHDPlus-assigned identifier for this WBDHU12 polygon, distinct from a flowline's NHDPlusID and unique per row here. It is the identifier used when this HU12's minimum point or centroid is recorded as an 'SH' sink in nhdplus-sink: the 18 sinks with PurpCode=SH all carry an identifier from this column, and those 18 carry 15 distinct values, so they point at 15 of this release's 4,453 HU12 polygons. Not confirmed: This field is not documented in the NHDPlus HR User's Guide, the NHD data dictionary or the WBD data dictionary/TM 11-A3 — none of those sources mention an NHDPlusID on a WBDHU12 feature. The description above is derived entirely from querying the live tables (uniqueness, non-match to nhd-flowline, the 15 polygons the 18 PurpCode=SH sinks point at) and from Table 30's definition of the SH purpose code. |
 | `VPUID` | `string` | The NHDPlus HR vector-processing unit this WBDHU12 polygon is associated with, matching a wbd-hu4 HUC4 code; present on wbd-hu12 but not on wbd-hu2/4/6/8/10 in this release. Not confirmed: VPUID is documented generically for NHDPlus HR feature classes, but neither the User's Guide nor the WBD documentation says WBDHU12 (a WBD, not NHDPlus, feature class) carries it; likely added by the NHDPlus HR production process when WBDHU12 is distributed inside the HU4 geodatabase. |
 | `geometry` | `geometry(EPSG:4269)` | The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group. |
 
-`HUType`, `HUMod`, `ToHUC`: read from [pubs.usgs.gov: tm11-a3_1ed.pdf](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf).
+`HUType`, `HUMod`: read from [pubs.usgs.gov: tm11-a3_5ed.pdf](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_5ed.pdf).
+
+`ToHUC`: read from [pubs.usgs.gov: tm11-a3_1ed.pdf](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf).
 
 `Shape_Length`, `Shape_Area`, `VPUID`: read from [www.usgs.gov: national-hydrography-dataset-nhd-data-dictionary-feature-classes](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes).
 
@@ -82,45 +84,50 @@ Every description below was read from [www.usgs.gov: watershed-boundary-dataset-
 
 The values these columns hold, as the publisher's code list defines them.
 
-`HUType` ([Section 6.2.14, Subwatershed Type (HU_12_TYPE)](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf)):
+`HUType` ([Table 5, hydrologic unit type domain](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_5ed.pdf)):
 
-- `C`: Closed Basin
-- `F`: Frontal
-- `I`: Island
-- `M`: Multiple Outlet
-- `S`: Standard
-- `U`: Unclassified
-- `W`: Water
+- `C`: Closed: an HU where no surface flow leaves through an outlet point
+- `D`: Indeterminant flow: an HU in areas of complex terrain or hydrology where flow within and between units is uncertain or may change
+- `F`: Frontal: an HU with more than one hydrologic feature discharging along the coastline of a lake, ocean, bay, playa or other receiving feature
+- `I`: Island: an HU composed of one or more islands and adjacent water
+- `M`: Multiple outlet: an HU with more than one natural outlet, for example an outlet on a stream with multiple channels
+- `S`: Standard: an HU with drainage flowing to a single outlet point, excluding noncontributing areas
+- `U`: Urban: an HU in urban areas that are altered by engineered surface and subsurface drainage systems
+- `W`: Water: an HU that is predominantly water but may include small land areas, for example a lake, estuary or harbor
 
-`HUMod` ([Section 6.2.13, Subwatershed Modifications (HU_12_MOD)](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf)):
+`HUMod` ([Table 6, polygon hydrologic unit modification codes](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_5ed.pdf)):
 
-- `AD`: Aqueduct
-- `BC`: Barge Canal or Navigation Canal
-- `CD`: Channel Diversion
-- `DD`: Drainage Ditch
-- `DM`: Dam
-- `GC`: General Canal/Ditch
-- `GF`: Ground-Water Flow (special condition)
-- `GL`: Glacier (special condition)
-- `ID`: Irrigation Ditch
-- `IF`: Ice Field (special condition)
-- `IT`: Interbasin Transfer (special condition)
-- `KA`: Karst (special condition)
-- `LE`: Levee
-- `MA`: Mining Activity
-- `NC`: Noncontributing Area (special condition)
-- `NM`: No Modifications
-- `OC`: Overflow Channel or Flume
-- `OF`: Overbank Flow (special condition)
-- `OT`: Other
-- `PD`: Pipe Diversion
-- `PS`: Pumping Station
+- `AD`: Aqueduct (retired into AW by the 5th edition; still present in this release)
+- `AW`: Artificial waterway: a canal, ditch or drain transporting surface water that alters the natural flow out of the unit
+- `BC`: Barge or navigation canal (retired into AW; still present)
+- `CD`: Channel diversion (1st edition domain; still present)
+- `DD`: Drainage ditch (retired into AW; still present)
+- `DM`: Dam (1st edition polygon domain, and the current line domain; still present)
+- `GC`: General canal or ditch (retired into AW; still present)
+- `GF`: Groundwater or shallow subsurface flow: most of the runoff drains underground
+- `GL`: Glacier
+- `ID`: Irrigation ditch (retired into AW; still present)
+- `IF`: Ice field
+- `IT`: Interbasin transfer (retired into AW; still present)
+- `KA`: Karst
+- `LA`: Lava field
+- `LE`: Levee (1st edition polygon domain, and the current line domain; still present)
+- `MA`: Mining activity
+- `NC`: Noncontributing area, for example a playa; groundwater flow excluded
+- `NM`: No modifications
+- `OC`: Overflow channel or flume
+- `OF`: Overbank flow: the unit losing the flow and the unit receiving it both carry this code
+- `OT`: Other (1st edition domain; still present)
+- `PD`: Pipe diversion
+- `PS`: Pumping station
+- `RC`: Receiving: the unit receives diverted water
 - `RS`: Reservoir
-- `SC`: Stormwater Canal or Drainage Canal
-- `SD`: Stormwater Ditch
+- `SC`: Stormwater or drainage canal (retired into AW)
+- `SD`: Stormwater ditch (retired into AW; still present)
 - `SI`: Siphon
-- `TF`: Transportation Feature
-- `UA`: Urban Area
+- `TF`: Transportation feature (1st edition polygon domain, and the current line domain; still present)
+- `UA`: Urban area: heavy modification of unit topography by urban development
+- `WD`: Withdrawal: the unit water is diverted from
 
 `ToHUC` ([Section 6.2.11, 12-Digit Hydrologic Unit Code of Downstream Subwatershed (HU_12_DS)](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf)):
 
@@ -152,14 +159,14 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `medium`, `water
 ## Known limitations
 
 - `ToHUC` is not always a HUC12. 74 rows carry `OCEAN` and 143 carry `CLOSED BASIN`. TM 11-A3 also documents `CANADA` and `MEXICO`, which do not occur in this California-only region. A join on `ToHUC` has to exclude the sentinels or it silently drops the coast and the closed basins, which is most of what is hydrologically interesting here.
-- `NHDPlusID` on this table is not documented by USGS anywhere checked: not the NHDPlus HR User's Guide, not the NHD data dictionary, not the WBD data dictionary, not TM 11-A3. What it is was worked out by querying the published tables, and the collection says so rather than asserting a definition.
-- `HUMod` carries the same undocumented `AW` token as `wbd-hu10`.
+- `NHDPlusID` on this table is not defined in the WBD data dictionary or in TM 11-A3. The NHDPlus HR User's Guide comes closest: its table 30 lists the `SH` purpose code against the WBD HU12 feature class, and its hydroenforcement steps record a sink's `FeatureID` as the HU12 polygon's `NHDPlusID`. In this release the sinks' `FeatureID` matches no row here, so the join that works is `NHDPlusID` to `NHDPlusID`, which was found by running it rather than read anywhere.
+- `HUMod` carries the same `AW` token as `wbd-hu10`: "artificial waterway", added by the fifth edition of TM 11-A3, alongside codes the same edition retired into it. The schema table says which is which.
 - `NonContributingAreaSqKm` is the part of the unit that does not drain to the outlet. Subtracting it from `AreaSqKm` gives the contributing area, and ignoring it overstates the drainage of every closed-basin unit.
 
 ## Suggested uses
 
 - Working at the scale conservation programmes and nutrient budgets use, and following `ToHUC` as a coarse drainage network.
-- Joining to `nhdplus-sink` on `NHDPlusID` for the 18 subwatersheds that are also sink reference points.
+- Joining to `nhdplus-sink` on `NHDPlusID` for the subwatersheds that are also sink reference points.
 
 ## Uses this data does not support
 
@@ -178,4 +185,28 @@ FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hyd
 JOIN iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table') w
   ON w."NHDPlusID" = s."NHDPlusID"
 WHERE s."PurpCode" <> 'SH';
+-->
+
+<!-- claim-check: The 18 SH sinks carry 15 distinct NHDPlusID values, and those point at 15 of the 4,453 subwatersheds here.
+SELECT count(*) AS sh_sinks,
+       count(DISTINCT s."NHDPlusID") AS distinct_ids
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-sink/table') s
+WHERE s."PurpCode" = 'SH'
+HAVING sh_sinks <> 18 OR distinct_ids <> 15;
+-->
+
+<!-- claim-check: The median published area of a subwatershed here is 76 square kilometres.
+SELECT round(median("AreaSqKm")) AS median_sq_km
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table')
+HAVING median_sq_km <> 76;
+-->
+
+<!-- claim-check: No NHDPlusID in this table is a flowline NHDPlusID.
+SELECT w."NHDPlusID"
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table') w
+WHERE w."NHDPlusID" IN (
+  SELECT "NHDPlusID"
+  FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table')
+)
+LIMIT 5;
 -->

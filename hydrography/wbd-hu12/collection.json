@@ -150,7 +150,7 @@
     {
       "name": "HUMod",
       "type": "string",
-      "description": "Two-character abbreviation(s), comma-separated when more than one (most-to-least predominant), for a modification to natural overland flow affecting this subwatershed's boundary, or a special condition; 548 distinct combinations occur in this release. Not confirmed: As with wbd-hu10.HUMod, the code 'AW' occurs in the data but is not in the TM 11-A3 1st-edition domain list; left undecoded rather than guessed. Other 2-letter tokens in the 548 combinations are all within the documented 27-code list above."
+      "description": "Two-character abbreviation(s), comma-separated when more than one (most-to-least predominant), for a modification to natural overland flow affecting this subwatershed's boundary, or a special condition; 548 distinct combinations occur in this release."
     },
     {
       "name": "ToHUC",

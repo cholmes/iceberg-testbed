@@ -16,20 +16,21 @@ world: >
 
   `HUMod` is the more interesting one. It records that the natural overland
   flow of a unit has been altered, and by what: a canal, a diversion, a
-  levee, groundwater pumping. In the Central Valley that field is close to a
-  map of irrigated agriculture.
+  levee, groundwater pumping. At this level it is populated on few units and
+  only in two subregions; `wbd-hu12` is where it is populated throughout.
 
 limitations:
   - >
-    `HUMod` contains the token `AW`, which is not among the 27 codes in USGS
-    TM 11-A3 first edition, the only edition that could be located. TM
-    11-A3 warns that earlier versions of the guideline offered a different
-    number of choices, so a later edition plausibly added it. This catalog
-    leaves it undecoded rather than guessing.
+    `HUMod` is populated on 32 of the
+    {wbd_hu10_rows} rows, all of them in HUC4 1807 and 1810, which the claim
+    check below counts. No HU10 row in
+    the Sacramento, San Joaquin or Tulare-Buena Vista subregions carries a
+    modification code at all, so this level is not a map of where drainage
+    has been altered. `wbd-hu12` is.
   - >
     `GNIS_ID` is null on every row.
   - >
-    1,024 rows covering three regions, not California alone.
+    {wbd_hu10_rows} rows covering three regions, not California alone.
 
 quirks:
   - title: HUMod is a list in a string
@@ -48,9 +49,11 @@ quickstart:
   - id: unit-types
     title: What kinds of hydrologic unit these are
     intro: >
-      `HUType` decoded by the WBD guideline: S standard, C closed basin,
-      F frontal, W water, I island, M multiple outlet, U unclassified,
-      D drains to another unit.
+      `HUType` decoded by table 5 of the current WBD guideline: S standard,
+      F frontal, C closed, M multiple outlet, W water, I island, U urban,
+      D indeterminant flow. The superseded first edition called `U`
+      unclassified and had no `D`; the schema table in this README follows
+      the current edition.
     code: |
       INSTALL iceberg; LOAD iceberg;
 
@@ -68,9 +71,12 @@ recipes:
   - id: modification-tokens
     title: The modification codes in use, one row per token
     intro: >
-      Splitting the comma-separated field is the only way to count codes
-      rather than combinations. `AW` in this result is the token no USGS
-      edition found defines.
+      Equality against a single code finds only the units with exactly that
+      one modification, so counting tokens means splitting the field first.
+      `AW` in this result is "artificial waterway", which table 6 of the
+      guideline's fifth edition added and which the superseded first
+      edition, where the rest of this release's codes come from, has no
+      entry for.
     code: |
       INSTALL iceberg; LOAD iceberg;
 
@@ -88,6 +94,24 @@ recipes:
       ORDER BY watersheds DESC, 1
       LIMIT 5;
 
+claims:
+  - about: >
+      HUMod is populated on 32 of the 1,024 rows, and every one of them is
+      in HUC4 1807 or 1810.
+    sql: |
+      SELECT count(*) FILTER (WHERE "HUMod" IS NOT NULL) AS populated,
+             count(*) AS all_rows,
+             count(*) FILTER (WHERE "HUMod" IS NOT NULL
+                                AND substr("HUC10", 1, 4) NOT IN ('1807', '1810')) AS elsewhere
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu10/table')
+      HAVING populated <> 32 OR all_rows <> 1024 OR elsewhere <> 0;
+  - about: GNIS_ID is null on every row of this table.
+    sql: |
+      SELECT "HUC10"
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu10/table')
+      WHERE "GNIS_ID" IS NOT NULL
+      LIMIT 5;
+
 suggested_uses:
   - >
     Finding the units whose natural drainage has been altered, and what
@@ -98,19 +122,28 @@ suggested_uses:
 
 inappropriate_uses:
   - >
-    Decoding `HUMod`'s `AW` token. No USGS edition that could be located
-    defines it, and this catalog does not guess.
+    Reading the codes against one edition of the guideline. This release
+    mixes the current polygon domain with codes the current edition retired,
+    and the schema table says which is which.
   - >
     Comparing `HUMod` with equality against a single code. The field is
     a comma-separated list.
+  - >
+    Reading `HUMod` here as a map of altered drainage. At this level it is
+    populated in two subregions only.
 
 sources:
-  - title: "USGS Techniques and Methods 11-A3, federal guidelines for the WBD"
+  - title: "USGS Techniques and Methods 11-A3, 5th edition, federal standards for the WBD"
+    url: https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_5ed.pdf
+    note: >
+      Table 5 is the HUType domain and table 6 the polygon HUMod domain,
+      including `AW` and the footnote listing the codes retired into it.
+      This is the edition the USGS standards page links.
+  - title: "USGS Techniques and Methods 11-A3, 1st edition"
     url: https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf
     note: >
-      Sections 6.2.9 to 6.2.14 hold the full HUType and HUMod domains, which
-      neither the WBD data dictionary page nor the data model poster gives
-      in full.
+      Where the retired codes this release still carries are defined, and
+      the edition that called `U` unclassified rather than urban.
   - title: "WBD 2.3.1 data model poster"
     url: https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/media/files/WBD_2.3.1_Model_Poster_01142022_ti2YGnV.pdf
-    note: Confirms the HUType letters independently of TM 11-A3.
+    note: Prints the HUType domain with its descriptions, which agrees with the fifth edition.

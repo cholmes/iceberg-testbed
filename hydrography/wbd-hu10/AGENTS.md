@@ -39,7 +39,7 @@ Each one was run against the published table and states what it returned.
 
 ### The modification codes in use, one row per token
 
-Splitting the comma-separated field is the only way to count codes rather than combinations. `AW` in this result is the token no USGS edition found defines.
+Equality against a single code finds only the units with exactly that one modification, so counting tokens means splitting the field first. `AW` in this result is "artificial waterway", which table 6 of the guideline's fifth edition added and which the superseded first edition, where the rest of this release's codes come from, has no entry for.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;

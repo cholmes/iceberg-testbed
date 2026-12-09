@@ -140,7 +140,7 @@
     {
       "name": "HUMod",
       "type": "string",
-      "description": "Two-character abbreviation(s), comma-separated when more than one, for either a modification to natural overland flow that alters this watershed's boundary, or a special condition noted on it. Not confirmed: The code 'AW' occurs in this release's data (for example 'AW,NC') but is not in the 27-code domain list given in TM 11-A3 1st edition, the only edition available to check against; TM 11-A3 itself warns that 'previous versions of this guideline did not provide the same number of modification choices', so AW is plausibly a code added in a later edition that was not located. Left undecoded rather than guessed."
+      "description": "Two-character abbreviation(s), comma-separated when more than one, for either a modification to natural overland flow that alters this watershed's boundary, or a special condition noted on it."
     },
     {
       "name": "Shape_Length",

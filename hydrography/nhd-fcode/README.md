@@ -47,7 +47,7 @@ Every description below was read from [www.usgs.gov: national-hydrography-datase
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `FCode` | `int` | The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group (122 codes used across the group's spatial tables, all present here). |
+| `FCode` | `int` | The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group. The lookup carries 122 codes; 90 of them occur in this release's three spatial tables, and every code those tables use is present here. |
 | `Description` | `string` | The full plain-text name of this feature code (for example 'StreamRiver: Hydrographic Category = Perennial'), combining the base feature type with the sub-attributes that distinguish this particular code within it. |
 | `CanalDitchType` | `string` | For CanalDitch codes (FType 336), which kind of canal or ditch this is; a single space ' ' (not a true null) marks codes where this attribute does not apply, distinct from the 25 rows that are genuinely null. |
 | `ConstructionMaterial` | `string` | For DamWeir and some Reservoir codes, the predominant material of construction. |
