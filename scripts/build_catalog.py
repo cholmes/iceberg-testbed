@@ -1633,6 +1633,36 @@ def rest_catalog_links(groups) -> list[dict]:
     return [rest_catalog_link(group) for group in groups if layout.has_rest_catalog(group)]
 
 
+def lost_asset_keys(previous: Path, collection: dict) -> list[str]:
+    """Asset keys the committed document has that this rebuild does not."""
+    if not previous.is_file():
+        return []
+    try:
+        old = json.loads(previous.read_text())
+    except ValueError:
+        return []
+    return sorted(set(old.get("assets", {})) - set(collection.get("assets", {})))
+
+
+def warn_about_lost_assets(name: str, previous: Path, collection: dict) -> None:
+    """Say when a rebuild publishes fewer assets than the committed document.
+
+    The PMTiles and thumbnails this repository cuts are gitignored, so a clone
+    that does not hold them rebuilds the hydrography collections without their
+    tiles, style and thumbnail assets -- and without the `rel:"pmtiles"` link
+    and web-map-links registration that go with them. This build cannot invent
+    the files; it can refuse to lose them quietly. Run a check against the
+    staged tree rather than a rebuilt one.
+    """
+    lost = lost_asset_keys(previous, collection)
+    if lost:
+        print(
+            f"::warning::{name}: this build drops {', '.join(lost)}, which the committed "
+            f"collection carries -- the files are not in this working tree (they are "
+            f"gitignored). Do not commit or publish this rebuild."
+        )
+
+
 def newest_updated(summaries: list[dict]) -> str | None:
     """The newest `updated` among these tables, or `None` if none states one.
 
@@ -1691,6 +1721,7 @@ def main() -> None:
                 continue
             raise SystemExit(f"{name}: not built (pass --only-built to skip)")
         collection, summary = build_collection(entry)
+        warn_about_lost_assets(name, new_path, collection)
         write_json(new_path, collection)
         children[group].append((name, collection["title"]))
         summaries.append(summary)

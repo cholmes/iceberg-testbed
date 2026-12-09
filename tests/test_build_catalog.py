@@ -887,6 +887,23 @@ def test_a_copied_pmtiles_asset_gains_the_visual_role_and_its_layers(monkeypatch
     assert assets["tiles"]["pmtiles:layers"] == ["only-here"]
 
 
+def test_a_rebuild_that_would_drop_a_committed_asset_says_so(tmp_path, capsys):
+    """A clone without the gitignored PMTiles and thumbnails rebuilds the
+    hydrography collections without their tiles, style and thumbnail assets.
+    The rebuild cannot invent the files, but it must not lose them in silence.
+    """
+    previous = tmp_path / "collection.json"
+    previous.write_text(json.dumps({"assets": {"iceberg": {}, "thumbnail": {}, "t-tiles": {}}}))
+    assert build_catalog.lost_asset_keys(previous, {"assets": {"iceberg": {}}}) == [
+        "t-tiles",
+        "thumbnail",
+    ]
+    assert build_catalog.lost_asset_keys(tmp_path / "nothing.json", {"assets": {}}) == []
+    build_catalog.warn_about_lost_assets("t", previous, {"assets": {"iceberg": {}}})
+    out = capsys.readouterr().out
+    assert "::warning::" in out and "thumbnail" in out
+
+
 def test_a_copied_asset_keeps_what_the_source_said_about_it(monkeypatch):
     """The source wrote a description of its own file; this build adds what
     the file is doing in this collection. Overwriting the first with the
