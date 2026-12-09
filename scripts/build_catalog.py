@@ -1505,7 +1505,16 @@ def relocate_live_collection(doc: dict, name: str) -> dict:
     }
     out["assets"]["iceberg"] = iceberg
     if layout.has_own_visuals(name):
-        out["assets"].update(local_visual_assets(entry, source))
+        ours = local_visual_assets(entry, source)
+        # The PMTiles and the thumbnail are git-ignored, so a checkout that
+        # has not cut them -- CI, where the append job runs -- would
+        # register the style alone and silently publish a collection with
+        # its tiles taken away. What the last build wrote about a file of
+        # ours stands until a build that holds the file says otherwise.
+        for key, asset in doc["assets"].items():
+            if _is_visual_asset(asset) and asset["href"].startswith("./"):
+                ours.setdefault(key, asset)
+        out["assets"].update(ours)
     elif source is not None:
         out["assets"].update(
             _keep_unmeasurable(source_visual_assets(entry, source, source_url), doc["assets"])

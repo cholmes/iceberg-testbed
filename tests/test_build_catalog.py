@@ -1729,7 +1729,26 @@ def test_the_live_collection_keeps_what_the_append_job_wrote_and_nothing_it_borr
     assert all(
         href.startswith("./") or key == "iceberg" for key, href in hrefs.items()
     ), f"a borrowed asset survived: {hrefs}"
-    assert "firms-detections-live-tiles" in moved["assets"]
+    assert "styles/default" in moved["assets"]
+
+
+def test_a_build_that_does_not_hold_the_tiles_keeps_what_the_last_one_said(
+    tmp_path, monkeypatch
+):
+    """The PMTiles and the thumbnail are git-ignored, so the checkout the
+    append job runs on does not have them. Registering only what is on disk
+    there would publish this collection with its tiles taken away."""
+    committed = json.loads(
+        (layout.REPO / layout.collection_path("firms-detections-live")).read_text()
+    )
+    assert "firms-detections-live-tiles" in committed["assets"]
+    # A tree with none of the three files beside the collection.
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    assert build_catalog.local_visual_assets(layout.entry("firms-detections-live")) == {}
+
+    moved = build_catalog.relocate_live_collection(committed, "firms-detections-live")
+    for key in ("firms-detections-live-tiles", "styles/default", "thumbnail"):
+        assert moved["assets"][key] == committed["assets"][key], key
 
 
 def test_a_live_collection_that_borrowed_would_keep_borrowing():
