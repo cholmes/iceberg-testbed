@@ -1544,8 +1544,18 @@ def root_description(summaries: list[dict], children: dict[str, list]) -> str:
 
     The two groups are read differently, so the description says so rather
     than claiming one access path for everything.
+
+    The stated row total excludes a live table, for the same reason
+    `newest_updated` does: `scripts/append_live.py` rewrites and uploads the
+    live table's own collection.json every day without this generator ever
+    running, so a total that included its row count would be wrong from the
+    moment of every append until the next human rebuild. Counting only the
+    tables this build itself measures makes that impossible rather than
+    merely unlikely; the live table's growth is named in its own clause
+    instead of being folded into a number that would go stale under it.
     """
-    total_rows = sum(s["rows"] for s in summaries)
+    built = [s for s in summaries if not layout.entry(s["name"]).get("live")]
+    total_rows = sum(s["rows"] for s in built)
     row_counts = [s["rows"] for s in summaries] or [0]
     no_geometry = sum(1 for s in summaries if not layout.is_spatial(s["name"]))
     crs_count = len({s.get("crs") for s in summaries if s.get("crs")})
@@ -1574,7 +1584,8 @@ def root_description(summaries: list[dict], children: dict[str, list]) -> str:
             else f"{versioned} tables with snapshot histories"
         )
         + (
-            f", {live} of which a scheduled job appends a new snapshot to every day."
+            f", {live} of which a scheduled job appends a new snapshot to every day; its "
+            "growing row count is left out of the total above."
             if live
             else "."
         )

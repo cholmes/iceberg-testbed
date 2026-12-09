@@ -1274,6 +1274,39 @@ def test_the_root_description_measures_its_own_range_and_history_count():
     assert "1 table with a snapshot history" in text
 
 
+def test_the_roots_row_total_excludes_the_table_the_daily_job_grows():
+    """`firms-detections-live` gains rows every day without a rebuild, so a
+    total that included it would be wrong by the next morning. The stated
+    total counts only the tables this build itself measures; the live
+    table's growth is named separately rather than folded into a number
+    that would go stale.
+    """
+    summaries = [
+        {"name": "wbd-hu2", "rows": 3, "crs": "EPSG:4269"},
+        {"name": "airports-edits", "rows": 2290, "crs": "OGC:CRS84"},
+        {"name": "firms-detections-live", "rows": 900_000, "crs": "OGC:CRS84"},
+    ]
+    children = {
+        "standalone": [("airports-edits", "a"), ("firms-detections-live", "f")],
+        "hydrography": [("wbd-hu2", "w")],
+    }
+    text = build_catalog.root_description(summaries, children)
+    assert "2,293 rows in all" in text
+    assert "902,293" not in text
+    assert "left out of the total" in text
+
+
+def test_the_roots_row_total_is_unchanged_with_no_live_table():
+    """The exclusion costs nothing when there is nothing to exclude."""
+    summaries = [
+        {"name": "ch-aerodromes", "rows": 87, "crs": "OGC:CRS84"},
+        {"name": "nhd-fcode", "rows": 122, "crs": None},
+    ]
+    children = {"standalone": [("ch-aerodromes", "c")], "hydrography": [("nhd-fcode", "f")]}
+    text = build_catalog.root_description(summaries, children)
+    assert "209 rows" in text
+
+
 # --- Final review item 6: the invalid geometries the source has ------------
 
 def _sidecar(tmp_path, name, snapshots, current="1"):
