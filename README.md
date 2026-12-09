@@ -210,8 +210,7 @@ table's `metadata.json`, Avro manifests and Parquet footers.
 `scripts/publish.py` is the one script that uploads: `--table NAME` for one
 table, `--all` for every table, `--stac` to also upload `catalog.json` and
 every `collection.json`, `--compare` to check local and published bytes
-against each other instead of uploading, `--legacy` with `--compare` to
-compare against the pre-migration prefix, and `--dry-run` to print what
+against each other instead of uploading, and `--dry-run` to print what
 would upload without uploading.
 
 Uploading needs AWS CLI v2 at 2.23 or newer, or v1 at 1.37 or newer. An older

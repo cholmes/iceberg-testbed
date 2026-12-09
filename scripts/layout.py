@@ -78,12 +78,6 @@ def table_prefix(name: str, cfg: dict | None = None) -> str:
     return f"{s3_root(cfg)}/{group}/{name}/table"
 
 
-def legacy_table_prefix(name: str, cfg: dict | None = None) -> str:
-    """The pre-migration S3 prefix. Only for the migration's compare step; delete after Task 18."""
-    cfg = cfg or config()
-    return f"{s3_root(cfg)}/tables/{name}"
-
-
 def collection_path(name: str, cfg: dict | None = None) -> str:
     cfg = cfg or config()
     group = group_of(name, cfg)

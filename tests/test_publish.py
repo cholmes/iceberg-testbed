@@ -222,18 +222,6 @@ def test_compare_does_not_report_a_stray_local_file_as_missing_remotely(tmp_path
     assert publish.compare_table("some-table") == []
 
 
-# ------------------------------------------------------------------- legacy
-def test_legacy_without_compare_is_rejected(monkeypatch, capsys):
-    """B7: `--legacy` only means anything alongside `--compare`; without it,
-    it must be refused rather than silently accepted and ignored.
-    """
-    monkeypatch.setattr(layout, "table_names", lambda cfg=None: [])
-
-    with pytest.raises(SystemExit):
-        publish.main(["--all", "--legacy"])
-    assert "--legacy" in capsys.readouterr().err
-
-
 def test_upload_stac_uploads_collections_first_then_group_catalogs_then_the_root_last(
     tmp_path, monkeypatch
 ):
@@ -433,27 +421,6 @@ def test_compare_prints_a_grand_total_of_files_compared_across_several_tables(
 
     assert rc == 0
     assert "2 files compared across 2 table" in out
-
-
-def test_compare_uses_the_legacy_prefix_when_asked(tmp_path, monkeypatch):
-    monkeypatch.setattr(layout, "build_dir", lambda name: tmp_path)
-    monkeypatch.setattr(layout, "table_prefix", lambda name: "s3://b/new-prefix")
-    monkeypatch.setattr(layout, "legacy_table_prefix", lambda name: "s3://b/old-prefix")
-    _touch(tmp_path / "data" / "a.parquet")
-    (tmp_path / "data" / "a.parquet").write_bytes(b"x" * 10)
-
-    seen_prefixes = []
-
-    def fake_run(cmd, **kwargs):
-        seen_prefixes.append(cmd[cmd.index("--prefix") + 1])
-        payload = {"Contents": [{"Key": f"{seen_prefixes[-1]}data/a.parquet", "Size": 10,
-                                  "ETag": '"abc-2"'}]}
-        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
-
-    monkeypatch.setattr(publish.subprocess, "run", fake_run)
-
-    assert publish.compare_table("some-table", legacy=True) == []
-    assert seen_prefixes == ["old-prefix/"]
 
 
 def test_the_list_prefix_has_a_trailing_slash_so_a_sibling_table_is_not_mixed_in(monkeypatch):

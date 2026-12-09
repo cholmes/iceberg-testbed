@@ -19,7 +19,6 @@ The AWS profile is whatever the caller's environment already selects
     python scripts/publish.py --table ch-aerodromes
     python scripts/publish.py --all --stac
     python scripts/publish.py --table ch-aerodromes --compare
-    python scripts/publish.py --table ch-aerodromes --compare --legacy
 """
 
 from __future__ import annotations
@@ -202,7 +201,7 @@ def _md5(path: Path) -> str:
     return digest.hexdigest()
 
 
-def compare_table(name: str, *, legacy: bool = False) -> list[str]:
+def compare_table(name: str) -> list[str]:
     """One line per difference between the build and what is published.
 
     A ``None`` MD5 (a multipart object) compares by size only. Extra remote
@@ -210,7 +209,7 @@ def compare_table(name: str, *, legacy: bool = False) -> list[str]:
     build, so they cannot be confirmed missing or wrong, only unexpected.
     """
     table_dir = layout.build_dir(name)
-    prefix = layout.legacy_table_prefix(name) if legacy else layout.table_prefix(name)
+    prefix = layout.table_prefix(name)
     remote = remote_objects(prefix)
     local = {p.relative_to(table_dir).as_posix(): p for p in table_files(table_dir)}
 
@@ -243,16 +242,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--all", action="store_true", help="every table in tables.json")
     ap.add_argument("--stac", action="store_true", help="catalog.json and every collection.json")
     ap.add_argument("--compare", action="store_true", help="compare instead of uploading")
-    ap.add_argument(
-        "--legacy", action="store_true", help="compare against the pre-migration S3 prefix"
-    )
     ap.add_argument("--dry-run", action="store_true", help="print what would upload")
     args = ap.parse_args(argv)
 
     if not (args.table or args.all or args.stac):
         ap.error("pass one of --table, --all or --stac")
-    if args.legacy and not args.compare:
-        ap.error("--legacy only makes sense with --compare")
 
     names = [args.table] if args.table else (layout.table_names() if args.all else [])
 
@@ -262,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
         failed = False
         total_files = 0
         for name in names:
-            diffs = compare_table(name, legacy=args.legacy)
+            diffs = compare_table(name)
             count = len(table_files(layout.build_dir(name)))
             total_files += count
             if diffs:
