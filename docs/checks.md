@@ -110,6 +110,17 @@ asks for every href those documents carry that points back into this bucket:
 documents, logo, styles, thumbnails, tiles and table metadata. An href that
 points somewhere else is another host's uptime and is left alone.
 
+### Every stated size is still the size the file serves
+
+The same walk also sends one `HEAD` per asset that declares a `file:size` —
+**including the assets this catalog does not host** — and fails when the
+`Content-Length` no longer matches. `build_catalog.py` measures every
+referenced file as it builds, so a published size is right on the day it is
+published; nothing between builds notices an upstream owner rebuilding a file
+this catalog points at. This does. It is how the two PTL-LIV-002 errors on
+the FIRMS collections would have been caught in the week they appeared,
+rather than by a grader a month later.
+
 ### The published JSON matches this branch
 
 ```bash

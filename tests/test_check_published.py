@@ -283,3 +283,74 @@ def test_nothing_in_this_script_can_write_to_the_bucket():
     source = (layout.REPO / "scripts" / "check_published.py").read_text()
     for forbidden in ("boto3", "s3://", "aws s3 ", 'method="PUT"', "method='PUT'"):
         assert forbidden not in source, forbidden
+
+
+# ---------------------------------------------------------------------------
+# A stated size that the href no longer serves. This is the defect that
+# reached a published grade: both FIRMS collections declared a `file:size`
+# for a borrowed PMTiles whose owner had rebuilt it, and nothing between
+# builds noticed.
+# ---------------------------------------------------------------------------
+
+
+def test_declared_sizes_collects_every_asset_that_states_one():
+    doc = {
+        "assets": {
+            "ours": {"href": "./x.pmtiles", "file:size": 10},
+            "borrowed": {"href": "https://elsewhere.example/y.pmtiles", "file:size": 20},
+            "nosize": {"href": "./z.json"},
+            "notanint": {"href": "./w.json", "file:size": "20"},
+            "boolean": {"href": "./v.json", "file:size": True},
+        }
+    }
+    base = f"{layout.published_root()}/standalone/t/collection.json"
+    assert check_published.declared_sizes(doc, base) == {
+        f"{layout.published_root()}/standalone/t/x.pmtiles": 10,
+        "https://elsewhere.example/y.pmtiles": 20,
+    }
+
+
+def test_a_size_that_no_longer_matches_is_a_wrong_answer(monkeypatch, capsys):
+    monkeypatch.setattr(
+        check_published, "served_size",
+        lambda url, attempts=4: {"outcome": "ok", "size": 32486324},
+    )
+    wrong, unreachable = check_published.check_sizes(
+        {"https://elsewhere.example/fire-latest.pmtiles": 34223001}
+    )
+    assert unreachable == []
+    assert len(wrong) == 1
+    assert "serves 32486324 bytes" in wrong[0]
+    assert "declares file:size 34223001" in wrong[0]
+    assert "another catalog hosts" in wrong[0]
+
+
+def test_a_size_that_matches_says_so_and_is_not_a_failure(monkeypatch, capsys):
+    monkeypatch.setattr(
+        check_published, "served_size",
+        lambda url, attempts=4: {"outcome": "ok", "size": 7},
+    )
+    wrong, unreachable = check_published.check_sizes(
+        {f"{layout.published_root()}/standalone/t/x.pmtiles": 7}
+    )
+    assert (wrong, unreachable) == ([], [])
+    assert "size            7 ok" in capsys.readouterr().out
+
+
+def test_a_host_that_cannot_be_reached_is_not_a_failure(monkeypatch):
+    monkeypatch.setattr(
+        check_published, "served_size",
+        lambda url, attempts=4: {"outcome": "unreachable", "detail": "timeout"},
+    )
+    wrong, unreachable = check_published.check_sizes({"https://elsewhere.example/a": 1})
+    assert wrong == []
+    assert unreachable == ["https://elsewhere.example/a: timeout"]
+
+
+def test_a_head_with_no_content_length_is_a_wrong_answer(monkeypatch):
+    monkeypatch.setattr(
+        check_published, "served_size",
+        lambda url, attempts=4: {"outcome": "wrong", "detail": "HEAD returned no Content-Length"},
+    )
+    wrong, _ = check_published.check_sizes({"https://elsewhere.example/a": 1})
+    assert wrong == ["https://elsewhere.example/a: HEAD returned no Content-Length"]

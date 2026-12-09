@@ -11,6 +11,12 @@ documents carry that points back into this bucket -- documents, logo, styles,
 thumbnails, tiles and table metadata. An href pointing somewhere else is
 somebody else's uptime and is only listed.
 
+The walk also HEADs every asset that states a ``file:size``, in this bucket
+or not, and fails when the href no longer serves that many bytes. A size
+about a file another catalog hosts is the one that goes stale without anybody
+touching this repository -- the catalog measures each one at build time, and
+this is what notices an upstream rebuild in between.
+
 **The comparison.** For every JSON document the bucket serves, compare it with
 the committed copy. One collection is expected to differ: the live table's,
 which the daily append job republishes and commits to `main`. Its published
@@ -124,6 +130,79 @@ def hrefs_of(doc: dict, base: str) -> list[str]:
     return found
 
 
+def declared_sizes(doc: dict, base: str) -> dict[str, int]:
+    """``{absolute href: file:size}`` for every asset of this document that states one.
+
+    Out-of-bucket hrefs included, and deliberately: a `file:size` this
+    catalog states about a file another catalog hosts is the number that goes
+    stale when that catalog republishes, which is exactly how two
+    PTL-LIV-002 errors reached a published grade. The catalog re-measures
+    every referenced file at build time, but nothing between builds notices
+    an upstream rebuild -- this is what notices.
+    """
+    out: dict[str, int] = {}
+    for asset in (doc.get("assets") or {}).values():
+        href, size = asset.get("href"), asset.get("file:size")
+        if isinstance(href, str) and isinstance(size, int) and not isinstance(size, bool):
+            out[urllib.parse.urljoin(base, href)] = size
+    return out
+
+
+def served_size(url: str, *, attempts: int = ATTEMPTS) -> dict:
+    """``{"outcome": ..., "size": ...}`` from one HEAD request.
+
+    A HEAD, not a GET: the files this asks about run to gigabytes, and
+    `Content-Length` is what the declared size has to match.
+    """
+    wait = BACKOFF_SECONDS
+    last = ""
+    for attempt in range(1, attempts + 1):
+        request = urllib.request.Request(
+            url, method="HEAD", headers={"User-Agent": USER_AGENT}
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:  # noqa: S310 - https URL from a published document
+                length = response.headers.get("Content-Length")
+                if length is None or not length.isdigit():
+                    return {"outcome": "wrong", "detail": "HEAD returned no Content-Length"}
+                return {"outcome": "ok", "size": int(length)}
+        except urllib.error.HTTPError as exc:
+            if 400 <= exc.code < 500:
+                return {"outcome": "wrong", "detail": f"HTTP {exc.code}"}
+            last = f"HTTP {exc.code}"
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            last = f"{type(exc).__name__}: {exc}"
+        if attempt < attempts:
+            _sleep(wait)
+            wait *= 2
+    return {"outcome": "unreachable", "detail": f"{last} after {attempts} attempts"}
+
+
+def check_sizes(sizes: dict[str, int], attempts: int = ATTEMPTS) -> tuple[list[str], list[str]]:
+    """Compare each declared `file:size` with what the href serves."""
+    wrong: list[str] = []
+    unreachable: list[str] = []
+    for url, declared in sizes.items():
+        got = served_size(url, attempts=attempts)
+        if got["outcome"] == "unreachable":
+            unreachable.append(f"{url}: {got['detail']}")
+            continue
+        if got["outcome"] == "wrong":
+            wrong.append(f"{url}: {got['detail']}")
+            continue
+        if got["size"] != declared:
+            where = "" if in_bucket(url) else " (a file another catalog hosts)"
+            wrong.append(
+                f"{url}{where}: serves {got['size']} bytes, the catalog declares "
+                f"file:size {declared}. Rebuild and republish the collection "
+                f"(`python scripts/build_catalog.py`), or stop referencing a file "
+                f"whose owner rebuilds it."
+            )
+        else:
+            print(f"size {declared:>12,} ok  {url}")
+    return wrong, unreachable
+
+
 def child_urls(doc: dict, base: str) -> list[str]:
     out = []
     for link in doc.get("links", []):
@@ -142,6 +221,7 @@ def walk(attempts: int = ATTEMPTS) -> tuple[list[str], list[str], int]:
     seen: set[str] = set()
     documents = [root]
     files: list[str] = []
+    sizes: dict[str, int] = {}
     while documents:
         url = documents.pop(0)
         if url in seen:
@@ -162,6 +242,7 @@ def walk(attempts: int = ATTEMPTS) -> tuple[list[str], list[str], int]:
         children = child_urls(doc, url)
         documents += [u for u in children if u not in seen]
         files += [u for u in hrefs_of(doc, url) if u not in children]
+        sizes.update(declared_sizes(doc, url))
         print(f"ok   {url}")
 
     for url in dict.fromkeys(files):
@@ -175,7 +256,10 @@ def walk(attempts: int = ATTEMPTS) -> tuple[list[str], list[str], int]:
             unreachable.append(f"{url}: {got['detail']}")
         else:
             print(f"ok   {url}")
-    return wrong, unreachable, len(seen)
+
+    # Every stated size, against what the href serves now.
+    size_wrong, size_unreachable = check_sizes(sizes, attempts)
+    return wrong + size_wrong, unreachable + size_unreachable, len(seen) + len(sizes)
 
 
 def committed_json_paths() -> list[str]:
