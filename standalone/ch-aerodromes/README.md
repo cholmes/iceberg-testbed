@@ -6,7 +6,7 @@
 
 **Licence:** `other`. The [publisher's own terms](https://opendata.swiss/en/terms-of-use/) are the licence. The catalog field is `other` because no SPDX identifier fits. opendata.swiss states the terms as "Open use. Source must be provided."
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys, the quirks and the recipes.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 

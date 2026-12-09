@@ -757,6 +757,13 @@ def assets_section(doc: dict) -> list[str]:
     )
 
 
+def oxford(items: list[str]) -> str:
+    """Join a short list the way a sentence does."""
+    if len(items) == 1:
+        return items[0]
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
 def collection_readme(name: str) -> str:
     doc = collection(name)
     text = authored(name)
@@ -774,9 +781,21 @@ def collection_readme(name: str) -> str:
         facts.append(vintage.strip())
     out += [" ".join(facts), ""]
     out += licence_block(name, doc) + [""]
+    # Say what the guide actually holds. A collection with no declared
+    # joins and no authored quirks has neither, and promising them is a
+    # claim the next click disproves.
+    holds = []
+    if layout.group_of(name) == "hydrography" and relations.relations_of(name):
+        holds.append("the join keys")
+    if text.get("quirks"):
+        holds.append("the quirks")
+    if text.get("recipes"):
+        holds.append("more queries")
+    holds.append("why this table is in the catalog")
+    holds.append("what is published beside it")
     out += [
         "The machine guide beside this one, " + link("AGENTS.md", "AGENTS.md")
-        + ", carries the join keys, the quirks and the recipes.",
+        + ", carries " + oxford(holds) + ".",
         "",
     ]
 

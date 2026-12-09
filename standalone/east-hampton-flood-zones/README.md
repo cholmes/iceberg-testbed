@@ -6,7 +6,7 @@
 
 **Licence:** `other`. The [publisher's own terms](https://source.coop/portolan-mirrors/east-hampton-catalog/LICENSE.md) are the licence. The catalog field is `other` because no licence is granted anywhere in the chain. The Town of East Hampton's service carries only a disclaimer: "WHILE EVERY EFFORT HAS BEEN MADE TO PROVIDE CURRENT AND ACCURATE INFORMATION, THE TOWN OF EAST HAMPTON MAKES NO REPRESENTATIONS AS TO ACCURACY, COMPLETENESS, CURRENTNESS, SUITABILITY, OR VALIDITY OF ANY INFORMATION ON THIS SITE... ALL INFORMATION IS PROVIDED ON AN AS-IS BASIS."
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys, the quirks and the recipes.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table/metadata/cb53f4b7-634b-4247-8180-63a48e49f158.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 

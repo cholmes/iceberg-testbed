@@ -6,7 +6,7 @@
 
 **Licence:** `CC-BY-4.0`. The [publisher's own terms](https://creativecommons.org/licenses/by/4.0/) are the licence. Bunting and others produced the v4.1.12 timeseries and published it on Zenodo under CC BY 4.0.
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys, the quirks and the recipes.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table/metadata/v3.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 

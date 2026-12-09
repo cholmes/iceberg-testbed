@@ -8,7 +8,7 @@ Water that is too wide to draw as a line and is not a lake: braided channels, wi
 
 **Licence:** `other`. The [publisher's own terms](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) are the licence.
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys, the quirks and the recipes.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys, the quirks, more queries, why this table is in the catalog and what is published beside it.
 
 ## What this describes
 

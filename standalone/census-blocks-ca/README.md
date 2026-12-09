@@ -6,7 +6,7 @@
 
 **Licence:** `CC0-1.0`. The [publisher's own terms](https://www.census.gov/about/policies/open-gov/open-data.html) are the licence. `CC0-1.0` is a practical mapping rather than a quote: Census data is a US government work in the public domain by statute (17 U.S.C. 105), and the Census Bureau does not itself label it CC0.
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys, the quirks and the recipes.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/table/metadata/dec4d723-3072-4e55-ae41-fd6eb23e0635.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 

@@ -6,7 +6,7 @@
 
 **Licence:** `other`. The [publisher's own terms](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/LICENSE.md) are the licence. The catalog field is `other` because there is nothing to point at: the source catalog states plainly that "Sandy City publishes no licence for this data."
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys, the quirks and the recipes.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table/metadata/a3faca47-3d53-4cca-8288-b77975166bc8.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 

@@ -6,7 +6,7 @@
 
 **Licence:** `other`. The [publisher's own terms](https://opendefinition.org/licenses/cc-by-sa/) are the licence. The catalog field is `other`, which is not a valid SPDX identifier. The collection's licence link points at the CC-BY-SA definition and HDX lists these datasets as CC-BY-SA; the HDX pages themselves refuse automated fetches, so this is corroborated through the source catalog's citation rather than from a page opened here.
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys, the quirks and the recipes.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table/metadata/6eaacac9-a516-4022-973f-512ca1a6df2d.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 
