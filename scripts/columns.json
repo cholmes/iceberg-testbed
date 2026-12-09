@@ -3235,13 +3235,13 @@
           "3": "Site Not Identified in Image"
         },
         "description": "Coded value. The source geodatabase domain gives: 0 = Not yet field validated; 1 = Validated (correct); 2 = Validated (not correct); 3 = Site Not Identified in Image. The decoded text is in `Field_Validation_label`.",
-        "note": "Full domain as published in the source geodatabase. Measured: null on all 45 rows of this table.",
+        "note": "Full domain as published in the source geodatabase. Measured: Field_Validation is 0 on all 45 rows of this table, which the domain reads as 'Not yet field validated'; it is never null.",
         "source": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
         "source_section": "table:columns.Field_Validation"
       },
       "Field_Validation_label": {
         "description": "`Field_Validation` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it.",
-        "note": "Decoded text for Field_Validation, from the source geodatabase's coded-value domain. All 45 rows are null for this table (either Field_Validation is null, or the truncated layer carries its own text column instead).",
+        "note": "Decoded text for Field_Validation, from the source geodatabase's coded-value domain. Measured: 'Not yet field validated' on all 45 rows of this table, matching Field_Validation's own measured value of 0; it is never null.",
         "source": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
         "source_section": "table:columns.Field_Validation_label"
       },
@@ -3310,25 +3310,25 @@
       },
       "Sensor_ID": {
         "description": "Coded value. The source geodatabase domain gives dozens of satellite names keyed by integer code (1 = WorldView-1 ... 63 = BlackSky, and more). The decoded text is in `Sensor_ID_label`.",
-        "note": "Dozens of numeric satellite-sensor codes are defined in the source geodatabase domain (1=WorldView-1 ... 63=BlackSky and more, quoted in full in the mirror's collection.json). In this 45-row table Sensor_ID is null on every row (measured); the paired Sensor_ID_label is also null throughout.",
+        "note": "Dozens of numeric satellite-sensor codes are defined in the source geodatabase domain (1=WorldView-1 ... 63=BlackSky and more, quoted in full in the mirror's collection.json). Measured: in this 45-row table Sensor_ID holds the string '42' on 23 rows, '44' on 19 rows and the string 'Sentinel-2' on 3 rows; it is never null. The paired Sensor_ID_label holds 'Sentinel-1' on the 23 rows coded '42', 'Sentinel-2' on the 19 rows coded '44', and is null on the 3 rows that already carry 'Sentinel-2' in Sensor_ID itself.",
         "source": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
         "source_section": "table:columns.Sensor_ID"
       },
       "Sensor_ID_label": {
         "description": "`Sensor_ID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it.",
-        "note": "Decoded text for Sensor_ID, from the source geodatabase's coded-value domain. All 45 rows are null for this table (either Sensor_ID is null, or the truncated layer carries its own text column instead).",
+        "note": "Decoded text for Sensor_ID, from the source geodatabase's coded-value domain. Measured: 'Sentinel-1' on the 23 rows where Sensor_ID is '42', 'Sentinel-2' on the 19 rows where Sensor_ID is '44', and null on the 3 rows where Sensor_ID already holds the string 'Sentinel-2' (the source geodatabase domain has no entry for that value).",
         "source": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
         "source_section": "table:columns.Sensor_ID_label"
       },
       "StaffID": {
         "description": "Coded value. The source geodatabase domain gives staff initials keyed by integer code (11 = EB ... 1000 = Unknown). The decoded text is in `StaffID_label`.",
-        "note": "Dozens of 2-3 letter staff-initial codes keyed by integer, defined in the source geodatabase domain (quoted in full in the mirror's collection.json, e.g. 11=EB, 1000=Unknown). Measured: null on all 45 rows of this table.",
+        "note": "Dozens of 2-3 letter staff-initial codes keyed by integer, defined in the source geodatabase domain (quoted in full in the mirror's collection.json, e.g. 11=EB, 1000=Unknown). Measured: StaffID holds the string '219' on 42 of the 45 rows and 'SS' on the remaining 3; it is never null. StaffID_label holds 'SS' on the 42 rows coded '219' and is null on the 3 rows already coded 'SS'.",
         "source": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
         "source_section": "table:columns.StaffID"
       },
       "StaffID_label": {
         "description": "`StaffID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it.",
-        "note": "Decoded text for StaffID, from the source geodatabase's coded-value domain. All 45 rows are null for this table (either StaffID is null, or the truncated layer carries its own text column instead).",
+        "note": "Decoded text for StaffID, from the source geodatabase's coded-value domain. Measured: 'SS' on the 42 rows where StaffID is '219', and null on the 3 rows where StaffID already holds the string 'SS' (the source geodatabase domain has no entry for that value).",
         "source": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
         "source_section": "table:columns.StaffID_label"
       },
