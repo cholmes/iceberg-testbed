@@ -1334,6 +1334,26 @@ def live_summary(entry: dict, doc: dict) -> dict:
     }
 
 
+def _keep_unmeasurable(assets: dict, committed: dict) -> dict:
+    """Committed file metadata an unmeasurable rebuild would otherwise drop.
+
+    The same rule the iceberg asset above follows, for the source collection's
+    referenced files: a committed `file:size`/`file:checksum` stands when it
+    describes the href this asset still carries and this build could not
+    measure that href. Nothing is ever copied from the source collection
+    itself (PTL-LIV-002) -- these values are an earlier build's own
+    measurement, held in the one place that has it, the committed document.
+    """
+    for key, asset in assets.items():
+        was = committed.get(key, {})
+        if was.get("href") != asset.get("href") or "file:size" in asset:
+            continue
+        for field in ("file:size", "file:checksum"):
+            if field in was:
+                asset[field] = was[field]
+    return assets
+
+
 def relocate_live_collection(doc: dict, name: str) -> dict:
     """A moved, conformant copy of a live table's collection.
 
@@ -1379,12 +1399,22 @@ def relocate_live_collection(doc: dict, name: str) -> dict:
             "every append."
         ),
     }
-    for field in ("file:size", "file:checksum"):
-        iceberg.pop(field, None)
-    iceberg.update(remote_file_meta(new_url))
+    # A fresh measurement wins. Where none can be made, the committed values
+    # stand only if they describe this very href -- the append job measured
+    # the file it uploaded, and dropping that would publish a collection with
+    # less file metadata than the one it replaces, purely because this build
+    # had no network. Where the href itself changed, the committed values
+    # describe a different file and must go, measured or not.
+    measured = remote_file_meta(new_url)
+    if measured or doc["assets"]["iceberg"].get("href") != new_url:
+        for field in ("file:size", "file:checksum"):
+            iceberg.pop(field, None)
+    iceberg.update(measured)
     out["assets"] = {**doc["assets"], "iceberg": iceberg}
     if source is not None:
-        out["assets"].update(source_visual_assets(entry, source, source_url))
+        out["assets"].update(
+            _keep_unmeasurable(source_visual_assets(entry, source, source_url), doc["assets"])
+        )
 
     out["providers"] = provider_list(
         source.get("providers", []) if source else group_config.get("providers", [])

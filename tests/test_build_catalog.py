@@ -104,6 +104,80 @@ def test_relocating_a_live_collection_keeps_what_the_append_job_wrote():
     )
 
 
+def _relocated_live_doc():
+    """`_live_doc()`, but with the asset already at its relocated href.
+
+    That is the committed state after the first append under this layout: the
+    daily job measured the file it uploaded and wrote both fields.
+    """
+    doc = _live_doc()
+    moved = (
+        "https://data.source.coop/portolan-mirrors/iceberg-testbed/"
+        "standalone/firms-detections-live/table/metadata/v4.metadata.json"
+    )
+    doc["iceberg:metadata_location"] = moved
+    doc["assets"]["iceberg"]["href"] = moved
+    doc["assets"]["iceberg"]["file:size"] = 418_703
+    doc["assets"]["iceberg"]["file:checksum"] = "1220" + "ab" * 32
+    return doc
+
+
+def test_the_append_jobs_own_measurement_survives_a_build_with_no_network(monkeypatch):
+    """A rebuild that cannot reach the server must not publish a catalog with
+    less file metadata than the one it replaces. The committed values were
+    measured by the daily job against this very href, so an unmeasurable
+    rebuild keeps them instead of dropping them.
+    """
+    doc = _relocated_live_doc()
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {})
+    out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
+    iceberg = out["assets"]["iceberg"]
+    assert iceberg["href"] == doc["iceberg:metadata_location"]
+    assert iceberg["file:size"] == 418_703
+    assert iceberg["file:checksum"] == "1220" + "ab" * 32
+    assert build_catalog.FILE_EXT in out["stac_extensions"]
+
+
+def test_the_referenced_source_files_keep_their_committed_sizes_too(monkeypatch):
+    """The same rule for the source collection's referenced files, whose only
+    record of an earlier measurement is the committed document itself.
+    """
+    doc = _relocated_live_doc()
+    committed = json.loads(
+        (build_catalog.HERE / layout.collection_path("firms-detections-live")).read_text()
+    )
+    doc["assets"] = {**committed["assets"], "iceberg": doc["assets"]["iceberg"]}
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {})
+    out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
+    for key in ("pmtiles", "thumbnail", "style-default"):
+        assert out["assets"][key]["file:size"] == committed["assets"][key]["file:size"]
+    assert out["assets"]["thumbnail"]["file:checksum"] == (
+        committed["assets"]["thumbnail"]["file:checksum"]
+    )
+
+
+def test_a_fresh_measurement_still_replaces_the_committed_one(monkeypatch):
+    doc = _relocated_live_doc()
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {"file:size": 9})
+    out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
+    assert out["assets"]["iceberg"]["file:size"] == 9
+    assert "file:checksum" not in out["assets"]["iceberg"]
+
+
+def test_a_committed_measurement_of_a_different_file_is_dropped(monkeypatch):
+    """The one case where the committed values must go: they describe the href
+    the asset no longer points at, so keeping them would publish a size that
+    does not match the file.
+    """
+    doc = _live_doc()  # the asset still names the pre-move href
+    doc["assets"]["iceberg"]["file:size"] = 418_703
+    doc["assets"]["iceberg"]["file:checksum"] = "1220" + "ab" * 32
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {})
+    out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
+    assert "file:size" not in out["assets"]["iceberg"]
+    assert "file:checksum" not in out["assets"]["iceberg"]
+
+
 def test_the_live_collection_is_not_reseeded():
     doc = _live_doc()
     out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
