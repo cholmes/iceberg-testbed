@@ -63,7 +63,7 @@ It was converted to exercise `single-snapshot`, `polygons`, `tiny`, `watershed-b
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `wbd-hu2-tiles` | visual | [Watershed Boundary Dataset HU2 regions touching region 18 (California): vector tiles](./wbd-hu2.pmtiles) | 1.5 MB |
 | `styles/default` | style, default | [Region boundaries by area (Watershed Boundary Dataset HU2 regions touching region 18 (California))](./styles/default.json) | 1.1 kB |
-| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU2 regions touching region 18 (California): thumbnail](./wbd-hu2.thumb.jpg) | 47.5 kB |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU2 regions touching region 18 (California): thumbnail](./wbd-hu2.thumb.jpg) | 40.8 kB |
 
 ## Related collections
 

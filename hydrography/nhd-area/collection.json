@@ -179,7 +179,7 @@
         "visual"
       ],
       "title": "NHD area features, hydrologic region 18 (California): vector tiles",
-      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe.",
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles`, which drives tippecanoe, zoom 0 to 12. It is cut from every row of the table.",
       "pmtiles:layers": [
         "nhd-area"
       ],
@@ -205,7 +205,7 @@
         "thumbnail"
       ],
       "title": "NHD area features, hydrologic region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`). Framed on the Sacramento-San Joaquin Delta and Suisun Bay, 665 areas.",
       "file:size": 141910,
       "file:checksum": "12204e1b7cf8b4e6abe5bac0ac2ef9d8d696f6fa3b85ac4e1259e5a4aaf3618df702"
     }

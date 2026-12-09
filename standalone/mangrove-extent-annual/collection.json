@@ -10,7 +10,7 @@
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "mangrove-extent-annual",
-  "title": "Annual mangrove extent, vector",
+  "title": "Mangrove extent, 2025 with the earlier releases as snapshots",
   "description": "Past releases as snapshots: each year's mangrove extent replaces the last, so time travel shows the 2023, 2024 or 2025 extent.\n\n**Source.** Annual mangrove extent, vector. Mangrove extent polygons for each year from 1985 to 2025, 1.07 to 1.55 million polygons per year, with the country each polygon falls in. The GeoParquet is partitioned by year: `s3://portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/year=*/*.parquet`. Read AGENTS.md before you query.\n\n**The table, as written.** 1,551,714 rows (4,242,368 before deletes) in 25 data files (616.2 MB, 341 row groups, SNAPPY). Geometry column `geom` of type `geometry(EPSG:4326)`, holding polygon. 5 top-level columns. 3 snapshots, 16 delete files in the current one. 25 of 25 data files carry geometry bounds in the manifest.\n\n**Snapshots, oldest first.**\n\n1. `7565244709429661446` (append, 1,336,854 rows): Create the table and load the 2023 global mangrove extent.\n2. `6088198388088520969` (overwrite, 1,353,800 rows): Replace the whole extent with the 2024 release: every prior row retired by a deletion vector, 2024 written fresh.\n3. `3028697894555241263` (overwrite, 1,551,714 rows): Replace the whole extent with the 2025 release: every prior row retired by a deletion vector, 2025 written fresh.",
   "keywords": [
     "standalone",
@@ -112,41 +112,42 @@
       "file:size": 5998,
       "file:checksum": "1220df59b53d3056f1a43f468037ef06305599d9f53c6f626610edd400c00848367c"
     },
-    "extent-1985-2025-tiles": {
-      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/extent-1985-2025.pmtiles",
+    "mangrove-extent-annual-tiles": {
+      "href": "./mangrove-extent-annual.pmtiles",
       "type": "application/vnd.pmtiles",
-      "title": "Vector tiles of the 1985 and 2025 extent",
-      "description": "Vector tiles published with the source collection, referenced in place. They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone. Polygons of 1985 and 2025 only, with the attributes year and cntry_name, zoom 0 to 13.",
       "roles": [
         "visual"
       ],
+      "title": "Mangrove extent, 2025 with the earlier releases as snapshots: vector tiles",
+      "description": "Vector tiles cut from this table's own rows with tippecanoe, zoom 0 to 8. It is cut from the 1,551,714 polygons of the table's current snapshot, which is the 2025 release alone. The earlier annual releases are earlier snapshots of this table; the tileset this collection used to borrow held every release from 1985 to 2025 at once.",
       "pmtiles:layers": [
-        "extent"
+        "mangrove-extent-annual"
       ],
-      "file:size": 428456876
+      "file:size": 25286102,
+      "file:checksum": "1220ead59ee8102600e5913eff1265e5a7fcb6ca373de376c0b6be40029188694ec1"
     },
     "styles/default": {
-      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/styles/default.json",
+      "href": "./styles/default.json",
       "type": "application/vnd.mapbox.style+json",
-      "title": "Mangroves in 1985 and 2025",
       "roles": [
         "style",
         "default"
       ],
-      "description": "MapLibre style over the collection's PMTiles. The default style of the data browser.",
-      "file:size": 716,
-      "file:checksum": "1220b381571d31515d099793cb34f1f7e75d5cdb90c08519ec48df0d52e753e77341"
+      "title": "Mangrove patches by area (Mangrove extent, 2025 with the earlier releases as snapshots)",
+      "description": "Fill and outline step on `area_ha`, the patch's own area in hectares, at 1, 10, 100 and 1,000 -- pale teal for the smallest fringes through to dark green for the great delta forests. The tiles hold the 1,551,714 polygons of the current snapshot, which is the 2025 release alone; the earlier releases are earlier snapshots of the table and are not in this archive.",
+      "file:size": 1416,
+      "file:checksum": "1220402ce001fc826b21654c4a16e40fa3aa2f7a36d6d3bf6bd49c1e16522e993907"
     },
     "thumbnail": {
-      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/thumbnail.png",
-      "type": "image/png",
-      "title": "Thumbnail",
+      "href": "./mangrove-extent-annual.thumb.jpg",
+      "type": "image/jpeg",
       "roles": [
         "thumbnail"
       ],
-      "description": "Thumbnail published with the source collection, referenced in place. It is published beside that collection's own vector tiles. They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone. Preview of Ca Mau, Viet Nam: 1985 (orange) under 2025 (green), rendered from the COGs by tools/make_thumbs.py.",
-      "file:size": 136528,
-      "file:checksum": "1220012c5601dbab9249a77fd6aca8c3c9c90fef128d72b96bf3a696f2a2b051d99e"
+      "title": "Mangrove extent, 2025 with the earlier releases as snapshots: thumbnail",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`). Framed on the Sundarbans, the largest contiguous mangrove forest in the data.",
+      "file:size": 67244,
+      "file:checksum": "1220ed4e0eb21230abca0dc854f2ef9a624669f08a36c901ab1c9a648f5d4a8e3872"
     }
   },
   "links": [
@@ -200,11 +201,11 @@
     },
     {
       "rel": "pmtiles",
-      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/extent-1985-2025.pmtiles",
+      "href": "./mangrove-extent-annual.pmtiles",
       "type": "application/vnd.pmtiles",
-      "title": "Vector tiles of the 1985 and 2025 extent",
+      "title": "Mangrove extent, 2025 with the earlier releases as snapshots: vector tiles",
       "pmtiles:layers": [
-        "extent"
+        "mangrove-extent-annual"
       ]
     },
     {

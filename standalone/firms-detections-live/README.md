@@ -1,4 +1,4 @@
-# Active Fire Detections (MODIS and VIIRS)
+# Active Fire Detections, snapshots appended daily (MODIS and VIIRS)
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 

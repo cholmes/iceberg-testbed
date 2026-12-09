@@ -1,4 +1,4 @@
-# Active Fire Detections (MODIS and VIIRS): agent guide
+# Active Fire Detections, snapshots appended daily (MODIS and VIIRS): agent guide
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
@@ -78,11 +78,9 @@ It was converted to exercise `versioned`, `snapshots`, `time-travel`, `append-on
 
 | Asset | Roles | What it is | Size |
 | --- | --- | --- | ---: |
-| `style-default` | style, default | [Fire detections, last 7 days (density)](https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/default.json) | 2.4 kB |
-| `style-avg-frp` | style | [Fire radiative power, last 7 days (average)](https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/avg-frp.json) | 2.4 kB |
-| `style-day-night` | style | [Day and night, last 7 days](https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/day-night.json) | 1.8 kB |
-| `pmtiles` | visual, data | [Fire detections, aggregate bands plus raw points](https://data.source.coop/portolan-mirrors/firms-catalog/detections/fire-latest.pmtiles) | 34.2 MB |
-| `thumbnail` | thumbnail | [Global fire detection density, rendered from the default style](https://data.source.coop/portolan-mirrors/firms-catalog/detections/detections.thumb.jpg) | 64.6 kB |
+| `firms-detections-live-tiles` | visual | [Active Fire Detections, snapshots appended daily (MODIS and VIIRS): vector tiles](./firms-detections-live.pmtiles) | 6.4 MB |
+| `styles/default` | style, default | [Detections by age in the window (Active Fire Detections, snapshots appended daily (MODIS and VIIRS))](./styles/default.json) | 1.8 kB |
+| `thumbnail` | thumbnail | [Active Fire Detections, snapshots appended daily (MODIS and VIIRS): thumbnail](./firms-detections-live.thumb.jpg) | 63.0 kB |
 
 ## Provenance
 

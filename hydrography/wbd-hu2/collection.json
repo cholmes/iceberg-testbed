@@ -180,7 +180,7 @@
         "visual"
       ],
       "title": "Watershed Boundary Dataset HU2 regions touching region 18 (California): vector tiles",
-      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe.",
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles`, which drives tippecanoe, zoom 0 to 10. It is cut from every row of the table.",
       "pmtiles:layers": [
         "wbd-hu2"
       ],
@@ -206,9 +206,9 @@
         "thumbnail"
       ],
       "title": "Watershed Boundary Dataset HU2 regions touching region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
-      "file:size": 47498,
-      "file:checksum": "1220c121a9e0b05e5e10f82aa5171869b5ba6d35fd620de0b3ee6905a892ed01ad9b"
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "file:size": 40777,
+      "file:checksum": "1220e73c19adb32369ac095732ed4b2efa4e3feacb591eec99269706290dc2c3dc93"
     }
   },
   "links": [

@@ -199,7 +199,7 @@
         "visual"
       ],
       "title": "NHDPlus HR flowlines, hydrologic region 18 (California): vector tiles",
-      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe.",
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles`, which drives tippecanoe, zoom 0 to 11. It is cut from every row of the table.",
       "pmtiles:layers": [
         "nhd-flowline"
       ],
@@ -225,7 +225,7 @@
         "thumbnail"
       ],
       "title": "NHDPlus HR flowlines, hydrologic region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`). Framed on the southern Sierra Nevada, 80,095 flowlines in the cell.",
       "file:size": 546549,
       "file:checksum": "1220e45af58bc213e96e8a648fa7ab99f18671fbd7ace9840c209017f1c3b3f5e133"
     }

@@ -180,7 +180,7 @@
         "visual"
       ],
       "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California): vector tiles",
-      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe.",
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles`, which drives tippecanoe, zoom 0 to 11. It is cut from every row of the table.",
       "pmtiles:layers": [
         "wbd-hu4"
       ],
@@ -206,7 +206,7 @@
         "thumbnail"
       ],
       "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`).",
       "file:size": 49481,
       "file:checksum": "1220ee793b3f8ba3092ac7a7dd649e4ea6b548dd94eda71e00cff9263ec28b0ee61b"
     }

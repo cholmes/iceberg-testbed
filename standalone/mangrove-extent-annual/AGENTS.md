@@ -1,4 +1,4 @@
-# Annual mangrove extent, vector: agent guide
+# Mangrove extent, 2025 with the earlier releases as snapshots: agent guide
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
@@ -77,9 +77,9 @@ It was converted to exercise `versioned`, `snapshots`, `time-travel`, `overwrite
 
 | Asset | Roles | What it is | Size |
 | --- | --- | --- | ---: |
-| `extent-1985-2025-tiles` | visual | [Vector tiles of the 1985 and 2025 extent](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/extent-1985-2025.pmtiles) | 428.5 MB |
-| `styles/default` | style, default | [Mangroves in 1985 and 2025](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/styles/default.json) | 716 B |
-| `thumbnail` | thumbnail | [Thumbnail](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/thumbnail.png) | 136.5 kB |
+| `mangrove-extent-annual-tiles` | visual | [Mangrove extent, 2025 with the earlier releases as snapshots: vector tiles](./mangrove-extent-annual.pmtiles) | 25.3 MB |
+| `styles/default` | style, default | [Mangrove patches by area (Mangrove extent, 2025 with the earlier releases as snapshots)](./styles/default.json) | 1.4 kB |
+| `thumbnail` | thumbnail | [Mangrove extent, 2025 with the earlier releases as snapshots: thumbnail](./mangrove-extent-annual.thumb.jpg) | 67.2 kB |
 
 ## Provenance
 

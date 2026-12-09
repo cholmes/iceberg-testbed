@@ -81,13 +81,9 @@ It was converted to exercise `single-snapshot`, `mixed-geometry`, `map-column`, 
 
 | Asset | Roles | What it is | Size |
 | --- | --- | --- | ---: |
-| `pmtiles` | visual | [OpenStreetMap airfield features, PMTiles (layer: osm-airfield-features)](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/osm-airfield-features.pmtiles) | 131.5 MB |
-| `style-class` | style, default | [Feature type](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/class.json) | 4.9 kB |
-| `style-surface` | style | [Surface (paved or unpaved)](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/surface.json) | 4.4 kB |
-| `style-runways-surface` | style | [Runways only, by surface](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/runways-surface.json) | 5.0 kB |
-| `style-linked` | style | [Inside a mapped aerodrome outline](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/linked.json) | 4.1 kB |
-| `style-last-edited` | style | [Year last edited in OpenStreetMap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/last-edited.json) | 4.4 kB |
-| `thumbnail` | thumbnail | [Thumbnail rendered from the default style](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/thumbnail.png) | 60.7 kB |
+| `osm-airfield-features-tiles` | visual | [Runways, taxiways and aprons (OpenStreetMap): vector tiles](./osm-airfield-features.pmtiles) | 38.3 MB |
+| `styles/default` | style, default | [Airfield features by class (Runways, taxiways and aprons (OpenStreetMap))](./styles/default.json) | 4.7 kB |
+| `thumbnail` | thumbnail | [Runways, taxiways and aprons (OpenStreetMap): thumbnail](./osm-airfield-features.thumb.jpg) | 54.6 kB |
 
 ## Provenance
 

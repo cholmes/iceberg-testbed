@@ -184,7 +184,7 @@
         "visual"
       ],
       "title": "NHD waterbodies, hydrologic region 18 (California): vector tiles",
-      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe.",
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles`, which drives tippecanoe, zoom 0 to 12. It is cut from every row of the table.",
       "pmtiles:layers": [
         "nhd-waterbody"
       ],
@@ -210,7 +210,7 @@
         "thumbnail"
       ],
       "title": "NHD waterbodies, hydrologic region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`). Framed on the Yuba and Bear river lakes, the densest cell of 5,400 water bodies, one level deeper so the small ponds are legible.",
       "file:size": 123578,
       "file:checksum": "1220590d0a850cda9f99efa5e9bae8fb8fa8eb08017b54a6286763182047dc052a52"
     }

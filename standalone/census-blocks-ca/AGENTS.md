@@ -1,4 +1,4 @@
-# 2020 Census Counts — Blocks: agent guide
+# 2020 Census Counts — Blocks, California: agent guide
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
@@ -75,13 +75,9 @@ It was converted to exercise `single-snapshot`, `polygons`, `large`, `dense`. A 
 
 | Asset | Roles | What it is | Size |
 | --- | --- | --- | ---: |
-| `thumbnail` | thumbnail | [2020 Census Counts — Blocks rendered with the default style](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/thumbnail.png) | 90.0 kB |
-| `blocks-tiles` | visual | [2020 Census Counts — Blocks (PMTiles)](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/blocks.pmtiles) | 7,067.1 MB |
-| `styles/black-share` | style | [Black share](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/black-share.json) | 2.1 kB |
-| `styles/default` | style, default | [Population density](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/default.json) | 1.9 kB |
-| `styles/hispanic-share` | style | [Hispanic or Latino share](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/hispanic-share.json) | 2.2 kB |
-| `styles/vacancy` | style | [Vacant housing units](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/vacancy.json) | 2.2 kB |
-| `styles/white-share` | style | [White, non-Hispanic share](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/white-share.json) | 2.2 kB |
+| `census-blocks-ca-tiles` | visual | [2020 Census Counts — Blocks, California: vector tiles](./census-blocks-ca.pmtiles) | 47.4 MB |
+| `styles/default` | style, default | [Blocks by population density (2020 Census Counts — Blocks, California)](./styles/default.json) | 1.2 kB |
+| `thumbnail` | thumbnail | [2020 Census Counts — Blocks, California: thumbnail](./census-blocks-ca.thumb.jpg) | 404.3 kB |
 
 ## Provenance
 

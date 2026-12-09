@@ -1,4 +1,4 @@
-# Aerodromes (OpenStreetMap): agent guide
+# Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap): agent guide
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
@@ -99,14 +99,9 @@ It was converted to exercise `versioned`, `snapshots`, `time-travel`, `append`, 
 
 | Asset | Roles | What it is | Size |
 | --- | --- | --- | ---: |
-| `pmtiles` | visual | [OpenStreetMap aerodromes, PMTiles (layer: osm-aerodromes)](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/osm-aerodromes.pmtiles) | 67.1 MB |
-| `style-class` | style, default | [Overture aerodrome class](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/class.json) | 3.9 kB |
-| `style-codes` | style | [Codes tagged in OpenStreetMap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/codes.json) | 3.3 kB |
-| `style-ourairports-match` | style | [Matched to OurAirports](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/ourairports-match.json) | 3.2 kB |
-| `style-mapped-as` | style | [Mapped as outline or point](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/mapped-as.json) | 2.8 kB |
-| `style-last-edited` | style | [Year last edited in OpenStreetMap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/last-edited.json) | 3.2 kB |
-| `style-unmatched` | style | [In OpenStreetMap but not in OurAirports](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/unmatched.json) | 4.2 kB |
-| `thumbnail` | thumbnail | [Thumbnail rendered from the default style](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/thumbnail.png) | 185.2 kB |
+| `airports-edits-tiles` | visual | [Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap): vector tiles](./airports-edits.pmtiles) | 633.6 kB |
+| `styles/default` | style, default | [Edited aerodromes by class (Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap))](./styles/default.json) | 3.0 kB |
+| `thumbnail` | thumbnail | [Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap): thumbnail](./airports-edits.thumb.jpg) | 63.0 kB |
 
 ## Provenance
 
