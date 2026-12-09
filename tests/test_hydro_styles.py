@@ -13,6 +13,7 @@ import re
 import pytest
 
 import hydro_styles
+import hydro_thumbs
 import hydro_tiles
 import layout
 
@@ -157,6 +158,16 @@ def test_the_committed_styles_are_what_the_generator_writes():
 
 def test_install_writes_the_generated_style_not_the_one_portolan_cut(tmp_path, monkeypatch):
     monkeypatch.setattr(layout, "REPO", tmp_path)
+    # `install()` reads the rendered thumbnail from `hydro_thumbs.THUMBS`, a
+    # path bound at import time from the *real* `layout.REPO` -- patching
+    # `layout.REPO` above does not move it. Give it its own stand-in, the
+    # way `tests/test_hydro_tiles.py` does, so this test never reaches the
+    # developer machine's actual `build/hydro/thumbs/`.
+    thumbs = tmp_path / "rendered"
+    thumbs.mkdir()
+    (thumbs / "nhd-area.thumb.jpg").write_bytes(b"rendered")
+    monkeypatch.setattr(hydro_thumbs, "THUMBS", thumbs)
+
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     artifacts = {}
