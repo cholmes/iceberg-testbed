@@ -95,8 +95,9 @@ FRAMING: dict[str, dict] = {
         "where": "the Stanislaus and Tuolumne headwaters, 36,936 catchments",
     },
     "nhd-waterbody": {
-        "strategy": "B", "center": (-121.2281, 39.0585), "zoom": 11,
-        "where": "the Yuba and Feather lowlands, 5,400 water bodies",
+        "strategy": "B", "center": (-121.2281, 39.0585), "zoom": 12,
+        "where": "the Yuba and Bear river lakes, the densest cell of 5,400 water "
+                 "bodies, one level deeper so the small ponds are legible",
     },
     "nhd-area": {
         "strategy": "B", "center": (-121.4862, 38.2), "zoom": 10,
