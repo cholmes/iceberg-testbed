@@ -84,11 +84,13 @@ def authored(stem: str) -> dict:
 #: there is nothing to count.
 def counts_for(stem: str) -> dict[str, str]:
     if stem == "root":
-        children = sum(
-            len(rels_href(stac(f"{group}/catalog.json"), "child"))
+        per_group = {
+            group: len(rels_href(stac(f"{group}/catalog.json"), "child"))
             for group in layout.group_names()
-        )
-        return {"collections": str(children)}
+        }
+        counts = {f"{group}_collections": str(n) for group, n in per_group.items()}
+        counts["collections"] = str(sum(per_group.values()))
+        return counts
     if stem.startswith("group-"):
         group = stem[len("group-"):]
         return {"collections": str(len(rels_href(stac(f"{group}/catalog.json"), "child")))}

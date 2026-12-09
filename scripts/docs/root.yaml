@@ -30,7 +30,7 @@ agents_lede: >
   own `metadata.json` URL, which its collection carries in
   `iceberg:metadata_location`. The `hydrography` tables are read the same
   way individually, and also through one static Iceberg REST catalog that
-  reaches all {collections} of them. Both recipes are below, and both run against the
+  reaches all {hydrography_collections} of them. Both recipes are below, and both run against the
   published data with no credential.
 
 readme_notes:

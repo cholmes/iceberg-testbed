@@ -2,7 +2,7 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/catalog.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
-Two groups, read two different ways. A `standalone` table is read from its own `metadata.json` URL, which its collection carries in `iceberg:metadata_location`. The `hydrography` tables are read the same way individually, and also through one static Iceberg REST catalog that reaches all 28 of them. Both recipes are below, and both run against the published data with no credential.
+Two groups, read two different ways. A `standalone` table is read from its own `metadata.json` URL, which its collection carries in `iceberg:metadata_location`. The `hydrography` tables are read the same way individually, and also through one static Iceberg REST catalog that reaches all 15 of them. Both recipes are below, and both run against the published data with no credential.
 
 ## Recipes
 
