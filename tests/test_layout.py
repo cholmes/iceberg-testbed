@@ -161,6 +161,36 @@ def test_every_level_has_both_documents_and_nothing_is_listed_twice():
     assert "standalone/ch-aerodromes/README.md" in paths
 
 
+def test_the_catalog_roots_pair_is_written_away_from_the_repository_root():
+    """Published beside the root catalog.json, written under ROOT_DOC_DIR:
+    the repository's own README.md stays the developer README, and no
+    AGENTS.md at the repository root tells a coding agent how to work here.
+    """
+    assert layout.root_doc_source("README.md") == "catalog-root/README.md"
+    assert layout.root_doc_source("AGENTS.md") == "catalog-root/AGENTS.md"
+    assert layout.root_doc_path("README.md") == "README.md"
+    assert layout.document_source("README.md") == "catalog-root/README.md"
+
+
+def test_every_other_document_is_published_where_it_is_written():
+    assert layout.document_source("hydrography/README.md") == "hydrography/README.md"
+    assert (
+        layout.document_source("standalone/ch-aerodromes/AGENTS.md")
+        == "standalone/ch-aerodromes/AGENTS.md"
+    )
+
+
+def test_document_uploads_pairs_every_published_path_with_its_source():
+    uploads = layout.document_uploads()
+    assert [published for _, published in uploads] == layout.document_paths()
+    assert uploads[:2] == [
+        ("catalog-root/README.md", "README.md"),
+        ("catalog-root/AGENTS.md", "AGENTS.md"),
+    ]
+    # Only the root pair is written somewhere other than where it publishes.
+    assert [p for s, p in uploads if s != p] == ["README.md", "AGENTS.md"]
+
+
 def test_each_document_path_sits_beside_the_object_that_links_it():
     for name in layout.table_names():
         directory = layout.collection_path(name).rsplit("/", 1)[0]

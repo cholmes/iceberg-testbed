@@ -708,9 +708,18 @@ catalogs; the `hydrography` ones were cut from this data.
 The metadata and scripts in this repository are [CC0 1.0](LICENSE).
 
 Each table keeps the license of its source, recorded in its collection's
-`license` field. They range from CC0 to CC-BY-4.0 to ODbL, and some are
-`other`. Every `standalone` collection has a `via` link to the collection its
-data came from: follow it before you use any of that data. The `hydrography`
-tables have no `via` link, because their source is a USGS download rather than
-another catalog; they are public domain, and the citation is in each
-collection's description.
+`license` field and linked from it with `rel: "license"`. They range from CC0
+to CC-BY-4.0 to ODbL, and some are `other`. Every collection carries a `via`
+link to a page a person can read and a `canonical` link to the machine
+document it was mirrored from, where there is one: follow them before you use
+any of that data. The 15 `hydrography` collections share one `via`, the USGS
+[NHDPlus High Resolution page](https://www.usgs.gov/national-hydrography/nhdplus-high-resolution),
+because their source is a USGS download rather than another catalog; the
+citation is in each collection's description.
+
+## Credits
+
+The logo is the Apache Iceberg mark, from the project's official logo
+(<https://iceberg.apache.org>, Apache-2.0). Apache Iceberg and its logo are
+trademarks of the Apache Software Foundation; this catalog is not an ASF
+project. See [NOTICE](NOTICE).

@@ -176,8 +176,13 @@ def upload_table(name: str, *, dry_run: bool = False) -> list[str]:
     )
 
 
-def _upload_local(rel: str, *, root: str, dry_run: bool) -> str | None:
+def _upload_local(rel: str, *, root: str, dry_run: bool, source: str | None = None) -> str | None:
     """Upload one STAC document under `layout.REPO`, by its path relative to it.
+
+    ``source`` is the path it is *written* at when that differs from the path
+    it is *published* at: the catalog root's own README.md and AGENTS.md are
+    written under `layout.ROOT_DOC_DIR` and published beside the root
+    catalog.json. Everything else publishes where it is written.
 
     Returns ``None`` (and prints a ``skip`` line) rather than failing when
     the file is not on disk: a group with no children has no catalog.json,
@@ -185,9 +190,9 @@ def _upload_local(rel: str, *, root: str, dry_run: bool) -> str | None:
     been built has no collection.json, either -- `build_catalog.py` already
     agrees, by never writing one.
     """
-    local = layout.REPO / rel
+    local = layout.REPO / (source or rel)
     if not local.is_file():
-        print(f"skip {rel} (not built)")
+        print(f"skip {source or rel} (not built)")
         return None
     dest = f"{root}/{rel}"
     _cp(local, dest, content_type(local), dry_run=dry_run)
@@ -208,31 +213,31 @@ def upload_stac(*, group: str | None = None, dry_run: bool = False) -> list[str]
     # profile requires both beside every catalog and collection, and a link
     # that resolves to nothing is worse than a document that arrives early.
     # `_upload_local` skips the ones this wave has not written yet.
-    rels = [
-        layout.collection_doc_path(name, doc)
+    # (path in the repository, path in the bucket). The two differ only for
+    # the catalog root's own pair: the published catalog root is the
+    # repository root, where `README.md` is the repository's own and an
+    # `AGENTS.md` would instruct coding agents working on this repository.
+    # `layout.document_source()` is where those two are written instead.
+    rels: list[tuple[str, str]] = [
+        (layout.collection_doc_path(name, doc),) * 2
         for name in table_list
         for doc in layout.DOCUMENTS
     ]
-    rels += [layout.collection_path(name) for name in table_list]
-    rels += [layout.group_doc_path(g, doc) for g in groups for doc in layout.DOCUMENTS]
-    rels += [f"{g}/catalog.json" for g in groups]
-    # The catalog root's own two documents are deliberately NOT in this list
-    # yet. `layout.root_doc_path()` puts them beside the root `catalog.json`,
-    # which is the repository root, and the `README.md` sitting there today is
-    # the repository's own: how the tables were made, which commands to run.
-    # That is not the catalog's root README (a table of contents for a reader
-    # of the published catalog), and uploading it in that file's place would
-    # publish the wrong document under the right name. The wave that writes
-    # the catalog's root README adds the pair here in one line:
-    #     rels += [layout.root_doc_path(doc) for doc in layout.DOCUMENTS]
+    rels += [(layout.collection_path(name),) * 2 for name in table_list]
+    rels += [(layout.group_doc_path(g, doc),) * 2 for g in groups for doc in layout.DOCUMENTS]
+    rels += [(f"{g}/catalog.json",) * 2 for g in groups]
+    rels += [
+        (layout.root_doc_source(doc), layout.root_doc_path(doc))
+        for doc in layout.DOCUMENTS
+    ]
     # The logo the root catalog links with rel:'icon'.
-    rels.append(layout.logo_path())
-    rels.append("catalog.json")
+    rels.append((layout.logo_path(),) * 2)
+    rels.append(("catalog.json",) * 2)
 
     root = layout.s3_root()
     keys: list[str] = []
-    for rel in rels:
-        dest = _upload_local(rel, root=root, dry_run=dry_run)
+    for source, rel in rels:
+        dest = _upload_local(rel, root=root, dry_run=dry_run, source=source)
         if dest is not None:
             keys.append(dest)
     return keys

@@ -198,10 +198,28 @@ DOCUMENTS = ("README.md", "AGENTS.md")
 LOGO = "logo.svg"
 LOGO_MEDIA_TYPE = "image/svg+xml"
 
+#: Where the catalog root's own two documents are written in the repository.
+#:
+#: The published catalog root is the repository root, so a root ``README.md``
+#: written in place would overwrite the repository's own, and a root
+#: ``AGENTS.md`` there would be read by coding agents as instructions for
+#: working on this repository -- which the catalog's agent guide is not. Both
+#: are written under this directory instead and published at the bucket root
+#: by ``document_uploads()``.
+ROOT_DOC_DIR = "catalog-root"
+
 
 def root_doc_path(doc: str) -> str:
-    """Repo-relative path of a document beside the root ``catalog.json``."""
+    """Published path of a document beside the root ``catalog.json``."""
     return doc
+
+
+def root_doc_source(doc: str) -> str:
+    """Repo-relative path the root's document is written at.
+
+    Not the same as ``root_doc_path()``: see ``ROOT_DOC_DIR``.
+    """
+    return f"{ROOT_DOC_DIR}/{doc}"
 
 
 def group_doc_path(group: str, doc: str) -> str:
@@ -247,6 +265,27 @@ def document_paths(cfg: dict | None = None) -> list[str]:
     for name in table_names(cfg):
         paths += [collection_doc_path(name, doc, cfg) for doc in DOCUMENTS]
     return paths
+
+
+def document_source(published: str) -> str:
+    """Where in the repository the document published at ``published`` is written.
+
+    The same path for every level but the root, whose pair lives under
+    ``ROOT_DOC_DIR``.
+    """
+    if published in DOCUMENTS:
+        return root_doc_source(published)
+    return published
+
+
+def document_uploads(cfg: dict | None = None) -> list[tuple[str, str]]:
+    """``(repository path, published path)`` for all 62 documents, root first.
+
+    The one list `publish.py` uploads and `documents.py` writes, so neither
+    composes these paths itself and the two cannot disagree about where the
+    root's pair lives.
+    """
+    return [(document_source(p), p) for p in document_paths(cfg)]
 
 
 def relations_path() -> Path:
