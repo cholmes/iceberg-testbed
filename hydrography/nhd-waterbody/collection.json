@@ -198,10 +198,10 @@
         "style",
         "default"
       ],
-      "title": "NHD waterbodies, hydrologic region 18 (California): default MapLibre style",
-      "description": "The MapLibre GL style a client draws the vector tiles with when the reader picks none.",
-      "file:size": 472,
-      "file:checksum": "12202aed0efbeb32d74dde6c0002df6f9f3667021a8b2d71d6a4419bc589908972e7"
+      "title": "Water bodies by type (NHD waterbodies, hydrologic region 18 (California))",
+      "description": "Fill and outline are the `FType` feature type: blue lakes and ponds (390), pink reservoirs (436), green swamps and marshes (466), amber playas (361), pale blue ice masses (378), orange-red estuaries (493). Every polygon is outlined as well as filled, so a pond too small to cover a pixel at the full extent still draws. `nhd-fcode` decodes the codes.",
+      "file:size": 1532,
+      "file:checksum": "1220c6da3dab6d66b30e9a090c791e9a96efa901dc8e8e20d158ca28b323b9492cfd"
     },
     "thumbnail": {
       "href": "./nhd-waterbody.thumb.jpg",
@@ -210,9 +210,9 @@
         "thumbnail"
       ],
       "title": "NHD waterbodies, hydrologic region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, rendered at the collection's full extent.",
-      "file:size": 15413,
-      "file:checksum": "1220c724c76d23207f77ac00746376eba31513df2211c3fbdf25053caa286d8a201a"
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "file:size": 180002,
+      "file:checksum": "1220544e036bb4371440f921c8c8852d492960c24c67eee463ecf81d8e0294f7d12e"
     }
   },
   "links": [

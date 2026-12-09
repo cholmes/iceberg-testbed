@@ -229,10 +229,10 @@
         "style",
         "default"
       ],
-      "title": "Watershed Boundary Dataset HU12 subwatersheds, region 18 (California): default MapLibre style",
-      "description": "The MapLibre GL style a client draws the vector tiles with when the reader picks none.",
-      "file:size": 457,
-      "file:checksum": "122015df30b6db2e68d7624b789ebb988bb3c0ad4f6b8eeb5a0f3ff71740a17a7abd"
+      "title": "Subwatershed boundaries by area (Watershed Boundary Dataset HU12 subwatersheds, region 18 (California))",
+      "description": "One hue per watershed-boundary level so the six nested levels do not read as one dataset, with the outline weight heaviest at the coarsest level. Within this level the fill steps on `AreaSqKm` at 45, 76, 111 km2, which are this level's own quartiles. Each polygon is one subwatershed, keyed by `HUC12`.",
+      "file:size": 1155,
+      "file:checksum": "1220d26ed3cf75025ec3384dba3871c2526a94e1aa72b63a26b1070b1e3ffc33ba4a"
     },
     "thumbnail": {
       "href": "./wbd-hu12.thumb.jpg",
@@ -241,9 +241,9 @@
         "thumbnail"
       ],
       "title": "Watershed Boundary Dataset HU12 subwatersheds, region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, rendered at the collection's full extent.",
-      "file:size": 18888,
-      "file:checksum": "12201836f66c0040ecd831d6bfff48bc4abbf38d4315d35f617cc91b18ace8aa77ad"
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "file:size": 98728,
+      "file:checksum": "1220e106ff4beeb8d67edb891e854b3b26b15b18910e84e527cd95e1c20cf6a4564a"
     }
   },
   "links": [

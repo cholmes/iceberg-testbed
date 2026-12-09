@@ -158,10 +158,21 @@
         "style",
         "default"
       ],
-      "title": "NHDPlus HR catchments, hydrologic region 18 (California): default MapLibre style",
-      "description": "The MapLibre GL style a client draws the vector tiles with when the reader picks none.",
-      "file:size": 484,
-      "file:checksum": "122095acd192ded7ddc3b99f2fd980e9b12cc169ed990e4f99bfb354deca77057c8b"
+      "title": "Catchments by drainage area (NHDPlus HR catchments, hydrologic region 18 (California))",
+      "description": "Thin outlines over a fill stepped at the quartiles of `AreaSqKm` measured over all 1,829,200 catchments -- 0.02, 0.05, 0.15 and 0.85 km2 -- palest for the smallest, dark blue for the largest. The catchment tiles carry no other attribute of the water: a catchment's flow and its stream order are in `nhdplus-eromma` and `nhdplus-flowline-vaa`, joined on `NHDPlusID`.",
+      "file:size": 1167,
+      "file:checksum": "12202144a5236bd97b916bfb58eaa993b2d52b603360ddd54c56cf8d175d23779161"
+    },
+    "thumbnail": {
+      "href": "./nhdplus-catchment.thumb.jpg",
+      "type": "image/jpeg",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "NHDPlus HR catchments, hydrologic region 18 (California): thumbnail",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "file:size": 490813,
+      "file:checksum": "12208046fed6f87256bc2acd875192c19a05300d9302b9e3531330f39955215a99d3"
     }
   },
   "links": [

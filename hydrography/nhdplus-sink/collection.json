@@ -173,10 +173,10 @@
         "style",
         "default"
       ],
-      "title": "NHDPlus HR sinks, hydrologic region 18 (California): default MapLibre style",
-      "description": "The MapLibre GL style a client draws the vector tiles with when the reader picks none.",
-      "file:size": 463,
-      "file:checksum": "1220a69a7f8442c032fd037400073983f664d935c20dc0a6c6b27e7cbd3a30e73f83"
+      "title": "Sinks by purpose code (NHDPlus HR sinks, hydrologic region 18 (California))",
+      "description": "A point per sink, coloured by `PurpCode`: blue `SE` sinks at the edge of the elevation grid (27,302 of 29,270), orange-red `SP` playa sinks (1,925), and the four rare codes drawn larger and on top -- green `SH`, pink `SC`, amber `SO`, black `SD`.",
+      "file:size": 2369,
+      "file:checksum": "12209b3545ff9f74daa772beca609ce57703c4418c8796181fce0595833f767fcbcc"
     },
     "thumbnail": {
       "href": "./nhdplus-sink.thumb.jpg",
@@ -185,9 +185,9 @@
         "thumbnail"
       ],
       "title": "NHDPlus HR sinks, hydrologic region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, rendered at the collection's full extent.",
-      "file:size": 28357,
-      "file:checksum": "122093ec90983cc6246e3e4f8f93099f0e9d64d0f7262a1fa5b27b7a2fb47302bd87"
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "file:size": 74872,
+      "file:checksum": "122009305f5e933129b1d7959622faafb138dcd11d1ec83702c5639b055d6bea2fc0"
     }
   },
   "links": [

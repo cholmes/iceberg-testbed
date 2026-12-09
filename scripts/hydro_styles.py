@@ -422,7 +422,8 @@ WBD_LEVELS: dict[str, dict] = {
         "ramp": ["#f0dcee", "#d9a8d4", "#aa4499", "#73266a"],
         "breaks": [45, 76, 111],
         "outline": "#4d1a47",
-        "weight": [(0, 0.3), (6, 0.6), (10, 0.9)],
+        "weight": [(0, 0.2), (6, 0.4), (10, 0.9)],
+        "outline_opacity": 0.8,
     },
 }
 
@@ -450,7 +451,7 @@ def _wbd_layers(name: str) -> list[dict]:
             "paint": {
                 "line-color": level["outline"],
                 "line-width": _zoom_width(level["weight"]),
-                "line-opacity": 0.95,
+                "line-opacity": level.get("outline_opacity", 0.95),
             },
         },
     ]

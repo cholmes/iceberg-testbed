@@ -30,6 +30,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hydro_styles  # noqa: E402
+import hydro_thumbs  # noqa: E402
 import layout  # noqa: E402
 import prepare_hydro  # noqa: E402
 
@@ -169,11 +170,19 @@ def cut(name: str, *, force: bool = False) -> dict[str, Path]:
 def install(name: str, artifacts: dict[str, Path]) -> list[str]:
     """Put each artifact beside the real collection; return the repo-relative paths.
 
-    The PMTiles and the thumbnail are copied. The style is not: the one
-    `portolan add` writes is a placeholder that paints every feature a flat
-    `#3388ff`, identical on all eleven siblings, so `hydro_styles.write()`
-    writes this collection's own data-driven style over it instead. Cutting
-    tiles therefore cannot quietly put the placeholder back.
+    Only the PMTiles is copied from what `portolan add` produced. The other
+    two artifacts it writes are not published:
+
+    * its **style** is a placeholder painting every feature a flat
+      `#3388ff`, identical on all eleven siblings, so `hydro_styles.write()`
+      writes this collection's own data-driven style instead;
+    * its **thumbnail** draws a leading subset of a large table's rows, and
+      these tables are Hilbert-sorted, so for `nhd-flowline` and
+      `nhdplus-catchment` it drew three disconnected patches of California.
+      Those two were withheld by hand and the collections went out with no
+      thumbnail at all. `hydro_thumbs.py` renders from the finished archive,
+      where no subset is possible, and `install` publishes that -- so the
+      withholding is no longer something a person has to remember to do.
     """
     written = []
     for kind, src in artifacts.items():
@@ -182,6 +191,15 @@ def install(name: str, artifacts: dict[str, Path]) -> list[str]:
         dest.parent.mkdir(parents=True, exist_ok=True)
         if kind == "style":
             hydro_styles.write(name)
+        elif kind == "thumbnail":
+            rendered = hydro_thumbs.rendered_path(name)
+            if not rendered.is_file() or rendered.stat().st_size == 0:
+                raise SystemExit(
+                    f"{name}: no rendered thumbnail at {rendered}. Start a chiitiler "
+                    f"server and run `python scripts/hydro_thumbs.py {name}`; the "
+                    f"thumbnail `portolan add` drew is not published."
+                )
+            shutil.copyfile(rendered, dest)
         else:
             shutil.copyfile(src, dest)
         written.append(rel)

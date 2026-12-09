@@ -193,10 +193,10 @@
         "style",
         "default"
       ],
-      "title": "NHD area features, hydrologic region 18 (California): default MapLibre style",
-      "description": "The MapLibre GL style a client draws the vector tiles with when the reader picks none.",
-      "file:size": 457,
-      "file:checksum": "122023d3c3f6f429534d95ee34c45eb5a7c7dbc062ddff0259188035e6bdced95273"
+      "title": "Water-surface areas by type (NHD area features, hydrologic region 18 (California))",
+      "description": "Fill and outline are the `FType` feature type: sand washes (484), pale blue inundation areas (403), indigo stream and river surfaces (460), olive foreshore (364), rose canals and ditches (336), purple rapids (431), wine dams and weirs (343), teal sea and ocean (445), green spillways (455). The eight types with fewer than sixty features each are grey. `nhd-fcode` decodes the codes.",
+      "file:size": 1729,
+      "file:checksum": "12209d855f665687b5415a914dd4553f3822b95a7e92e9d1de354478cca69fb2ffd7"
     },
     "thumbnail": {
       "href": "./nhd-area.thumb.jpg",
@@ -205,9 +205,9 @@
         "thumbnail"
       ],
       "title": "NHD area features, hydrologic region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, rendered at the collection's full extent.",
-      "file:size": 18526,
-      "file:checksum": "1220b7f146c972a5c335048e0734d5c31bb6311c1cff55d71d7ff8c10ca8972684ca"
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "file:size": 141910,
+      "file:checksum": "12204e1b7cf8b4e6abe5bac0ac2ef9d8d696f6fa3b85ac4e1259e5a4aaf3618df702"
     }
   },
   "links": [

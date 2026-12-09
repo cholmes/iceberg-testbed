@@ -194,10 +194,10 @@
         "style",
         "default"
       ],
-      "title": "Watershed Boundary Dataset HU8 subbasins, region 18 (California): default MapLibre style",
-      "description": "The MapLibre GL style a client draws the vector tiles with when the reader picks none.",
-      "file:size": 454,
-      "file:checksum": "12202ac414d7adff02d7a318609be41b52ef4cba80604a4a69cea46fb492e862e337"
+      "title": "Subbasin boundaries by area (Watershed Boundary Dataset HU8 subbasins, region 18 (California))",
+      "description": "One hue per watershed-boundary level so the six nested levels do not read as one dataset, with the outline weight heaviest at the coarsest level. Within this level the fill steps on `AreaSqKm` at 1,500, 2,600, 4,000 km2, which are this level's own quartiles. Each polygon is one subbasin, keyed by `HUC8`.",
+      "file:size": 1152,
+      "file:checksum": "1220c309d6d0d68086e838ec65415bb84a85ef73b2508afaa01036d9920ae612664e"
     },
     "thumbnail": {
       "href": "./wbd-hu8.thumb.jpg",
@@ -206,9 +206,9 @@
         "thumbnail"
       ],
       "title": "Watershed Boundary Dataset HU8 subbasins, region 18 (California): thumbnail",
-      "description": "A still of the default style over this table's own tiles, rendered at the collection's full extent.",
-      "file:size": 20148,
-      "file:checksum": "1220ba42c459434a22b2b52d822929d74ddecf582f79984d7d037f3455b5fc8e3bf9"
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray, `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "file:size": 71787,
+      "file:checksum": "12208f4a20632e6dccd85c978ab130e8f8375692f4b72fe200f0be82d0de3aa5948a"
     }
   },
   "links": [

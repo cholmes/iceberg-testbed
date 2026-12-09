@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+import hydro_styles
+import hydro_thumbs
 import hydro_tiles
 import layout
 
@@ -13,10 +15,19 @@ def test_tiles_are_cut_for_the_eleven_spatial_tables_only():
     assert len(hydro_tiles.table_names()) == 11
 
 
-def _touched_artifacts(tmp_path, name):
-    """Three touched files standing in for what `cut` would have produced."""
+def _touched_artifacts(tmp_path, name, monkeypatch=None):
+    """Three touched files standing in for what `cut` would have produced.
+
+    A rendered thumbnail is put where `hydro_thumbs` writes them too:
+    `install` publishes that one, never the one `portolan add` drew.
+    """
     src = tmp_path / "scratch-src"
     src.mkdir()
+    if monkeypatch is not None:
+        thumbs = tmp_path / "rendered"
+        thumbs.mkdir()
+        (thumbs / f"{name}.thumb.jpg").write_bytes(b"rendered")
+        monkeypatch.setattr(hydro_thumbs, "THUMBS", thumbs)
     artifacts = {
         "pmtiles": src / f"{name}.pmtiles",
         "style": src / "default.json",
@@ -29,7 +40,7 @@ def _touched_artifacts(tmp_path, name):
 
 def test_install_puts_the_three_artifacts_where_layout_says(tmp_path, monkeypatch):
     monkeypatch.setattr(layout, "REPO", tmp_path)
-    artifacts = _touched_artifacts(tmp_path, "nhd-flowline")
+    artifacts = _touched_artifacts(tmp_path, "nhd-flowline", monkeypatch)
     written = hydro_tiles.install("nhd-flowline", artifacts)
     assert written == [
         "hydrography/nhd-flowline/nhd-flowline.pmtiles",
@@ -42,7 +53,7 @@ def test_install_puts_the_three_artifacts_where_layout_says(tmp_path, monkeypatc
 
 def test_nothing_is_written_inside_a_tables_location(tmp_path, monkeypatch):
     monkeypatch.setattr(layout, "REPO", tmp_path)
-    artifacts = _touched_artifacts(tmp_path, "nhd-flowline")
+    artifacts = _touched_artifacts(tmp_path, "nhd-flowline", monkeypatch)
     for p in hydro_tiles.install("nhd-flowline", artifacts):
         assert "/table/" not in p
 
@@ -480,3 +491,39 @@ def test_main_exits_non_zero_without_cutting_when_portolan_cannot_be_run(monkeyp
         hydro_tiles.main(["a"])
 
     assert "portolan not found" in str(excinfo.value)
+
+
+# --- The thumbnail published is the rendered one, never portolan's ---------
+
+
+def test_install_publishes_the_rendered_thumbnail_not_the_one_portolan_drew(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    artifacts = _touched_artifacts(tmp_path, "nhd-flowline", monkeypatch)
+    artifacts["thumbnail"].write_bytes(b"three patches of california")
+
+    hydro_tiles.install("nhd-flowline", artifacts)
+
+    published = tmp_path / layout.tiles_path("nhd-flowline", "thumbnail")
+    assert published.read_bytes() == b"rendered"
+
+
+def test_install_says_what_to_run_when_no_thumbnail_was_rendered(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    monkeypatch.setattr(hydro_thumbs, "THUMBS", tmp_path / "nothing-here")
+    artifacts = _touched_artifacts(tmp_path, "nhdplus-catchment")
+
+    with pytest.raises(SystemExit) as excinfo:
+        hydro_tiles.install("nhdplus-catchment", artifacts)
+
+    assert "hydro_thumbs.py nhdplus-catchment" in str(excinfo.value)
+
+
+def test_an_empty_rendered_thumbnail_is_refused_rather_than_published(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    artifacts = _touched_artifacts(tmp_path, "nhd-area", monkeypatch)
+    hydro_thumbs.rendered_path("nhd-area").write_bytes(b"")
+
+    with pytest.raises(SystemExit, match="no rendered thumbnail"):
+        hydro_tiles.install("nhd-area", artifacts)
