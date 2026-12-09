@@ -50,6 +50,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import layout  # noqa: E402
 import publish  # noqa: E402
+import file_meta  # noqa: E402
 from relocate import relocate, verify  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
@@ -309,6 +310,13 @@ def append(cfg: dict, *, published_root: str, stage: Path, upload: bool) -> int:
         raise SystemExit("relocation left a file:// path behind; refusing to upload")
 
     new_hint = (table_dir / "metadata" / "version-hint.text").read_text().strip()
+    # The new metadata.json, relocated: the exact bytes this run uploads, and
+    # the only place the new snapshot's own commit time is written down. The
+    # collection states both, so `updated` and the asset's file:size and
+    # file:checksum describe the snapshot the document describes.
+    new_metadata_path = table_dir / "metadata" / f"v{new_hint}.metadata.json"
+    snapshot_updated = file_meta.snapshot_time(json.loads(new_metadata_path.read_text()))
+    metadata_file_meta = file_meta.local_file_meta(new_metadata_path)
 
     ordered = publish.upload_order(files_to_publish(new_files, table_dir), table_dir)
 
@@ -329,6 +337,11 @@ def append(cfg: dict, *, published_root: str, stage: Path, upload: bool) -> int:
         # str(datetime) gives "2026-11-26 23:45:00", which is not valid STAC.
         "newest_row_time": newest.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "appended_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        # The snapshot's own commit time and the new metadata.json's own bytes,
+        # so the collection's `updated` and its iceberg asset's file metadata
+        # describe this snapshot rather than the clock or the last one.
+        "snapshot_updated": snapshot_updated,
+        "metadata_file_meta": metadata_file_meta,
         "upload_order": [str(p.relative_to(table_dir)) for p in ordered],
     }
     (stage / "upload-manifest.json").write_text(json.dumps(manifest, indent=2))
@@ -408,9 +421,21 @@ def update_collection(name: str, metadata_url: str, facts: dict) -> Path | None:
         return None
     doc = json.loads(path.read_text())
     doc["iceberg:metadata_location"] = metadata_url
-    doc.setdefault("assets", {}).setdefault("iceberg", {})["href"] = metadata_url
+    iceberg = doc.setdefault("assets", {}).setdefault("iceberg", {})
+    iceberg["href"] = metadata_url
+    # The asset now points at a different file, so its size and checksum are
+    # this run's measurement of that file or they are nothing: a size left over
+    # from the previous snapshot is a wrong size (PTL-LIV-002).
+    for field in ("file:size", "file:checksum"):
+        iceberg.pop(field, None)
+    iceberg.update(facts.get("metadata_file_meta") or {})
     doc["iceberg:current_snapshot_id"] = facts["current_snapshot_id"]
     doc["table:row_count"] = facts["total_rows"]
+    # When this copy of the data is as of: the new snapshot's commit time, the
+    # same field and the same derivation `build_catalog.py` uses for the other
+    # 27 collections.
+    if facts.get("snapshot_updated"):
+        doc["updated"] = facts["snapshot_updated"]
 
     interval = doc.setdefault("extent", {}).setdefault("temporal", {}).setdefault(
         "interval", [[None, None]]
