@@ -43,6 +43,9 @@ OSI_EXT = "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
 OSI_VERSION = "0.3.0.dev0"
 ICEBERG_MEDIA_TYPE = "application/vnd.apache.iceberg+json"
 SEMANTIC_MODEL_MEDIA_TYPE = "application/yaml"
+PMTILES_MEDIA_TYPE = "application/vnd.pmtiles"
+STYLE_MEDIA_TYPE = "application/vnd.mapbox.style+json"
+THUMBNAIL_MEDIA_TYPE = "image/jpeg"
 
 # The fallback license for a group whose tables have no source collection to
 # inherit one from. The group's own `tables.json` entry is read first; this
@@ -231,24 +234,25 @@ def lonlat_bbox(name: str, facts: dict, source: dict | None = None) -> list[floa
     projected table with no source collection to fall back to is an error
     rather than a silent wrong answer, because `group_bbox` is built from this.
     """
-    if facts["crs"] in LONLAT_CRS and facts["native_bounds"]:
+    if facts["crs"] not in LONLAT_CRS:
+        if source is None:
+            raise SystemExit(
+                f"{name}: CRS {facts['crs']} is not geographic and there is no source "
+                "collection to take a longitude/latitude bbox from"
+            )
+        return source["extent"]["spatial"]["bbox"][0]
+    if facts["native_bounds"]:
         return [round(v, 6) for v in facts["native_bounds"]]
-    if source is None:
-        raise SystemExit(
-            f"{name}: CRS {facts['crs']} is not geographic and there is no source "
-            "collection to take a longitude/latitude bbox from"
-        )
-    return source["extent"]["spatial"]["bbox"][0]
+    if source is not None:
+        return source["extent"]["spatial"]["bbox"][0]
+    raise SystemExit(
+        f"{name}: CRS {facts['crs']} is geographic, but no data file carries geometry "
+        "bounds in the manifest and there is no source collection to fall back to"
+    )
 
 
 @cache
-def group_bbox(group: str) -> list[float]:
-    """The union of the group's spatial tables' bboxes, rounded to six places.
-
-    This is the extent a collection with no geometry states: STAC requires
-    one, and the honest answer for an attribute table is the footprint of the
-    tables it joins to.
-    """
+def _group_bbox(group: str) -> tuple[float, ...]:
     boxes = [
         lonlat_bbox(name, table_facts(name, layout.entry(name)))
         for name in layout.tables_in_group(group)
@@ -256,12 +260,23 @@ def group_bbox(group: str) -> list[float]:
     ]
     if not boxes:
         raise SystemExit(f"group {group!r} has no spatial table to take an extent from")
-    return [
+    return (
         round(min(b[0] for b in boxes), 6),
         round(min(b[1] for b in boxes), 6),
         round(max(b[2] for b in boxes), 6),
         round(max(b[3] for b in boxes), 6),
-    ]
+    )
+
+
+def group_bbox(group: str) -> list[float]:
+    """The union of the group's spatial tables' bboxes, rounded to six places.
+
+    This is the extent a collection with no geometry states: STAC requires
+    one, and the honest answer for an attribute table is the footprint of the
+    tables it joins to. Measured once per group and handed out as a fresh list,
+    so the four documents that state it cannot share one object.
+    """
+    return list(_group_bbox(group))
 
 
 USGS_CITATION = (
@@ -298,6 +313,11 @@ def group_license(group: str) -> str:
     return license_id
 
 
+def catalog_table(name: str) -> str:
+    """The table's name inside its namespace, as a query against the catalog spells it."""
+    return layout.table_id(name).split(".")[-1]
+
+
 def table_title(name: str) -> str:
     """The collection title for a table with no source collection to take one from."""
     return layout.entry(name).get("title") or name
@@ -332,13 +352,20 @@ def preparation_paragraph(name: str) -> str:
     mz = SOURCE_HAS_MZ.get(name)
     if mz == "zm":
         sentences.append(
-            "Geometry is 2D: the source's M measure along the reach has no home in "
-            "GeoParquet, and the nominal Z the layer carries alongside it (every value 0) "
-            "was dropped with it."
+            "Geometry is 2D. The source layer carries an M measure and a Z, and DuckDB 2.0.1 "
+            "cannot write the M: an XYM or XYZM geometry copied to Parquet with the spatial "
+            "extension loaded comes back as a plain `BLOB` that the GeoParquet `geo` metadata "
+            "does not list as a geometry column at all, while the same geometry without M "
+            "round-trips as `GEOMETRY`. Both formats allow M; this writer is what loses it. "
+            "The build therefore forced every layer to 2D with `ST_Force2D`, Z included (the Z "
+            "values sampled were 0). The cost is linear referencing: M in NHD is the measure "
+            "along the reach, so an event cannot be located by measure from this table."
         )
     elif mz == "z":
         sentences.append(
-            "Geometry is 2D: the nominal Z the source layer carries (every value 0) was dropped."
+            "Geometry is 2D. The source layer carries a Z (the Z values sampled were 0), which "
+            "DuckDB 2.0.1 does write, but `ST_Force2D` was applied to every layer so that every "
+            "table in the group has the same dimensionality."
         )
 
     sentences.append("`OBJECTID` was dropped.")
@@ -355,10 +382,6 @@ def preparation_paragraph(name: str) -> str:
         source_column = SOURCE_GEOMETRY_COLUMN.get(name, "Shape")
         sentences.append(
             f"The geometry column was renamed to `geometry` from the source's `{source_column}`."
-        )
-        sentences.append(
-            "In DuckDB 2.0.1 its type prints as `GEOMETRY('EPSG:4269')` only when the spatial "
-            "extension is loaded; without it the printed type carries the full PROJJSON."
         )
 
     if name.startswith("wbd-hu"):
@@ -416,9 +439,11 @@ def relation_summary(name: str) -> tuple[list[dict], str]:
     bullets = []
     for relation in relations.relations_of(name):
         other = relation["to"] if relation["from"] == name else relation["from"]
+        # Qualified with the catalog's own table names, so a bullet pastes
+        # straight into a query against the attached catalog.
         pairs = ", ".join(
-            f"{relations.column_sql(relation['from'], from_column)} = "
-            f"{relations.column_sql(relation['to'], to_column)}"
+            f"{relations.column_sql(relation['from'], from_column, catalog_table(relation['from']))} = "
+            f"{relations.column_sql(relation['to'], to_column, catalog_table(relation['to']))}"
             for from_column, to_column in zip(relation["from_columns"], relation["to_columns"])
         )
         # The left side of the join is always the relation's `from` table, so
@@ -437,25 +462,35 @@ def relation_summary(name: str) -> tuple[list[dict], str]:
         )
 
     prose = (
-        "**Relations.** Every count below was measured by joining the tables as written.\n"
-        + "\n".join(bullets)
+        "**Relations.** Every count below was measured by joining the tables as written. The "
+        "cardinality says how matched rows pair up, not coverage: where any row goes "
+        "unmatched the bullet says how many. The join is written with the catalog's table "
+        "names, so it can be pasted into a query against the attached catalog; a `WHERE` "
+        "filter is quoted as it is declared, unqualified.\n" + "\n".join(bullets)
     )
     return links, prose
 
 
 def no_geometry_paragraph(name: str) -> str:
-    """The sentence an attribute table carries in place of its geometry facts."""
-    columns = []
+    """The paragraph an attribute table carries in place of its geometry facts.
+
+    Each join column is named with the table it reaches, so a reader cannot
+    mistake the list for one composite key.
+    """
+    joins: list[str] = []
     for relation in relations.relations_of(name):
         side = "from_columns" if relation["from"] == name else "to_columns"
+        other = relation["to"] if relation["from"] == name else relation["from"]
         for column in relation[side]:
-            if column not in columns:
-                columns.append(column)
-    joined = ", ".join(f"`{c}`" for c in columns) or "the keys the relations below name"
+            pair = f"`{column}` to `{other}`"
+            if pair not in joins:
+                joins.append(pair)
+    joined = ", ".join(joins) or "the keys the relations below name"
     return (
-        "**No geometry.** This table carries no geometry column. Join it to the group's "
-        f"spatial tables on {joined} to put its rows on a map. The spatial extent stated "
-        "below is the whole group's footprint, not this table's."
+        "**No geometry.** This table carries no geometry column, so the spatial extent stated "
+        "here is the whole group's footprint rather than this table's. To put a row on a map, "
+        f"join {joined}. The group's footprint reaches past hydrologic region 18 because "
+        "`wbd-hu2` keeps the whole of the two neighbouring regions whose polygons touch it."
     )
 
 
@@ -466,12 +501,17 @@ def local_visual_assets(entry: dict) -> dict:
     so each `href` is relative to the collection. A file that is not in the
     working tree is simply absent: the PMTiles and thumbnails are published to
     the bucket but gitignored.
+
+    Only a group whose tiles this repo cuts itself has any, so a stray local
+    file under `standalone/` can never reach one of those 13 collections.
     """
     name = entry["name"]
+    if not layout.has_rest_catalog(layout.group_of(name)):
+        return {}
     specs = {
         f"{name}-tiles": ("pmtiles", PMTILES_MEDIA_TYPE, ["visual"]),
         "styles/default": ("style", STYLE_MEDIA_TYPE, ["style", "default"]),
-        "thumbnail": ("thumbnail", "image/jpeg", ["thumbnail"]),
+        "thumbnail": ("thumbnail", THUMBNAIL_MEDIA_TYPE, ["thumbnail"]),
     }
     assets = {}
     for key, (kind, media_type, roles) in specs.items():
@@ -553,6 +593,14 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         + (
             f"Geometry column `{facts['geometry']['name']}` of type `{facts['geometry']['type']}`, holding {geometry_types}. "
             if facts["geometry"]
+            else ""
+        )
+        # Said beside the column's type, where a reader meets it: without the
+        # source collection's own note there is nowhere else for it to go.
+        + (
+            f"DuckDB 2.0.1 prints that type as `GEOMETRY('{facts['crs']}')` only with the "
+            "spatial extension loaded; without it the printed type carries the whole PROJJSON. "
+            if facts["geometry"] and source is None
             else ""
         )
         + f"{len(facts['schema']['fields'])} top-level columns. "
@@ -654,6 +702,8 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
     if not facts["geometry"]:
         del collection["proj:code"]
         del collection["table:primary_geometry"]
+        # Nothing projection-shaped is left for a validator to check.
+        collection["stac_extensions"].remove(PROJ_EXT)
     if source_url is not None:
         collection["links"].append(
             {"rel": "via", "href": source_url, "type": "application/json", "title": "The source collection this table was converted from"}
@@ -720,10 +770,6 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         "metadata_url": metadata_url,
     }
     return collection, summary
-
-
-PMTILES_MEDIA_TYPE = "application/vnd.pmtiles"
-STYLE_MEDIA_TYPE = "application/vnd.mapbox.style+json"
 
 
 def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
@@ -844,8 +890,11 @@ def root_description(summaries: list[dict], children: dict[str, list]) -> str:
     than claiming one access path for everything.
     """
     total_rows = sum(s["rows"] for s in summaries)
+    row_counts = [s["rows"] for s in summaries] or [0]
     no_geometry = sum(1 for s in summaries if not layout.is_spatial(s["name"]))
     crs_count = len({s.get("crs") for s in summaries if s.get("crs")})
+    versioned = sum(1 for s in summaries if layout.is_versioned(s["name"]))
+    live = sum(1 for s in summaries if layout.entry(s["name"]).get("live"))
     return (
         f"{len(summaries)} static Apache Iceberg v3 tables, {total_rows:,} rows in all, "
         "for testing Iceberg support in Portolan and in browser clients. Each table is real "
@@ -860,10 +909,19 @@ def root_description(summaries: list[dict], children: dict[str, list]) -> str:
         "protocol's read endpoints, so one `ATTACH` with no credentials and no running "
         "service reaches all of them. Their keys and the joins between them are written down "
         "in an Apache Ossie semantic model that every collection in the group links to. The "
-        f"tables are chosen to differ: 87 rows to 58 million, points, lines and polygons, "
-        f"{no_geometry} attribute tables with no geometry at all, {crs_count} coordinate "
-        "reference systems, and three tables with snapshot histories, one of which a "
-        "scheduled job appends a new snapshot to every day."
+        f"tables are chosen to differ: {min(row_counts):,} rows to {max(row_counts):,}, points, "
+        f"lines and polygons, {no_geometry} attribute tables with no geometry at all, "
+        f"{crs_count} coordinate reference systems, and "
+        + (
+            f"{versioned} table with a snapshot history"
+            if versioned == 1
+            else f"{versioned} tables with snapshot histories"
+        )
+        + (
+            f", {live} of which a scheduled job appends a new snapshot to every day."
+            if live
+            else "."
+        )
     )
 
 

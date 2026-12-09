@@ -250,6 +250,8 @@ def test_a_collection_with_no_geometry_states_the_groups_extent():
     doc, _ = build_catalog.build_collection(layout.entry("nhd-fcode"))
     assert "table:primary_geometry" not in doc
     assert "proj:code" not in doc
+    # nothing projection-shaped is left to validate against
+    assert build_catalog.PROJ_EXT not in doc["stac_extensions"]
     assert doc["extent"]["spatial"]["bbox"] == [build_catalog.group_bbox("hydrography")]
     assert "no geometry" in doc["description"]
 
@@ -319,8 +321,13 @@ def test_the_relation_prose_states_the_join_and_the_measured_counts():
     relations_para = next(
         p for p in doc["description"].split("\n\n") if p.startswith("**Relations.**")
     )
-    assert "SUBSTRING(ReachCode, 1, 8)" in relations_para
+    # qualified with the catalog's table names, so a bullet can be pasted into
+    # a query against the attached catalog
+    assert 'SUBSTRING(nhd_flowline."ReachCode", 1, 8) = wbd_hu8."HUC8"' in relations_para
+    assert 'nhdplus_flowline_vaa."NHDPlusID" = nhd_flowline."NHDPlusID"' in relations_para
     assert "71,538" in doc["description"]
+    # the preamble says what a cardinality does and does not claim
+    assert "coverage" in relations_para
 
 
 @needs_tables
@@ -343,6 +350,20 @@ def test_the_preparation_paragraph_states_the_source_and_what_was_changed():
     assert "EPSG:4269" in prep and "2D" in prep
     assert "OBJECTID" in prep and "BIGINT" in prep
     assert "renamed" in prep
+    # the M was dropped because DuckDB 2.0.1's Parquet writer degrades an
+    # M-bearing geometry to an untyped BLOB, not because a format forbids M
+    assert "BLOB" in prep
+    assert "no home in GeoParquet" not in prep
+    # what the drop costs the reader
+    assert "linear referencing" in prep
+    # the Z check sampled rows, so the sentence says so
+    assert "sampled" in prep and "every value 0" not in prep
+    # the DuckDB printing note belongs with the column, not with the provenance
+    assert "PROJJSON" not in prep
+    written = next(
+        p for p in doc["description"].split("\n\n") if p.startswith("**The table, as written.**")
+    )
+    assert "PROJJSON" in written and "GEOMETRY('EPSG:4269')" in written
 
 
 @needs_tables
@@ -436,6 +457,79 @@ def test_regenerating_leaves_the_standalone_collections_byte_identical():
         assert json.dumps(doc, indent=2, ensure_ascii=False) + "\n" == committed, name
 
 
+@needs_tables
+def test_every_hydrography_collection_is_titled_rather_than_named():
+    for name in layout.tables_in_group("hydrography"):
+        doc, _ = build_catalog.build_collection(layout.entry(name))
+        assert doc["title"] != doc["id"], name
+        assert doc["title"] == layout.entry(name)["title"], name
+
+
+@needs_tables
+def test_a_related_link_carries_the_other_collections_title():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-fcode"))
+    link = next(l for l in doc["links"] if l.get("href") == "../nhd-flowline/collection.json")
+    assert link["title"] == layout.entry("nhd-flowline")["title"]
+
+
+@needs_tables
+def test_the_relation_wording_says_which_side_joins_to_which():
+    # nhd-fcode is the `to` side of every relation it takes part in
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-fcode"))
+    relations_para = next(
+        p for p in doc["description"].split("\n\n") if p.startswith("**Relations.**")
+    )
+    assert "`nhd-flowline` joins to this table" in relations_para
+    assert "This table joins to `nhd-flowline`" not in relations_para
+    assert 'nhd_flowline."FCode" = nhd_fcode."FCode"' in relations_para
+
+
+@needs_tables
+def test_the_no_geometry_paragraph_names_the_table_each_column_joins_to():
+    doc, _ = build_catalog.build_collection(layout.entry("nhdplus-flowline-vaa"))
+    para = next(p for p in doc["description"].split("\n\n") if p.startswith("**No geometry.**"))
+    assert "`NHDPlusID` to `nhd-flowline`" in para
+    assert "`VPUID` to `wbd-hu4`" in para
+    # and why the stated extent reaches past region 18
+    assert "wbd-hu2" in para
+
+
+@needs_tables
+def test_the_pmtiles_link_appears_with_the_tiles_asset(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    collection_dir = tmp_path / "hydrography" / "nhd-flowline"
+    collection_dir.mkdir(parents=True)
+    (collection_dir / "nhd-flowline.pmtiles").write_bytes(b"pm")
+
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    link = next(l for l in doc["links"] if l["rel"] == "pmtiles")
+    assert link["href"] == "./nhd-flowline.pmtiles"
+    assert link["type"] == "application/vnd.pmtiles"
+    assert link["pmtiles:layers"] == doc["assets"]["nhd-flowline-tiles"]["pmtiles:layers"]
+
+
+def test_a_stray_local_file_under_standalone_cannot_reach_its_collection(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    collection_dir = tmp_path / "standalone" / "ch-aerodromes"
+    collection_dir.mkdir(parents=True)
+    (collection_dir / "ch-aerodromes.pmtiles").write_bytes(b"pm")
+
+    assert build_catalog.local_visual_assets(layout.entry("ch-aerodromes")) == {}
+
+
+def test_a_geographic_table_with_no_manifest_bounds_names_the_real_cause():
+    facts = {"crs": "EPSG:4269", "native_bounds": None}
+    with pytest.raises(SystemExit, match="geometry bounds"):
+        build_catalog.lonlat_bbox("nhd-flowline", facts, None)
+
+
+@needs_tables
+def test_the_group_bbox_is_a_fresh_list_each_time():
+    first = build_catalog.group_bbox("hydrography")
+    first[0] = 999.0
+    assert build_catalog.group_bbox("hydrography")[0] != 999.0
+
+
 def test_an_epsg_4269_table_states_its_own_manifest_bounds():
     facts = {"crs": "EPSG:4269",
              "native_bounds": [-124.4820034, 32.5288315, -114.1312108, 43.3251756]}
@@ -458,3 +552,19 @@ def test_the_root_description_names_both_groups_and_the_static_catalog():
     assert layout.catalog_base("hydrography") in text
     assert "a client needs only the metadata.json URL" not in text
     assert "209 rows in all" in text
+
+
+def test_the_root_description_measures_its_own_range_and_history_count():
+    summaries = [
+        {"name": "wbd-hu2", "rows": 3, "crs": "EPSG:4269"},
+        {"name": "airports-edits", "rows": 2290, "crs": "OGC:CRS84"},
+        {"name": "firms-detections-2025", "rows": 58352900, "crs": "OGC:CRS84"},
+        {"name": "nhd-fcode", "rows": 122, "crs": None},
+    ]
+    children = {"standalone": [("airports-edits", "a")], "hydrography": [("wbd-hu2", "w")]}
+    text = build_catalog.root_description(summaries, children)
+    # the smallest table in the set is 3 rows, not the 87 this used to claim
+    assert "3 rows to 58,352,900" in text
+    assert "87 rows to 58 million" not in text
+    # airports-edits is the only versioned table in this set
+    assert "1 table with a snapshot history" in text

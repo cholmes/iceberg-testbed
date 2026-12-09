@@ -233,28 +233,31 @@
     {
       "name": "nhd-flowline",
       "group": "hydrography",
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California)",
       "source_layer": "NHDFlowline",
       "keywords": [
         "lines",
         "large",
         "california"
       ],
-      "tests": "1,943,065 flowline segments: the largest geometry table in the group, and the one most other tables join against."
+      "tests": "1,943,065 flowline segments, more rows than any other table here that carries geometry, and the table most of the others join against."
     },
     {
       "name": "nhdplus-catchment",
       "group": "hydrography",
+      "title": "NHDPlus HR catchments, hydrologic region 18 (California)",
       "source_layer": "NHDPlusCatchment",
       "keywords": [
         "polygons",
         "large",
         "california"
       ],
-      "tests": "1,829,200 catchment polygons, one per flowline, joined to it by COMID."
+      "tests": "1,829,200 catchment polygons joined to the flowlines by `NHDPlusID`: most flowlines have exactly one, 115,730 have none, and a few identifiers repeat here, so `NHDPlusID` is not a key."
     },
     {
       "name": "nhd-waterbody",
       "group": "hydrography",
+      "title": "NHD waterbodies, hydrologic region 18 (California)",
       "source_layer": "NHDWaterbody",
       "keywords": [
         "polygons",
@@ -266,6 +269,7 @@
     {
       "name": "nhd-area",
       "group": "hydrography",
+      "title": "NHD area features, hydrologic region 18 (California)",
       "source_layer": "NHDArea",
       "keywords": [
         "polygons",
@@ -277,6 +281,7 @@
     {
       "name": "nhdplus-sink",
       "group": "hydrography",
+      "title": "NHDPlus HR sinks, hydrologic region 18 (California)",
       "source_layer": "NHDPlusSink",
       "keywords": [
         "points",
@@ -288,6 +293,7 @@
     {
       "name": "nhdplus-flowline-vaa",
       "group": "hydrography",
+      "title": "NHDPlus HR flowline value-added attributes, hydrologic region 18 (California)",
       "no_geometry": true,
       "source_layer": "NHDPlusFlowlineVAA",
       "keywords": [
@@ -296,11 +302,12 @@
         "attribute-table",
         "california"
       ],
-      "tests": "1,871,527 rows of value-added attributes (stream order, slope, mean annual flow) keyed by COMID, with no geometry of its own: a client must join it to nhd-flowline to map it."
+      "tests": "1,871,527 rows of value-added attributes (stream order, slope, total upstream drainage area) keyed by `NHDPlusID`, with no geometry of its own: a client must join it to nhd-flowline to map it."
     },
     {
       "name": "nhdplus-flow",
       "group": "hydrography",
+      "title": "NHDPlus HR flow network (flowline to flowline), hydrologic region 18 (California)",
       "no_geometry": true,
       "source_layer": "NHDPlusFlow",
       "keywords": [
@@ -315,6 +322,7 @@
     {
       "name": "nhdplus-eromma",
       "group": "hydrography",
+      "title": "NHDPlus HR EROM mean annual flow estimates, hydrologic region 18 (California)",
       "no_geometry": true,
       "source_layer": "NHDPlusEROMMA",
       "keywords": [
@@ -323,11 +331,12 @@
         "attribute-table",
         "california"
       ],
-      "tests": "1,871,527 rows of modeled runoff and streamflow estimates (EROM) keyed by COMID, with no geometry."
+      "tests": "1,871,527 rows of modeled runoff and streamflow estimates (EROM) keyed by `NHDPlusID`, with no geometry."
     },
     {
       "name": "nhd-fcode",
       "group": "hydrography",
+      "title": "NHD feature code lookup",
       "no_geometry": true,
       "source_layer": "NHDFCode",
       "keywords": [
@@ -336,11 +345,12 @@
         "attribute-table",
         "lookup-table"
       ],
-      "tests": "122 rows: the lookup table decoding every FCode used elsewhere in the group into a feature type and description."
+      "tests": "122 rows: the lookup table decoding every FCode used elsewhere in the group into a description and the attributes behind it, such as hydrographic category, construction material and operational status."
     },
     {
       "name": "wbd-hu2",
       "group": "hydrography",
+      "title": "Watershed Boundary Dataset HU2 regions touching region 18 (California)",
       "source_layer": "WBDHU2",
       "keywords": [
         "polygons",
@@ -353,6 +363,7 @@
     {
       "name": "wbd-hu4",
       "group": "hydrography",
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)",
       "source_layer": "WBDHU4",
       "keywords": [
         "polygons",
@@ -365,6 +376,7 @@
     {
       "name": "wbd-hu6",
       "group": "hydrography",
+      "title": "Watershed Boundary Dataset HU6 basins, region 18 (California)",
       "source_layer": "WBDHU6",
       "keywords": [
         "polygons",
@@ -377,6 +389,7 @@
     {
       "name": "wbd-hu8",
       "group": "hydrography",
+      "title": "Watershed Boundary Dataset HU8 subbasins, region 18 (California)",
       "source_layer": "WBDHU8",
       "keywords": [
         "polygons",
@@ -389,6 +402,7 @@
     {
       "name": "wbd-hu10",
       "group": "hydrography",
+      "title": "Watershed Boundary Dataset HU10 watersheds, region 18 (California)",
       "source_layer": "WBDHU10",
       "keywords": [
         "polygons",
@@ -401,6 +415,7 @@
     {
       "name": "wbd-hu12",
       "group": "hydrography",
+      "title": "Watershed Boundary Dataset HU12 subwatersheds, region 18 (California)",
       "source_layer": "WBDHU12",
       "keywords": [
         "polygons",
