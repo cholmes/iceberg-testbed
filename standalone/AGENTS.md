@@ -1,0 +1,47 @@
+# Standalone tables: agent guide
+
+[Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/catalog.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
+
+No catalog, no credential, one URL per table. Each collection's `iceberg:metadata_location` is the file to hand a reader; its README's quickstart is that query, already run. Three of the 13 have more than one snapshot, and one of those is still being appended to.
+
+## Recipes
+
+Each one was run against the published tables and states what it returned.
+
+### Read an earlier snapshot of a versioned table
+
+`airports-edits` has six snapshots, one per kind of edit. Iceberg's snapshot history is what makes the older state readable; the version given here is the table's current snapshot, so the result matches the collection's `table:row_count`.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT count(*) AS rows_in_the_current_snapshot
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table');
+```
+
+Returns 2290.
+
+### Prune 58 million rows to one day
+
+The largest table in the catalog. The predicate is on a column the table is ordered by, so manifest and row-group statistics skip most of the file rather than reading it.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT acq_date, count(*) AS detections
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table')
+WHERE acq_date = DATE '2025-08-15'
+GROUP BY 1;
+```
+
+Returns 1 row; the first is acq_date = 2025-08-15, detections = 228863.
+
+## What will surprise a client
+
+**Summing record_count overstates a versioned table.** `airports-edits` is format version 3 with a deletion vector: its data files hold 3,006 rows and the table has 2,290. A reader that adds up `record_count` across data files without applying the deletes gets the larger number, and nothing errors.
+
+**Two tables are in US survey feet.** `east-hampton-flood-zones` is `EPSG:2263` and `sandy-parcels` is `EPSG:3566`. Their manifest bounds are in feet, not degrees, so a client that reads the bounds as longitude and latitude will place them off the coast of Africa.
+
+**One table changes under you.** `firms-detections-live` gains a snapshot most days. Its `iceberg:metadata_location` names the current metadata file and changes with it; reading the table's directory instead follows `version-hint.text` and does not go stale. Previously published files are never rewritten, so an old snapshot stays readable.
+
+**The visuals are borrowed.** Every collection here references the PMTiles, styles and thumbnail of the collection it was converted from, in place on the source catalog rather than copied. Four of them cover more or different data than the table does, and each of those says so in the asset's own description.

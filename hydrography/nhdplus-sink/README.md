@@ -1,0 +1,115 @@
+# NHDPlus HR sinks, hydrologic region 18 (California)
+
+[Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-sink/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
+
+Points where the flow network stops without reaching a flowline: a sinkhole, a closed basin floor, a place the mapping ends.
+
+29,270 rows. Produced by [U.S. Geological Survey](https://www.usgs.gov/national-hydrography). The data starts at 2025-02-01 and has no stated end; the current snapshot was committed 2026-12-09.
+
+**Licence:** `other`. The [publisher's own terms](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits) are the licence.
+
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys, the quirks and the recipes.
+
+## What this describes
+
+Most of a drainage network eventually reaches the sea. In the south east of region 18 much of it does not: the Amargosa drains into Death Valley, the Mojave into a dry lake, and smaller washes into their own basins. NHDPlus marks each of those terminations with a sink point, so that the flow-direction grid has somewhere to send the water and the catchment delineation has an outlet to work towards.
+
+`PurpCode` says why a sink is there, and the mixture tells you something about the terrain: a karst sinkhole is a different kind of ending from a playa, and a HU12 centroid is not a hydrologic feature at all but a processing device.
+
+This table is reachable two ways. Through the group's static Iceberg REST catalog at `https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest`, namespace `nhdplus_hr`, which is how the joins below are written; or on its own, by handing [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-sink/table/metadata/d76951b7-6bb3-4787-bbd1-d536fbe31140.metadata.json) to a reader that takes one. Neither needs a credential.
+
+## Quickstart
+
+### Why each sink is there
+
+One column, grouped over the whole table. The whole table is two row groups.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+ATTACH 'hydro' AS hydro (TYPE iceberg,
+  ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+  AUTHORIZATION_TYPE 'none');
+
+SELECT "PurpCode", count(*) AS sinks
+FROM hydro.nhdplus_hr.nhdplus_sink
+GROUP BY 1
+ORDER BY sinks DESC
+LIMIT 5;
+```
+
+Returns 5 rows; the first is PurpCode = SE, sinks = 27302.
+
+## Schema
+
+11 columns. The geometry is in `geometry`, `proj:code` `EPSG:4269`.
+
+| Column | Type | What it holds | Read from |
+| --- | --- | --- | --- |
+| `NHDPlusID` | `long` | The identifier shared with the catchment the sink drains into, when one exists; not unique because a few sinks were assigned a duplicate NHDPlusID. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+| `GridCode` | `int` | A compacted numeric identifier of the sink's catchment, unique within its VPU (not nationally unique). | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+| `PurpCode` | `string` | A 2-letter code describing why this point was created as a sink. | [Table 30 (Purpose code domains)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+| `FeatureID` | `double` | The identifier of the related feature named by SourceFC (for example a flowline's or waterbody's own identifier); stored as a double because it is copied directly from that feature's identifier field. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+| `SourceFC` | `string` | Which feature class FeatureID refers into. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+| `RPUID` | `string` | The raster-processing unit (a subdivision of the VPU used for the DEM/hydro-enforcement rasters) this sink was processed in. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+| `StatusFlag` | `string` | A flag reserved for the NHDPlus HR production process. Every one of the 29,270 sinks here is StatusFlag=N. | [Table 31 (StatusFlag domain)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+| `Catchment` | `int` | Whether this sink feature receives its own catchment polygon. Every one of the 29,270 sinks here is Catchment=1. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+| `Burn` | `int` | Whether this sink feature was hydro-enforced (burned into the DEM used to derive flow direction). Every one of the 29,270 sinks here is Burn=1. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). | [NHD Data Dictionary — Feature Classes, VPUID](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
+| `geometry` | `geometry(EPSG:4269)` | The feature's point geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group. | measured, see below |
+
+### Coded columns
+
+The values these columns hold, as the publisher's code list defines them.
+
+`PurpCode` ([Table 30 (Purpose code domains)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf)):
+
+- `SC`: NHDWaterbody closed lake (17 rows here)
+- `SD`: Topographic depression (3 rows here)
+- `SE`: Network end (27,302 rows here)
+- `SH`: 12-digit hydrologic unit (HU12) polygon minimum point or centroid (18 rows here)
+- `SO`: Other sink (5 rows here)
+- `SP`: NHDWaterbody playa (1,925 rows here)
+
+`SourceFC` ([Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf)):
+
+- `BurnWaterbody`: FeatureID refers to an NHDPlusBurnWaterbody feature (1,942 rows here)
+- `NHDFlowline`: FeatureID refers to an NHDFlowline feature (27,302 rows here)
+- `WBDHUC12 ElevMin`: FeatureID refers to a WBDHU12 polygon's minimum-elevation point (18 rows here)
+
+`StatusFlag` ([Table 31 (StatusFlag domain)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf)):
+
+- `A`: Add
+- `C`: Change
+- `D`: Delete
+- `N`: Not set
+
+`Catchment` ([Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf)):
+
+- `0`: No catchment
+- `1`: Receives a catchment
+
+`Burn` ([Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf)):
+
+- `0`: Not hydro-enforced
+- `1`: Hydro-enforced
+
+### Columns read from the data
+
+No page opened defines these; the query beside each one is where its description comes from.
+
+`geometry`: Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py.
+
+```text
+SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.nhdplus_sink) WHERE column_name = 'geometry'
+```
+
+## Known limitations
+
+- A sink's catchment is in `nhdplus-catchment` with `SourceFC = 'NHDPlusSink'`, 1,865 rows. Joining this table to `nhd-flowline` on `NHDPlusID` matches nothing, by design: a sink is where there is no flowline.
+- `FeatureID` is stored as DOUBLE in the source and was left as DOUBLE here, unlike `NHDPlusID`, which was cast to BIGINT after checking every row. Comparing a `FeatureID` for equality is comparing floating point.
+- This is region 18 only, so a sink here is a termination within California's hydrologic boundary, not necessarily a termination of the national network.
+
+## Sources
+
+- [Moore and others, 2025, User's Guide for the NHDPlus HR, tables 8 and 30](https://doi.org/10.3133/sir20255031). Table 8 is the NHDPlusSink feature class; table 30 is the PurpCode domain.
