@@ -1,0 +1,244 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+  ],
+  "id": "nhd-waterbody",
+  "title": "NHD waterbodies, hydrologic region 18 (California)",
+  "description": "112,407 lake and reservoir polygons.\n\n**Source and preparation.** USGS NHDPlus High Resolution for hydrologic region 18 (California), layer `NHDWaterbody` of each HU4 file geodatabase `NHDPLUS_H_<unit>_HU4_GDB.zip` for units 1801 to 1810, downloaded from `https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR/Beta/GDB/`. Public domain, produced by the U.S. Geological Survey. Cite Moore and others, 2025, USGS Scientific Investigations Report 2025-5031, `https://doi.org/10.3133/sir20255031`; the data DOI is `https://doi.org/10.5066/P9WF0BQI`. NHDPlus HR is frozen: USGS has published no update to it since February 2025. Coordinates are NAD83, EPSG:4269, as the source has them; nothing was reprojected. Geometry is 2D. The source layer carries a Z (the Z values sampled were 0), which DuckDB 2.0.1 does write, but `ST_Force2D` was applied to every layer so that every table in the group has the same dimensionality. DuckDB 2.0.1's `ST_IsValid` rejects 25 of this table's 112,407 geometries; the source has them so and nothing was repaired, so a reader that needs valid geometry should wrap the column in `ST_MakeValid`. `OBJECTID` was dropped. The identifier column `NHDPlusID` was cast from DOUBLE to BIGINT, after checking on every row that no value differs from its own floor. The geometry column was renamed to `geometry` from the source's `Shape`.\n\n**The table, as written.** 112,407 rows in 2 data files (53.1 MB, 22 row groups, ZSTD). Geometry column `geometry` of type `geometry(EPSG:4269)`, holding multipolygon. DuckDB 2.0.1 prints that type as `GEOMETRY('EPSG:4269')` only with the spatial extension loaded; without it the printed type carries the whole PROJJSON. 16 top-level columns. 1 snapshot. 2 of 2 data files carry geometry bounds in the manifest.\n\n**Relations.** Every count below was measured by joining the tables as written. The cardinality says how matched rows pair up, not coverage: where any row goes unmatched the bullet says how many. The join is written with the catalog's table names, so it can be pasted into a query against the attached catalog; a `WHERE` filter is quoted as it is declared, unqualified.\n- `nhd-flowline` joins to this table (ManyToOne) on `nhd_flowline.\"WBArea_Permanent_Identifier\" = nhd_waterbody.\"Permanent_Identifier\"`, over the rows where `WBArea_Permanent_Identifier IS NOT NULL`. 89,079 flowlines run through a waterbody by WBArea_Permanent_Identifier; together with the area join below, 407 flowlines that name one match neither.\n- This table joins to `nhd-fcode` (ManyToOne) on `nhd_waterbody.\"FCode\" = nhd_fcode.\"FCode\"`. Every waterbody's FCode decodes in nhd-fcode; all 112,407 rows match.\n- This table joins to `wbd-hu8` (ManyToOne) on `SUBSTRING(nhd_waterbody.\"ReachCode\", 1, 8) = wbd_hu8.\"HUC8\"`, over the rows where `ReachCode IS NOT NULL`. The first 8 characters of a waterbody's ReachCode match a wbd-hu8 HUC8 for all but 3 of 101,165 waterbodies with a non-null ReachCode.\n- This table joins to `wbd-hu4` (ManyToOne) on `nhd_waterbody.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every waterbody's VPUID matches a wbd-hu4 HUC4; all 112,407 rows match.",
+  "keywords": [
+    "hydrography",
+    "single-snapshot",
+    "polygons",
+    "medium",
+    "california"
+  ],
+  "license": "public-domain",
+  "providers": [
+    {
+      "name": "U.S. Geological Survey",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.usgs.gov/national-hydrography"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -124.397013,
+          32.277288,
+          -114.766519,
+          43.300038
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-02-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "proj:code": "EPSG:4269",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "nhdplus_hr.nhd_waterbody",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-waterbody/table/metadata/2227a25e-1f44-422b-b25c-b714fa2f247b.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "2542685865537064032",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 112407,
+  "table:columns": [
+    {
+      "name": "Permanent_Identifier",
+      "type": "string",
+      "description": "USGS's permanent feature identifier for this lake or reservoir polygon; not unique because features that straddle a processing unit boundary are split and share one identifier."
+    },
+    {
+      "name": "FDate",
+      "type": "timestamp",
+      "description": "The date USGS last reviewed or updated this feature's attribution."
+    },
+    {
+      "name": "Resolution",
+      "type": "int"
+    },
+    {
+      "name": "GNIS_ID",
+      "type": "string"
+    },
+    {
+      "name": "GNIS_Name",
+      "type": "string"
+    },
+    {
+      "name": "AreaSqKm",
+      "type": "double"
+    },
+    {
+      "name": "Elevation",
+      "type": "double"
+    },
+    {
+      "name": "ReachCode",
+      "type": "string",
+      "description": "The 14-digit reach code assigned to the waterbody, whose first 8 digits are the HUC8 it falls in."
+    },
+    {
+      "name": "FType",
+      "type": "int"
+    },
+    {
+      "name": "FCode",
+      "type": "int",
+      "description": "The 5-digit feature code that classifies the waterbody (lake, reservoir, etc.), looked up in nhd-fcode for its name."
+    },
+    {
+      "name": "VisibilityFilter",
+      "type": "int",
+      "description": "The minimum map scale at which USGS cartography draws this waterbody."
+    },
+    {
+      "name": "Shape_Length",
+      "type": "double",
+      "description": "The perimeter of the waterbody polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "Shape_Area",
+      "type": "double",
+      "description": "The area of the waterbody polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "NHDPlusID",
+      "type": "long"
+    },
+    {
+      "name": "VPUID",
+      "type": "string",
+      "description": "The vector processing unit this waterbody was processed in, matching a wbd-hu4 HUC4 code."
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(EPSG:4269)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-waterbody/table/metadata/2227a25e-1f44-422b-b25c-b714fa2f247b.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "semantic-model": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group",
+      "roles": [
+        "osi",
+        "semantic-model"
+      ]
+    },
+    "nhd-waterbody-tiles": {
+      "href": "./nhd-waterbody.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "pmtiles:layers": [
+        "nhd-waterbody"
+      ],
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+    },
+    "styles/default": {
+      "href": "./styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ]
+    },
+    "thumbnail": {
+      "href": "./nhd-waterbody.thumb.jpg",
+      "type": "image/jpeg",
+      "roles": [
+        "thumbnail"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "osi-semantic-model",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-flowline/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-fcode/collection.json",
+      "type": "application/json",
+      "title": "NHD feature code lookup"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu8/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU8 subbasins, region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu4/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./nhd-waterbody.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles cut from this table",
+      "pmtiles:layers": [
+        "nhd-waterbody"
+      ]
+    }
+  ],
+  "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",
+  "osi:version": "0.3.0.dev0",
+  "osi:semantic_model_href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml"
+}

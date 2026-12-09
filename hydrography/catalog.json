@@ -1,0 +1,117 @@
+{
+  "type": "Catalog",
+  "stac_version": "1.1.0",
+  "id": "iceberg-testbed-hydrography",
+  "title": "Hydrography: NHDPlus HR for California",
+  "description": "Fifteen tables from USGS NHDPlus High Resolution for hydrologic region 18 (California), published so that one `ATTACH` reaches all of them and the joins between them are written down. Eleven carry geometry in EPSG:4269; four are attribute tables with none. A static tree of JSON files under `iceberg-rest/` answers the read endpoints of the Iceberg REST catalog protocol, so a client attaches to plain object storage with no credentials and no running service. The keys and the relations are recorded in one Apache Ossie semantic model and summarised on each collection.",
+  "links": [
+    {
+      "rel": "root",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "osi-semantic-model",
+      "href": "./nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group"
+    },
+    {
+      "rel": "child",
+      "href": "./nhd-flowline/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./nhdplus-catchment/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR catchments, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./nhd-waterbody/collection.json",
+      "type": "application/json",
+      "title": "NHD waterbodies, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./nhd-area/collection.json",
+      "type": "application/json",
+      "title": "NHD area features, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./nhdplus-sink/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR sinks, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./nhdplus-flowline-vaa/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowline value-added attributes, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./nhdplus-flow/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flow network (flowline to flowline), hydrologic region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./nhdplus-eromma/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR EROM mean annual flow estimates, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./nhd-fcode/collection.json",
+      "type": "application/json",
+      "title": "NHD feature code lookup"
+    },
+    {
+      "rel": "child",
+      "href": "./wbd-hu2/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU2 regions touching region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./wbd-hu4/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./wbd-hu6/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU6 basins, region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./wbd-hu8/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU8 subbasins, region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./wbd-hu10/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU10 watersheds, region 18 (California)"
+    },
+    {
+      "rel": "child",
+      "href": "./wbd-hu12/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU12 subwatersheds, region 18 (California)"
+    }
+  ]
+}

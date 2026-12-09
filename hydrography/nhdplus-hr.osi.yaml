@@ -1,0 +1,1162 @@
+# Apache Ossie semantic model, schema https://raw.githubusercontent.com/apache/ossie/main/core-spec/ossie-schema.json, version 0.3.0.dev0.
+# Apache Ossie (Open Semantic Interchange) is incubating at the ASF with no
+# release yet; its schema may change.
+# Generated from scripts/relations.json by scripts/semantic_model.py --
+# edit that file and regenerate, not this one.
+version: 0.3.0.dev0
+name: nhdplus_hr
+description: The keys, derived join columns and measured relations between the fifteen
+  NHDPlus HR tables, used to build the semantic model, the collection prose and the
+  join checks.
+datasets:
+- name: nhd_flowline
+  source: nhdplus_hr.nhd_flowline
+  description: 1,943,065 flowline segments, more rows than any other table here that
+    carries geometry, and the table most of the others join against.
+  primary_key:
+  - NHDPlusID
+  fields:
+  - name: Enabled
+    expression:
+      sql: '"Enabled"'
+  - name: FCode
+    expression:
+      sql: '"FCode"'
+  - name: FDate
+    expression:
+      sql: '"FDate"'
+  - name: FType
+    expression:
+      sql: '"FType"'
+  - name: FlowDir
+    expression:
+      sql: '"FlowDir"'
+  - name: GNIS_ID
+    expression:
+      sql: '"GNIS_ID"'
+  - name: GNIS_Name
+    expression:
+      sql: '"GNIS_Name"'
+  - name: InNetwork
+    expression:
+      sql: '"InNetwork"'
+  - name: LengthKM
+    expression:
+      sql: '"LengthKM"'
+  - name: MainPath
+    expression:
+      sql: '"MainPath"'
+  - name: NHDPlusID
+    expression:
+      sql: '"NHDPlusID"'
+  - name: Permanent_Identifier
+    expression:
+      sql: '"Permanent_Identifier"'
+  - name: ReachCode
+    expression:
+      sql: '"ReachCode"'
+  - name: Resolution
+    expression:
+      sql: '"Resolution"'
+  - name: Shape_Length
+    expression:
+      sql: '"Shape_Length"'
+  - name: VPUID
+    expression:
+      sql: '"VPUID"'
+  - name: VisibilityFilter
+    expression:
+      sql: '"VisibilityFilter"'
+  - name: WBArea_Permanent_Identifier
+    expression:
+      sql: '"WBArea_Permanent_Identifier"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+  - name: huc8
+    expression:
+      sql: SUBSTRING(ReachCode, 1, 8)
+    description: The HUC8 the reach code begins with.
+- name: nhdplus_catchment
+  source: nhdplus_hr.nhdplus_catchment
+  description: '1,829,200 catchment polygons joined to the flowlines by `NHDPlusID`:
+    most flowlines have exactly one, 115,730 have none, and a few identifiers repeat
+    here, so `NHDPlusID` is not a key.'
+  fields:
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: GridCode
+    expression:
+      sql: '"GridCode"'
+  - name: NHDPlusID
+    expression:
+      sql: '"NHDPlusID"'
+  - name: SHAPE_Area
+    expression:
+      sql: '"SHAPE_Area"'
+  - name: SHAPE_Length
+    expression:
+      sql: '"SHAPE_Length"'
+  - name: SourceFC
+    expression:
+      sql: '"SourceFC"'
+  - name: VPUID
+    expression:
+      sql: '"VPUID"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+- name: nhd_waterbody
+  source: nhdplus_hr.nhd_waterbody
+  description: 112,407 lake and reservoir polygons.
+  fields:
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: Elevation
+    expression:
+      sql: '"Elevation"'
+  - name: FCode
+    expression:
+      sql: '"FCode"'
+  - name: FDate
+    expression:
+      sql: '"FDate"'
+  - name: FType
+    expression:
+      sql: '"FType"'
+  - name: GNIS_ID
+    expression:
+      sql: '"GNIS_ID"'
+  - name: GNIS_Name
+    expression:
+      sql: '"GNIS_Name"'
+  - name: NHDPlusID
+    expression:
+      sql: '"NHDPlusID"'
+  - name: Permanent_Identifier
+    expression:
+      sql: '"Permanent_Identifier"'
+  - name: ReachCode
+    expression:
+      sql: '"ReachCode"'
+  - name: Resolution
+    expression:
+      sql: '"Resolution"'
+  - name: Shape_Area
+    expression:
+      sql: '"Shape_Area"'
+  - name: Shape_Length
+    expression:
+      sql: '"Shape_Length"'
+  - name: VPUID
+    expression:
+      sql: '"VPUID"'
+  - name: VisibilityFilter
+    expression:
+      sql: '"VisibilityFilter"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+  - name: huc8
+    expression:
+      sql: SUBSTRING(ReachCode, 1, 8)
+    description: The HUC8 the reach code begins with.
+- name: nhd_area
+  source: nhdplus_hr.nhd_area
+  description: 13,245 polygons for areal water features too wide to draw as a flowline,
+    such as braided streams and inundation areas.
+  fields:
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: Elevation
+    expression:
+      sql: '"Elevation"'
+  - name: FCode
+    expression:
+      sql: '"FCode"'
+  - name: FDate
+    expression:
+      sql: '"FDate"'
+  - name: FType
+    expression:
+      sql: '"FType"'
+  - name: GNIS_ID
+    expression:
+      sql: '"GNIS_ID"'
+  - name: GNIS_Name
+    expression:
+      sql: '"GNIS_Name"'
+  - name: NHDPlusID
+    expression:
+      sql: '"NHDPlusID"'
+  - name: Permanent_Identifier
+    expression:
+      sql: '"Permanent_Identifier"'
+  - name: Resolution
+    expression:
+      sql: '"Resolution"'
+  - name: Shape_Area
+    expression:
+      sql: '"Shape_Area"'
+  - name: Shape_Length
+    expression:
+      sql: '"Shape_Length"'
+  - name: VPUID
+    expression:
+      sql: '"VPUID"'
+  - name: VisibilityFilter
+    expression:
+      sql: '"VisibilityFilter"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+- name: nhdplus_sink
+  source: nhdplus_hr.nhdplus_sink
+  description: 29,270 points marking where a flow network terminates without reaching
+    a flowline, such as a sinkhole or terminal basin.
+  fields:
+  - name: Burn
+    expression:
+      sql: '"Burn"'
+  - name: Catchment
+    expression:
+      sql: '"Catchment"'
+  - name: FeatureID
+    expression:
+      sql: '"FeatureID"'
+  - name: GridCode
+    expression:
+      sql: '"GridCode"'
+  - name: NHDPlusID
+    expression:
+      sql: '"NHDPlusID"'
+  - name: PurpCode
+    expression:
+      sql: '"PurpCode"'
+  - name: RPUID
+    expression:
+      sql: '"RPUID"'
+  - name: SourceFC
+    expression:
+      sql: '"SourceFC"'
+  - name: StatusFlag
+    expression:
+      sql: '"StatusFlag"'
+  - name: VPUID
+    expression:
+      sql: '"VPUID"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+- name: nhdplus_flowline_vaa
+  source: nhdplus_hr.nhdplus_flowline_vaa
+  description: '1,871,527 rows of value-added attributes (stream order, slope, total
+    upstream drainage area) keyed by `NHDPlusID`, with no geometry of its own: a client
+    must join it to nhd-flowline to map it.'
+  primary_key:
+  - NHDPlusID
+  fields:
+  - name: ArbolateSu
+    expression:
+      sql: '"ArbolateSu"'
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: DivDASqKm
+    expression:
+      sql: '"DivDASqKm"'
+  - name: Divergence
+    expression:
+      sql: '"Divergence"'
+  - name: DnDrainCou
+    expression:
+      sql: '"DnDrainCou"'
+  - name: DnHydroSeq
+    expression:
+      sql: '"DnHydroSeq"'
+  - name: DnLevel
+    expression:
+      sql: '"DnLevel"'
+  - name: DnLevelPat
+    expression:
+      sql: '"DnLevelPat"'
+  - name: DnMinorHyd
+    expression:
+      sql: '"DnMinorHyd"'
+  - name: ElevFixed
+    expression:
+      sql: '"ElevFixed"'
+  - name: FromMeas
+    expression:
+      sql: '"FromMeas"'
+  - name: FromNode
+    expression:
+      sql: '"FromNode"'
+  - name: HWNodeSqKm
+    expression:
+      sql: '"HWNodeSqKm"'
+  - name: HWType
+    expression:
+      sql: '"HWType"'
+  - name: HydroSeq
+    expression:
+      sql: '"HydroSeq"'
+  - name: LevelPathI
+    expression:
+      sql: '"LevelPathI"'
+  - name: MaxElevRaw
+    expression:
+      sql: '"MaxElevRaw"'
+  - name: MaxElevSmo
+    expression:
+      sql: '"MaxElevSmo"'
+  - name: MinElevRaw
+    expression:
+      sql: '"MinElevRaw"'
+  - name: MinElevSmo
+    expression:
+      sql: '"MinElevSmo"'
+  - name: NHDPlusID
+    expression:
+      sql: '"NHDPlusID"'
+  - name: PathLength
+    expression:
+      sql: '"PathLength"'
+  - name: ReachCode
+    expression:
+      sql: '"ReachCode"'
+  - name: RtnDiv
+    expression:
+      sql: '"RtnDiv"'
+  - name: Slope
+    expression:
+      sql: '"Slope"'
+  - name: SlopeLenKm
+    expression:
+      sql: '"SlopeLenKm"'
+  - name: StartFlag
+    expression:
+      sql: '"StartFlag"'
+  - name: StatusFlag
+    expression:
+      sql: '"StatusFlag"'
+  - name: StreamCalc
+    expression:
+      sql: '"StreamCalc"'
+  - name: StreamLeve
+    expression:
+      sql: '"StreamLeve"'
+  - name: StreamOrde
+    expression:
+      sql: '"StreamOrde"'
+  - name: TerminalFl
+    expression:
+      sql: '"TerminalFl"'
+  - name: TerminalPa
+    expression:
+      sql: '"TerminalPa"'
+  - name: Thinner
+    expression:
+      sql: '"Thinner"'
+  - name: ToMeas
+    expression:
+      sql: '"ToMeas"'
+  - name: ToNode
+    expression:
+      sql: '"ToNode"'
+  - name: TotDASqKm
+    expression:
+      sql: '"TotDASqKm"'
+  - name: UpHydroSeq
+    expression:
+      sql: '"UpHydroSeq"'
+  - name: UpLevelPat
+    expression:
+      sql: '"UpLevelPat"'
+  - name: VPUID
+    expression:
+      sql: '"VPUID"'
+  - name: VPUIn
+    expression:
+      sql: '"VPUIn"'
+  - name: VPUOut
+    expression:
+      sql: '"VPUOut"'
+- name: nhdplus_flow
+  source: nhdplus_hr.nhdplus_flow
+  description: '2,726,386 rows of the upstream/downstream flow network between flowlines,
+    with no geometry: the largest attribute-only table in the group.'
+  fields:
+  - name: DeltaLevel
+    expression:
+      sql: '"DeltaLevel"'
+  - name: Direction
+    expression:
+      sql: '"Direction"'
+  - name: FromNHDPID
+    expression:
+      sql: '"FromNHDPID"'
+  - name: FromPermID
+    expression:
+      sql: '"FromPermID"'
+  - name: FromVPUID
+    expression:
+      sql: '"FromVPUID"'
+  - name: GapDistKm
+    expression:
+      sql: '"GapDistKm"'
+  - name: HasGeo
+    expression:
+      sql: '"HasGeo"'
+  - name: NodeNumber
+    expression:
+      sql: '"NodeNumber"'
+  - name: ToNHDPID
+    expression:
+      sql: '"ToNHDPID"'
+  - name: ToPermID
+    expression:
+      sql: '"ToPermID"'
+  - name: ToVPUID
+    expression:
+      sql: '"ToVPUID"'
+- name: nhdplus_eromma
+  source: nhdplus_hr.nhdplus_eromma
+  description: 1,871,527 rows of modeled runoff and streamflow estimates (EROM) keyed
+    by `NHDPlusID`, with no geometry.
+  primary_key:
+  - NHDPlusID
+  fields:
+  - name: ArQNavMA
+    expression:
+      sql: '"ArQNavMA"'
+  - name: AvgQAdjMA
+    expression:
+      sql: '"AvgQAdjMA"'
+  - name: GageAdjMA
+    expression:
+      sql: '"GageAdjMA"'
+  - name: GageIDMA
+    expression:
+      sql: '"GageIDMA"'
+  - name: GageQMA
+    expression:
+      sql: '"GageQMA"'
+  - name: NHDPlusID
+    expression:
+      sql: '"NHDPlusID"'
+  - name: PETMA
+    expression:
+      sql: '"PETMA"'
+  - name: QAMA
+    expression:
+      sql: '"QAMA"'
+  - name: QBMA
+    expression:
+      sql: '"QBMA"'
+  - name: QCMA
+    expression:
+      sql: '"QCMA"'
+  - name: QDMA
+    expression:
+      sql: '"QDMA"'
+  - name: QEMA
+    expression:
+      sql: '"QEMA"'
+  - name: QFMA
+    expression:
+      sql: '"QFMA"'
+  - name: QGAdjMA
+    expression:
+      sql: '"QGAdjMA"'
+  - name: QGNavMA
+    expression:
+      sql: '"QGNavMA"'
+  - name: QIncrAMA
+    expression:
+      sql: '"QIncrAMA"'
+  - name: QIncrBMA
+    expression:
+      sql: '"QIncrBMA"'
+  - name: QIncrCMA
+    expression:
+      sql: '"QIncrCMA"'
+  - name: QIncrDMA
+    expression:
+      sql: '"QIncrDMA"'
+  - name: QIncrEMA
+    expression:
+      sql: '"QIncrEMA"'
+  - name: QIncrFMA
+    expression:
+      sql: '"QIncrFMA"'
+  - name: QLossMA
+    expression:
+      sql: '"QLossMA"'
+  - name: VAMA
+    expression:
+      sql: '"VAMA"'
+  - name: VBMA
+    expression:
+      sql: '"VBMA"'
+  - name: VCMA
+    expression:
+      sql: '"VCMA"'
+  - name: VDMA
+    expression:
+      sql: '"VDMA"'
+  - name: VEMA
+    expression:
+      sql: '"VEMA"'
+  - name: VPUID
+    expression:
+      sql: '"VPUID"'
+- name: nhd_fcode
+  source: nhdplus_hr.nhd_fcode
+  description: '122 rows: the lookup table decoding every FCode used elsewhere in
+    the group into a description and the attributes behind it, such as hydrographic
+    category, construction material and operational status.'
+  primary_key:
+  - FCode
+  fields:
+  - name: CanalDitchType
+    expression:
+      sql: '"CanalDitchType"'
+  - name: ConstructionMaterial
+    expression:
+      sql: '"ConstructionMaterial"'
+  - name: Description
+    expression:
+      sql: '"Description"'
+  - name: FCode
+    expression:
+      sql: '"FCode"'
+  - name: HydrographicCategory
+    expression:
+      sql: '"HydrographicCategory"'
+  - name: InundationControlStatus
+    expression:
+      sql: '"InundationControlStatus"'
+  - name: OperationalStatus
+    expression:
+      sql: '"OperationalStatus"'
+  - name: PipelineType
+    expression:
+      sql: '"PipelineType"'
+  - name: PositionalAccuracy
+    expression:
+      sql: '"PositionalAccuracy"'
+  - name: RelationshipToSurface
+    expression:
+      sql: '"RelationshipToSurface"'
+  - name: ReservoirType
+    expression:
+      sql: '"ReservoirType"'
+  - name: Stage
+    expression:
+      sql: '"Stage"'
+- name: wbd_hu2
+  source: nhdplus_hr.wbd_hu2
+  description: 3 region-level watershed boundary polygons, the coarsest level of the
+    WBD hierarchy.
+  primary_key:
+  - HUC2
+  fields:
+  - name: AreaAcres
+    expression:
+      sql: '"AreaAcres"'
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: GNIS_ID
+    expression:
+      sql: '"GNIS_ID"'
+  - name: HUC2
+    expression:
+      sql: '"HUC2"'
+  - name: LoadDate
+    expression:
+      sql: '"LoadDate"'
+  - name: MetaSourceID
+    expression:
+      sql: '"MetaSourceID"'
+  - name: Name
+    expression:
+      sql: '"Name"'
+  - name: Shape_Area
+    expression:
+      sql: '"Shape_Area"'
+  - name: Shape_Length
+    expression:
+      sql: '"Shape_Length"'
+  - name: SourceDataDesc
+    expression:
+      sql: '"SourceDataDesc"'
+  - name: SourceFeatureID
+    expression:
+      sql: '"SourceFeatureID"'
+  - name: SourceOriginator
+    expression:
+      sql: '"SourceOriginator"'
+  - name: States
+    expression:
+      sql: '"States"'
+  - name: TNMID
+    expression:
+      sql: '"TNMID"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+- name: wbd_hu4
+  source: nhdplus_hr.wbd_hu4
+  description: 13 subregion watershed boundary polygons.
+  primary_key:
+  - HUC4
+  fields:
+  - name: AreaAcres
+    expression:
+      sql: '"AreaAcres"'
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: GNIS_ID
+    expression:
+      sql: '"GNIS_ID"'
+  - name: HUC4
+    expression:
+      sql: '"HUC4"'
+  - name: LoadDate
+    expression:
+      sql: '"LoadDate"'
+  - name: MetaSourceID
+    expression:
+      sql: '"MetaSourceID"'
+  - name: Name
+    expression:
+      sql: '"Name"'
+  - name: Shape_Area
+    expression:
+      sql: '"Shape_Area"'
+  - name: Shape_Length
+    expression:
+      sql: '"Shape_Length"'
+  - name: SourceDataDesc
+    expression:
+      sql: '"SourceDataDesc"'
+  - name: SourceFeatureID
+    expression:
+      sql: '"SourceFeatureID"'
+  - name: SourceOriginator
+    expression:
+      sql: '"SourceOriginator"'
+  - name: States
+    expression:
+      sql: '"States"'
+  - name: TNMID
+    expression:
+      sql: '"TNMID"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+  - name: huc2
+    expression:
+      sql: SUBSTRING(HUC4, 1, 2)
+    description: The HUC2 the subregion code begins with.
+- name: wbd_hu6
+  source: nhdplus_hr.wbd_hu6
+  description: 19 basin watershed boundary polygons.
+  primary_key:
+  - HUC6
+  fields:
+  - name: AreaAcres
+    expression:
+      sql: '"AreaAcres"'
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: GNIS_ID
+    expression:
+      sql: '"GNIS_ID"'
+  - name: HUC6
+    expression:
+      sql: '"HUC6"'
+  - name: LoadDate
+    expression:
+      sql: '"LoadDate"'
+  - name: MetaSourceID
+    expression:
+      sql: '"MetaSourceID"'
+  - name: Name
+    expression:
+      sql: '"Name"'
+  - name: Shape_Area
+    expression:
+      sql: '"Shape_Area"'
+  - name: Shape_Length
+    expression:
+      sql: '"Shape_Length"'
+  - name: SourceDataDesc
+    expression:
+      sql: '"SourceDataDesc"'
+  - name: SourceFeatureID
+    expression:
+      sql: '"SourceFeatureID"'
+  - name: SourceOriginator
+    expression:
+      sql: '"SourceOriginator"'
+  - name: States
+    expression:
+      sql: '"States"'
+  - name: TNMID
+    expression:
+      sql: '"TNMID"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+  - name: huc4
+    expression:
+      sql: SUBSTRING(HUC6, 1, 4)
+    description: The HUC4 the basin code begins with.
+- name: wbd_hu8
+  source: nhdplus_hr.wbd_hu8
+  description: 131 subbasin watershed boundary polygons.
+  primary_key:
+  - HUC8
+  fields:
+  - name: AreaAcres
+    expression:
+      sql: '"AreaAcres"'
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: GNIS_ID
+    expression:
+      sql: '"GNIS_ID"'
+  - name: HUC8
+    expression:
+      sql: '"HUC8"'
+  - name: LoadDate
+    expression:
+      sql: '"LoadDate"'
+  - name: MetaSourceID
+    expression:
+      sql: '"MetaSourceID"'
+  - name: Name
+    expression:
+      sql: '"Name"'
+  - name: Shape_Area
+    expression:
+      sql: '"Shape_Area"'
+  - name: Shape_Length
+    expression:
+      sql: '"Shape_Length"'
+  - name: SourceDataDesc
+    expression:
+      sql: '"SourceDataDesc"'
+  - name: SourceFeatureID
+    expression:
+      sql: '"SourceFeatureID"'
+  - name: SourceOriginator
+    expression:
+      sql: '"SourceOriginator"'
+  - name: States
+    expression:
+      sql: '"States"'
+  - name: TNMID
+    expression:
+      sql: '"TNMID"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+  - name: huc6
+    expression:
+      sql: SUBSTRING(HUC8, 1, 6)
+    description: The HUC6 the subbasin code begins with.
+- name: wbd_hu10
+  source: nhdplus_hr.wbd_hu10
+  description: 1,024 watershed boundary polygons.
+  primary_key:
+  - HUC10
+  fields:
+  - name: AreaAcres
+    expression:
+      sql: '"AreaAcres"'
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: GNIS_ID
+    expression:
+      sql: '"GNIS_ID"'
+  - name: HUC10
+    expression:
+      sql: '"HUC10"'
+  - name: HUMod
+    expression:
+      sql: '"HUMod"'
+  - name: HUType
+    expression:
+      sql: '"HUType"'
+  - name: LoadDate
+    expression:
+      sql: '"LoadDate"'
+  - name: MetaSourceID
+    expression:
+      sql: '"MetaSourceID"'
+  - name: Name
+    expression:
+      sql: '"Name"'
+  - name: Shape_Area
+    expression:
+      sql: '"Shape_Area"'
+  - name: Shape_Length
+    expression:
+      sql: '"Shape_Length"'
+  - name: SourceDataDesc
+    expression:
+      sql: '"SourceDataDesc"'
+  - name: SourceFeatureID
+    expression:
+      sql: '"SourceFeatureID"'
+  - name: SourceOriginator
+    expression:
+      sql: '"SourceOriginator"'
+  - name: States
+    expression:
+      sql: '"States"'
+  - name: TNMID
+    expression:
+      sql: '"TNMID"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+  - name: huc8
+    expression:
+      sql: SUBSTRING(HUC10, 1, 8)
+    description: The HUC8 the watershed code begins with.
+- name: wbd_hu12
+  source: nhdplus_hr.wbd_hu12
+  description: 4,453 subwatershed boundary polygons, the finest level of the WBD hierarchy
+    in this group.
+  primary_key:
+  - HUC12
+  fields:
+  - name: AreaAcres
+    expression:
+      sql: '"AreaAcres"'
+  - name: AreaSqKm
+    expression:
+      sql: '"AreaSqKm"'
+  - name: GNIS_ID
+    expression:
+      sql: '"GNIS_ID"'
+  - name: HUC12
+    expression:
+      sql: '"HUC12"'
+  - name: HUMod
+    expression:
+      sql: '"HUMod"'
+  - name: HUType
+    expression:
+      sql: '"HUType"'
+  - name: LoadDate
+    expression:
+      sql: '"LoadDate"'
+  - name: MetaSourceID
+    expression:
+      sql: '"MetaSourceID"'
+  - name: NHDPlusID
+    expression:
+      sql: '"NHDPlusID"'
+  - name: Name
+    expression:
+      sql: '"Name"'
+  - name: NonContributingAreaAcres
+    expression:
+      sql: '"NonContributingAreaAcres"'
+  - name: NonContributingAreaSqKm
+    expression:
+      sql: '"NonContributingAreaSqKm"'
+  - name: Shape_Area
+    expression:
+      sql: '"Shape_Area"'
+  - name: Shape_Length
+    expression:
+      sql: '"Shape_Length"'
+  - name: SourceDataDesc
+    expression:
+      sql: '"SourceDataDesc"'
+  - name: SourceFeatureID
+    expression:
+      sql: '"SourceFeatureID"'
+  - name: SourceOriginator
+    expression:
+      sql: '"SourceOriginator"'
+  - name: States
+    expression:
+      sql: '"States"'
+  - name: TNMID
+    expression:
+      sql: '"TNMID"'
+  - name: ToHUC
+    expression:
+      sql: '"ToHUC"'
+  - name: VPUID
+    expression:
+      sql: '"VPUID"'
+  - name: geometry
+    expression:
+      sql: '"geometry"'
+  - name: huc10
+    expression:
+      sql: SUBSTRING(HUC12, 1, 10)
+    description: The HUC10 the subwatershed code begins with.
+relationships:
+- name: flowline_vaa_to_flowline
+  from: nhdplus_flowline_vaa
+  to: nhd_flowline
+  from_columns:
+  - NHDPlusID
+  to_columns:
+  - NHDPlusID
+  cardinality: OneToOne
+  ai_context: Every value-added attribute row describes exactly one flowline. 71,538
+    flowlines have no VAA row.
+- name: eromma_to_flowline
+  from: nhdplus_eromma
+  to: nhd_flowline
+  from_columns:
+  - NHDPlusID
+  to_columns:
+  - NHDPlusID
+  cardinality: OneToOne
+  ai_context: Every EROM row describes exactly one flowline, the same as the VAA join.
+    71,538 flowlines have no EROM row.
+- name: flowline_to_catchment
+  from: nhd_flowline
+  to: nhdplus_catchment
+  from_columns:
+  - NHDPlusID
+  to_columns:
+  - NHDPlusID
+  cardinality: ManyToOne
+  ai_context: Most flowlines have exactly one catchment. 115,730 flowlines have no
+    catchment.
+- name: sink_to_catchment
+  from: nhdplus_sink
+  to: nhdplus_catchment
+  from_columns:
+  - NHDPlusID
+  to_columns:
+  - NHDPlusID
+  cardinality: ManyToOne
+  ai_context: A sink's NHDPlusID is a catchment's NHDPlusID. 112 of 29,270 sinks have
+    no matching catchment.
+- name: flow_from_to_flowline
+  from: nhdplus_flow
+  to: nhd_flowline
+  from_columns:
+  - FromNHDPID
+  to_columns:
+  - NHDPlusID
+  cardinality: ManyToOne
+  ai_context: Every non-zero FromNHDPID in the flow network matches a flowline; 0
+    marks a headwater with no upstream flowline.
+- name: flow_to_to_flowline
+  from: nhdplus_flow
+  to: nhd_flowline
+  from_columns:
+  - ToNHDPID
+  to_columns:
+  - NHDPlusID
+  cardinality: ManyToOne
+  ai_context: Every non-zero ToNHDPID in the flow network matches a flowline; 0 marks
+    an outlet with no downstream flowline.
+- name: flowline_to_waterbody
+  from: nhd_flowline
+  to: nhd_waterbody
+  from_columns:
+  - WBArea_Permanent_Identifier
+  to_columns:
+  - Permanent_Identifier
+  cardinality: ManyToOne
+  ai_context: 89,079 flowlines run through a waterbody by WBArea_Permanent_Identifier;
+    together with the area join below, 407 flowlines that name one match neither.
+- name: flowline_to_area
+  from: nhd_flowline
+  to: nhd_area
+  from_columns:
+  - WBArea_Permanent_Identifier
+  to_columns:
+  - Permanent_Identifier
+  cardinality: ManyToOne
+  ai_context: 65,911 flowlines run through an area feature by WBArea_Permanent_Identifier;
+    together with the waterbody join above, 407 flowlines that name one match neither.
+- name: flowline_to_fcode
+  from: nhd_flowline
+  to: nhd_fcode
+  from_columns:
+  - FCode
+  to_columns:
+  - FCode
+  cardinality: ManyToOne
+  ai_context: Every flowline's FCode decodes in nhd-fcode; all 1,943,065 rows match.
+- name: waterbody_to_fcode
+  from: nhd_waterbody
+  to: nhd_fcode
+  from_columns:
+  - FCode
+  to_columns:
+  - FCode
+  cardinality: ManyToOne
+  ai_context: Every waterbody's FCode decodes in nhd-fcode; all 112,407 rows match.
+- name: area_to_fcode
+  from: nhd_area
+  to: nhd_fcode
+  from_columns:
+  - FCode
+  to_columns:
+  - FCode
+  cardinality: ManyToOne
+  ai_context: Every area feature's FCode decodes in nhd-fcode; all 13,245 rows match.
+- name: flowline_to_hu8
+  from: nhd_flowline
+  to: wbd_hu8
+  from_columns:
+  - huc8
+  to_columns:
+  - HUC8
+  cardinality: ManyToOne
+  ai_context: The first 8 characters of a flowline's ReachCode match a wbd-hu8 HUC8
+    for all but 12 of 1,943,065 flowlines.
+- name: waterbody_to_hu8
+  from: nhd_waterbody
+  to: wbd_hu8
+  from_columns:
+  - huc8
+  to_columns:
+  - HUC8
+  cardinality: ManyToOne
+  ai_context: The first 8 characters of a waterbody's ReachCode match a wbd-hu8 HUC8
+    for all but 3 of 101,165 waterbodies with a non-null ReachCode.
+- name: hu12_to_hu10
+  from: wbd_hu12
+  to: wbd_hu10
+  from_columns:
+  - huc10
+  to_columns:
+  - HUC10
+  cardinality: ManyToOne
+  ai_context: Every subwatershed's HUC12 prefix matches its parent HUC10; all 4,453
+    rows match.
+- name: hu10_to_hu8
+  from: wbd_hu10
+  to: wbd_hu8
+  from_columns:
+  - huc8
+  to_columns:
+  - HUC8
+  cardinality: ManyToOne
+  ai_context: Every watershed's HUC10 prefix matches its parent HUC8; all 1,024 rows
+    match.
+- name: hu8_to_hu6
+  from: wbd_hu8
+  to: wbd_hu6
+  from_columns:
+  - huc6
+  to_columns:
+  - HUC6
+  cardinality: ManyToOne
+  ai_context: Every subbasin's HUC8 prefix matches its parent HUC6; all 131 rows match.
+- name: hu6_to_hu4
+  from: wbd_hu6
+  to: wbd_hu4
+  from_columns:
+  - huc4
+  to_columns:
+  - HUC4
+  cardinality: ManyToOne
+  ai_context: Every basin's HUC6 prefix matches its parent HUC4; all 19 rows match.
+- name: hu4_to_hu2
+  from: wbd_hu4
+  to: wbd_hu2
+  from_columns:
+  - huc2
+  to_columns:
+  - HUC2
+  cardinality: ManyToOne
+  ai_context: Every subregion's HUC4 prefix matches its parent HUC2; all 13 rows match.
+- name: flowline_vpuid_to_hu4
+  from: nhd_flowline
+  to: wbd_hu4
+  from_columns:
+  - VPUID
+  to_columns:
+  - HUC4
+  cardinality: ManyToOne
+  ai_context: Every flowline's VPUID matches a wbd-hu4 HUC4; all 1,943,065 rows match.
+- name: catchment_vpuid_to_hu4
+  from: nhdplus_catchment
+  to: wbd_hu4
+  from_columns:
+  - VPUID
+  to_columns:
+  - HUC4
+  cardinality: ManyToOne
+  ai_context: Every catchment's VPUID matches a wbd-hu4 HUC4; all 1,829,200 rows match.
+- name: waterbody_vpuid_to_hu4
+  from: nhd_waterbody
+  to: wbd_hu4
+  from_columns:
+  - VPUID
+  to_columns:
+  - HUC4
+  cardinality: ManyToOne
+  ai_context: Every waterbody's VPUID matches a wbd-hu4 HUC4; all 112,407 rows match.
+- name: area_vpuid_to_hu4
+  from: nhd_area
+  to: wbd_hu4
+  from_columns:
+  - VPUID
+  to_columns:
+  - HUC4
+  cardinality: ManyToOne
+  ai_context: Every area feature's VPUID matches a wbd-hu4 HUC4; all 13,245 rows match.
+- name: sink_vpuid_to_hu4
+  from: nhdplus_sink
+  to: wbd_hu4
+  from_columns:
+  - VPUID
+  to_columns:
+  - HUC4
+  cardinality: ManyToOne
+  ai_context: Every sink's VPUID matches a wbd-hu4 HUC4; all 29,270 rows match.
+- name: flowline_vaa_vpuid_to_hu4
+  from: nhdplus_flowline_vaa
+  to: wbd_hu4
+  from_columns:
+  - VPUID
+  to_columns:
+  - HUC4
+  cardinality: ManyToOne
+  ai_context: Every VAA row's VPUID matches a wbd-hu4 HUC4; all 1,871,527 rows match.
+- name: eromma_vpuid_to_hu4
+  from: nhdplus_eromma
+  to: wbd_hu4
+  from_columns:
+  - VPUID
+  to_columns:
+  - HUC4
+  cardinality: ManyToOne
+  ai_context: Every EROM row's VPUID matches a wbd-hu4 HUC4; all 1,871,527 rows match.
+- name: hu12_vpuid_to_hu4
+  from: wbd_hu12
+  to: wbd_hu4
+  from_columns:
+  - VPUID
+  to_columns:
+  - HUC4
+  cardinality: ManyToOne
+  ai_context: Every subwatershed's VPUID matches a wbd-hu4 HUC4; all 4,453 rows match.

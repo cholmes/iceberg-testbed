@@ -1,0 +1,195 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+  ],
+  "id": "nhdplus-catchment",
+  "title": "NHDPlus HR catchments, hydrologic region 18 (California)",
+  "description": "1,829,200 catchment polygons joined to the flowlines by `NHDPlusID`: most flowlines have exactly one, 115,730 have none, and a few identifiers repeat here, so `NHDPlusID` is not a key.\n\n**Source and preparation.** USGS NHDPlus High Resolution for hydrologic region 18 (California), layer `NHDPlusCatchment` of each HU4 file geodatabase `NHDPLUS_H_<unit>_HU4_GDB.zip` for units 1801 to 1810, downloaded from `https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR/Beta/GDB/`. Public domain, produced by the U.S. Geological Survey. Cite Moore and others, 2025, USGS Scientific Investigations Report 2025-5031, `https://doi.org/10.3133/sir20255031`; the data DOI is `https://doi.org/10.5066/P9WF0BQI`. NHDPlus HR is frozen: USGS has published no update to it since February 2025. Coordinates are NAD83, EPSG:4269, as the source has them; nothing was reprojected. DuckDB 2.0.1's `ST_IsValid` rejects 3,746 of this table's 1,829,200 geometries; the source has them so and nothing was repaired, so a reader that needs valid geometry should wrap the column in `ST_MakeValid`. `OBJECTID` was dropped. The identifier column `NHDPlusID` was cast from DOUBLE to BIGINT, after checking on every row that no value differs from its own floor. The geometry column was renamed to `geometry` from the source's `SHAPE`.\n\n**The table, as written.** 1,829,200 rows in 31 data files (1,984.0 MB, 513 row groups, ZSTD). Geometry column `geometry` of type `geometry(EPSG:4269)`, holding multipolygon. DuckDB 2.0.1 prints that type as `GEOMETRY('EPSG:4269')` only with the spatial extension loaded; without it the printed type carries the whole PROJJSON. 8 top-level columns. 1 snapshot. 31 of 31 data files carry geometry bounds in the manifest.\n\n**Relations.** Every count below was measured by joining the tables as written. The cardinality says how matched rows pair up, not coverage: where any row goes unmatched the bullet says how many. The join is written with the catalog's table names, so it can be pasted into a query against the attached catalog; a `WHERE` filter is quoted as it is declared, unqualified.\n- `nhd-flowline` joins to this table (ManyToOne) on `nhd_flowline.\"NHDPlusID\" = nhdplus_catchment.\"NHDPlusID\"`. Most flowlines have exactly one catchment. 115,730 flowlines have no catchment.\n- `nhdplus-sink` joins to this table (ManyToOne) on `nhdplus_sink.\"NHDPlusID\" = nhdplus_catchment.\"NHDPlusID\"`. A sink's NHDPlusID is a catchment's NHDPlusID. 112 of 29,270 sinks have no matching catchment.\n- This table joins to `wbd-hu4` (ManyToOne) on `nhdplus_catchment.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every catchment's VPUID matches a wbd-hu4 HUC4; all 1,829,200 rows match.",
+  "keywords": [
+    "hydrography",
+    "single-snapshot",
+    "polygons",
+    "large",
+    "california"
+  ],
+  "license": "public-domain",
+  "providers": [
+    {
+      "name": "U.S. Geological Survey",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.usgs.gov/national-hydrography"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -124.409729,
+          32.132973,
+          -114.619828,
+          43.342728
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-02-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "proj:code": "EPSG:4269",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "nhdplus_hr.nhdplus_catchment",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-catchment/table/metadata/c4ae10b9-444e-4ada-83f2-bd0574c6bffb.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "7468659974548177183",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 1829200,
+  "table:columns": [
+    {
+      "name": "NHDPlusID",
+      "type": "long",
+      "description": "The identifier shared with the flowline, or sink, the catchment drains to; not unique here because a few catchments were split after it was assigned."
+    },
+    {
+      "name": "SourceFC",
+      "type": "string"
+    },
+    {
+      "name": "GridCode",
+      "type": "int"
+    },
+    {
+      "name": "AreaSqKm",
+      "type": "double"
+    },
+    {
+      "name": "VPUID",
+      "type": "string",
+      "description": "The vector processing unit this catchment was processed in, matching a wbd-hu4 HUC4 code."
+    },
+    {
+      "name": "SHAPE_Length",
+      "type": "double",
+      "description": "The perimeter of the catchment polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "SHAPE_Area",
+      "type": "double",
+      "description": "The area of the catchment polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(EPSG:4269)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-catchment/table/metadata/c4ae10b9-444e-4ada-83f2-bd0574c6bffb.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "semantic-model": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group",
+      "roles": [
+        "osi",
+        "semantic-model"
+      ]
+    },
+    "nhdplus-catchment-tiles": {
+      "href": "./nhdplus-catchment.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "pmtiles:layers": [
+        "nhdplus-catchment"
+      ],
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+    },
+    "styles/default": {
+      "href": "./styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "osi-semantic-model",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-flowline/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhdplus-sink/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR sinks, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu4/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./nhdplus-catchment.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles cut from this table",
+      "pmtiles:layers": [
+        "nhdplus-catchment"
+      ]
+    }
+  ],
+  "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",
+  "osi:version": "0.3.0.dev0",
+  "osi:semantic_model_href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml"
+}

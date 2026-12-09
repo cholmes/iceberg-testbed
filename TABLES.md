@@ -1,6 +1,6 @@
 # Tables
 
-Measured from the tables as written, 2026-12-08. Rebuild with `scripts/build_catalog.py`.
+Measured from the tables as written, 2026-12-09. Rebuild with `scripts/build_catalog.py`.
 
 | Table | Group | Rows | Data files | Row groups | Size | CRS | Geometry | Snapshots | What it tests |
 | ----- | ----- | ---: | ---------: | ---------: | ---: | --- | -------- | --------: | ------------- |
@@ -16,4 +16,19 @@ Measured from the tables as written, 2026-12-08. Rebuild with `scripts/build_cat
 | [`firms-detections-2025`](standalone/firms-detections-2025/collection.json) | standalone | 58,352,900 | 18 | 1584 | 1,156.9 MB | OGC:CRS84 | point | 1 | points, very-large, timestamp, date |
 | [`airports-edits`](standalone/airports-edits/collection.json) | standalone | 2,290 | 5 | 5 | 2.5 MB | OGC:CRS84 | multipolygon, point, polygon | 6 | snapshots, time-travel, append, delete, update, schema-evolution |
 | [`mangrove-extent-annual`](standalone/mangrove-extent-annual/collection.json) | standalone | 1,551,714 | 25 | 341 | 616.6 MB | EPSG:4326 | polygon | 3 | snapshots, time-travel, overwrite, polygons, annual-releases |
-| [`firms-detections-live`](standalone/firms-detections-live/collection.json) | standalone | 281,201 | — | — | — | OGC:CRS84 | Point | 1 | snapshots, time-travel, append-only, points, growing, scheduled |
+| [`firms-detections-live`](standalone/firms-detections-live/collection.json) | standalone | 953,577 | — | — | — | OGC:CRS84 | Point | 2 | snapshots, time-travel, append-only, points, growing, scheduled |
+| [`nhd-flowline`](hydrography/nhd-flowline/collection.json) | hydrography | 1,943,065 | 8 | 121 | 489.9 MB | EPSG:4269 | multilinestring | 1 | lines, large, california |
+| [`nhdplus-catchment`](hydrography/nhdplus-catchment/collection.json) | hydrography | 1,829,200 | 31 | 513 | 1,984.1 MB | EPSG:4269 | multipolygon | 1 | polygons, large, california |
+| [`nhd-waterbody`](hydrography/nhd-waterbody/collection.json) | hydrography | 112,407 | 2 | 22 | 53.1 MB | EPSG:4269 | multipolygon | 1 | polygons, medium, california |
+| [`nhd-area`](hydrography/nhd-area/collection.json) | hydrography | 13,245 | 2 | 14 | 40.1 MB | EPSG:4269 | multipolygon | 1 | polygons, medium, california |
+| [`nhdplus-sink`](hydrography/nhdplus-sink/collection.json) | hydrography | 29,270 | 1 | 2 | 0.6 MB | EPSG:4269 | point | 1 | points, medium, california |
+| [`nhdplus-flowline-vaa`](hydrography/nhdplus-flowline-vaa/collection.json) | hydrography | 1,871,527 | 4 | 74 | 218.9 MB | — | — | 1 | no-geometry, large, attribute-table, california |
+| [`nhdplus-flow`](hydrography/nhdplus-flow/collection.json) | hydrography | 2,726,386 | 2 | 42 | 95.6 MB | — | — | 1 | no-geometry, large, attribute-table, network, california |
+| [`nhdplus-eromma`](hydrography/nhdplus-eromma/collection.json) | hydrography | 1,871,527 | 4 | 53 | 251.7 MB | — | — | 1 | no-geometry, large, attribute-table, california |
+| [`nhd-fcode`](hydrography/nhd-fcode/collection.json) | hydrography | 122 | 1 | 1 | 15.8 kB | — | — | 1 | no-geometry, tiny, attribute-table, lookup-table |
+| [`wbd-hu2`](hydrography/wbd-hu2/collection.json) | hydrography | 3 | 1 | 1 | 6.3 MB | EPSG:4269 | multipolygon | 1 | polygons, tiny, watershed-boundary, california |
+| [`wbd-hu4`](hydrography/wbd-hu4/collection.json) | hydrography | 13 | 1 | 1 | 6.4 MB | EPSG:4269 | multipolygon | 1 | polygons, tiny, watershed-boundary, california |
+| [`wbd-hu6`](hydrography/wbd-hu6/collection.json) | hydrography | 19 | 1 | 1 | 5.8 MB | EPSG:4269 | multipolygon | 1 | polygons, tiny, watershed-boundary, california |
+| [`wbd-hu8`](hydrography/wbd-hu8/collection.json) | hydrography | 131 | 1 | 5 | 13.0 MB | EPSG:4269 | multipolygon | 1 | polygons, small, watershed-boundary, california |
+| [`wbd-hu10`](hydrography/wbd-hu10/collection.json) | hydrography | 1,024 | 1 | 13 | 29.4 MB | EPSG:4269 | multipolygon | 1 | polygons, small, watershed-boundary, california |
+| [`wbd-hu12`](hydrography/wbd-hu12/collection.json) | hydrography | 4,453 | 2 | 23 | 51.3 MB | EPSG:4269 | multipolygon | 1 | polygons, medium, watershed-boundary, california |

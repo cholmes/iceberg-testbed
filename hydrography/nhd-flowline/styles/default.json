@@ -1,0 +1,25 @@
+{
+  "version": 8,
+  "name": "Default",
+  "sources": {
+    "data": {
+      "type": "vector",
+      "url": "pmtiles://../nhd-flowline.pmtiles",
+      "minzoom": 0,
+      "maxzoom": 11
+    }
+  },
+  "layers": [
+    {
+      "id": "nhd-flowline-line",
+      "type": "line",
+      "source": "data",
+      "source-layer": "nhd-flowline",
+      "paint": {
+        "line-color": "#3388ff",
+        "line-width": 2,
+        "line-opacity": 0.8
+      }
+    }
+  ]
+}
