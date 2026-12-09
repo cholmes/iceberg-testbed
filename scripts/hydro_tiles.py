@@ -47,6 +47,20 @@ def init_catalog() -> Path:
     return WORK
 
 
+def _scratch_artifacts(name: str) -> dict[str, Path]:
+    """Where the three artifacts for ``name`` live in the scratch catalog."""
+    item_dir = WORK / name
+    return {
+        "pmtiles": item_dir / f"{name}.pmtiles",
+        "style": item_dir / "styles" / "default.json",
+        "thumbnail": item_dir / f"{name}.thumb.jpg",
+    }
+
+
+def _all_exist(artifacts: dict[str, Path]) -> bool:
+    return all(p.exists() for p in artifacts.values())
+
+
 def cut(name: str, *, force: bool = False) -> dict[str, Path]:
     """Cut PMTiles, a style and a thumbnail for ``name`` in the scratch catalog.
 
@@ -54,32 +68,50 @@ def cut(name: str, *, force: bool = False) -> dict[str, Path]:
     runs `portolan add --pmtiles` over that copy. Returns the three
     artifacts it produced, keyed the same way `layout.tiles_path` names its
     `kind` argument.
+
+    Unless ``force``, a table whose three artifacts already exist in the
+    scratch catalog is returned as is, with no copy and no subprocess, so a
+    re-run after one table failed costs nothing for the ones that worked.
+    The copy of the Parquet is removed in a ``finally`` once `portolan add`
+    returns, whether it succeeded or not, so the scratch directory never
+    holds more than one copy at a time.
     """
     if shutil.which("tippecanoe") is None:
         raise SystemExit("tippecanoe not found on PATH: install it to cut PMTiles")
+
+    artifacts = _scratch_artifacts(name)
+    if not force and _all_exist(artifacts):
+        return artifacts
 
     init_catalog()
     item_dir = WORK / name
     item_dir.mkdir(parents=True, exist_ok=True)
     dest = item_dir / f"{name}.parquet"
-    shutil.copyfile(prepare_hydro.PREPARED / f"{name}.parquet", dest)
+    try:
+        shutil.copyfile(prepare_hydro.PREPARED / f"{name}.parquet", dest)
 
-    # No reprojection before cutting: the geometry is EPSG:4269 and tippecanoe
-    # reads it as lon/lat, but the two differ by under a metre over
-    # California, well inside a vector tile's own quantisation.
-    cmd = ["portolan", "add", str(dest), "--pmtiles", "--datetime", "2025-02-01"]
-    if force:
-        cmd += ["--force", "--force-pmtiles", "--force-thumbnails"]
-    result = subprocess.run(cmd, cwd=WORK, capture_output=True, text=True)
-    if result.returncode != 0:
-        tail = (result.stderr or result.stdout)[-2000:]
-        raise SystemExit(f"portolan add failed for {name!r}: {tail}")
+        # No reprojection before cutting: the geometry is EPSG:4269 and
+        # tippecanoe reads it as lon/lat, but the two differ by under a
+        # metre over California, well inside a vector tile's own
+        # quantisation.
+        cmd = ["portolan", "add", str(dest), "--pmtiles", "--datetime", "2025-02-01"]
+        if force:
+            cmd += ["--force", "--force-pmtiles", "--force-thumbnails"]
+        result = subprocess.run(cmd, cwd=WORK, capture_output=True, text=True)
+        if result.returncode != 0:
+            tail = (result.stderr or result.stdout)[-2000:]
+            raise SystemExit(f"portolan add failed for {name!r}: {tail}")
 
-    return {
-        "pmtiles": item_dir / f"{name}.pmtiles",
-        "style": item_dir / "styles" / "default.json",
-        "thumbnail": item_dir / f"{name}.thumb.jpg",
-    }
+        missing = [kind for kind, path in artifacts.items() if not path.exists()]
+        if missing:
+            raise SystemExit(
+                f"portolan add reported success for {name!r} but left "
+                f"{', '.join(missing)} missing"
+            )
+    finally:
+        dest.unlink(missing_ok=True)
+
+    return artifacts
 
 
 def install(name: str, artifacts: dict[str, Path]) -> list[str]:
@@ -112,18 +144,31 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     names = args.names or table_names()
 
+    succeeded: list[str] = []
+    failed: list[str] = []
     for name in names:
         start = time.monotonic()
+        already = not args.force and _all_exist(_scratch_artifacts(name))
         try:
             artifacts = cut(name, force=args.force)
             install(name, artifacts)
         except (SystemExit, Exception) as exc:
             print(f"FAILED {name}: {exc}")
+            failed.append(name)
             continue
         elapsed = time.monotonic() - start
         size = artifacts["pmtiles"].stat().st_size
-        print(f"{name}: {_human_size(size)} pmtiles in {elapsed:.1f}s")
-    return 0
+        if already:
+            print(f"{name}: already cut ({_human_size(size)} pmtiles)")
+        else:
+            print(f"{name}: {_human_size(size)} pmtiles in {elapsed:.1f}s")
+        succeeded.append(name)
+
+    if failed:
+        print(f"{len(succeeded)} succeeded, {len(failed)} failed: {', '.join(failed)}")
+    else:
+        print(f"{len(succeeded)} succeeded, 0 failed")
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
