@@ -2,11 +2,19 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
-519,723 rows. Produced by [U.S. Census Bureau](https://www.census.gov/). The data is dated 2020-04-01; the current snapshot was committed 2026-12-03.
+Every 2020 census block in California with its decennial counts: the smallest geography the Census Bureau publishes anything for, and the table this catalog's `keywords` call large and dense.
+
+519,723 rows. Produced by [U.S. Census Bureau](https://www.census.gov/). Counts as of Census Day, 1 April 2020. Geometry from TIGER/Line 2024. This table is the California partition of a national collection.
 
 **Licence:** `CC0-1.0`. The [publisher's own terms](https://www.census.gov/about/policies/open-gov/open-data.html) are the licence. `CC0-1.0` is a practical mapping rather than a quote: Census data is a US government work in the public domain by statute (17 U.S.C. 105), and the Census Bureau does not itself label it CC0.
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
+
+## What this describes
+
+A census block is the area bounded by streets, streams and other visible features that the Bureau uses as its atom: a city block downtown, a few square kilometres of desert elsewhere. One row is one block, with the 2020 Decennial Census P.L. 94-171 redistricting counts attached: total population and the race-alone counts, Hispanic or Latino origin, the voting-age population, housing units occupied and vacant, and the group-quarters population.
+
+The counts are a complete enumeration rather than a survey estimate, but the Bureau applies disclosure-avoidance noise before publishing at this level, so a single block's number is not exact. The geometry is TIGER/Line 2024, which extends past the shoreline for coastal blocks because TIGER blocks are not clipped to the coast.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/table/metadata/dec4d723-3072-4e55-ae41-fd6eb23e0635.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 
@@ -62,3 +70,37 @@ Every description below was read from [data.source.coop: us-census-catalog](http
 ## What this table exercises
 
 The collection's own `keywords`: `single-snapshot`, `polygons`, `large`, `dense`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
+## Known limitations
+
+- 142,132 of the 519,723 blocks have `pop_total = 0`. Most are unpopulated by design: water, parks, industrial land, highway interchanges. They are not missing data.
+- The `pct_*` columns are NULL on exactly those 142,132 rows rather than dividing by zero. An average over a `pct_*` column is an average over populated blocks only.
+- `pop_density` is population over `aland_sqkm`, and `aland_sqkm` can be tiny. The densest block in the table reports 3,000,000 people per square kilometre from 30 people on a sliver of land. Order by it and the top of the list is an artefact of the denominator.
+- 2020 disclosure avoidance means a single block's count is noisy. Published counts at this level are protected, not exact.
+- Geometry is unclipped TIGER/Line, so coastal blocks extend into the water and an area sum over the table is not a land area.
+
+## Suggested uses
+
+- Testing pruning on a large, dense polygon table: a client that cannot narrow to the view cannot use this at all.
+- Block-level demographic work for California, aggregated up to a geography large enough that the disclosure-avoidance noise averages out.
+- Joining to other geographies on `geoid`, which carries the state, county, tract and block in its digits.
+
+## Uses this data does not support
+
+- Reading one block's count as exact. Disclosure avoidance perturbs it.
+- Ranking by `pop_density` without a floor on land area.
+- Land area or coastline work. TIGER blocks are unclipped and run into the water.
+
+## Sources
+
+- [2020 Census P.L. 94-171 Redistricting Data Summary Files](https://www.census.gov/programs-surveys/decennial-census/about/rdo/summary-files.html). The source of every count column; the schema cites the table (P1, P2, P3, H1, P5) per column.
+- [data.census.gov](https://data.census.gov/)
+- [U.S. Census Bureau open data policy](https://www.census.gov/about/policies/open-gov/open-data.html). The policy page the licence field points at.
+- [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json). The national table; this one is the California partition of it.
+
+<!-- claim-check: The percentage columns are null on exactly the blocks whose total population is zero.
+SELECT count(*) AS blocks_breaking_the_pattern
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/table')
+WHERE (pop_total = 0) <> (pct_hispanic IS NULL)
+HAVING count(*) > 0;
+-->

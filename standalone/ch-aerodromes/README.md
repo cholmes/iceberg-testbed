@@ -2,11 +2,19 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
+Every aerodrome and heliport in Switzerland, as the federal civil aviation authority lists them: one point per facility, in the smallest table in this catalog.
+
 87 rows. Produced by [Federal Office of Civil Aviation FOCA (BAZL)](https://www.bazl.admin.ch/bazl/en/home.html). The data is dated 2026-03-19; the current snapshot was committed 2026-12-03.
 
 **Licence:** `other`. The [publisher's own terms](https://opendata.swiss/en/terms-of-use/) are the licence. The catalog field is `other` because no SPDX identifier fits. opendata.swiss states the terms as "Open use. Source must be provided."
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
+
+## What this describes
+
+One row is one facility in FOCA's "Civil and military aerodromes" layer: Geneva and Zurich, the grass strips, the military fields, the alpine heliports and one water aerodrome. FOCA classifies each in German, French, Italian and English, and for airfields says whether the runway is paved. The English text is what the derived `type_class`, `runway_surface` and `access` columns were cut out of.
+
+It is a register rather than a survey. A facility is here because FOCA licenses or lists it, so the table says what Switzerland recognises, not what can be landed on. FOCA states that the layer is not an official aeronautical data publication.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 
@@ -105,3 +113,28 @@ The values these columns hold, as the publisher's code list defines them.
 ## What this table exercises
 
 The collection's own `keywords`: `single-snapshot`, `points`, `tiny`, `one-row-group`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
+## Known limitations
+
+- `elevation` has no documented unit anywhere FOCA publishes. The values read as metres above sea level and nothing confirms it. 5 rows have no elevation at all.
+- Eight of the 24 columns are marked unconfirmed in the schema, among them the four type columns, `location`, `canton`, `name` and `elevation`. FOCA publishes no data dictionary for this layer, so their meanings are read from the values.
+- `ourairports_distance_m` is how far apart the two sources put the same facility. For `LFSB` (Basel-Mulhouse) that is 1,326.6 metres, so a match by ICAO code is not a match of position.
+- The whole of Switzerland is 87 facilities, which makes this table useless for anything statistical and ideal for checking that a reader works at all.
+
+## Suggested uses
+
+- A first read against this catalog. It is the cheapest table here and the only one a reader can fetch whole without thinking about pruning.
+- Checking that a client handles a geometry column declared `OGC:CRS84` alongside plain numeric coordinate columns in another CRS.
+- Looking up which Swiss facilities are public, private, military or heliports, from the derived `access` and `type_class` columns.
+
+## Uses this data does not support
+
+- Flight planning or navigation. FOCA states this layer is not an official aeronautical data publication, and nothing here is a current NOTAM, frequency or runway length.
+- Arithmetic on `elevation` where the unit matters. No FOCA page states one.
+- Benchmarking a reader's scale. One row group measures connection setup, not scan performance.
+
+## Sources
+
+- [FOCA (BAZL) Civil and military aerodromes, on opendata.swiss](https://opendata.swiss/en/dataset/zivile-und-militarische-flugplatze)
+- [opendata.swiss terms of use](https://opendata.swiss/en/terms-of-use/). "Open use. Source must be provided." is the term that applies here.
+- [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/collection.json). Documents every column and states which ones FOCA does not define.

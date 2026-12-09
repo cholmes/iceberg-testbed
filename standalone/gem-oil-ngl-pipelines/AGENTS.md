@@ -10,6 +10,66 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Quirks
+
+**A fifth of the projects are not mappable.** `geometry IS NULL` on 371 rows. Any `ST_` predicate excludes them, and a count of rows after a spatial filter is not a count of projects. Group by `status` and count `geometry` alongside `*` to see how the gap falls: 1,533 operating projects, 1,255 of them routed.
+
+**Capacity needs two columns to read.** `capacity` is a number in `capacity_units`, which varies row to row. `capacity_boed` is the same figure converted to barrels of oil equivalent per day. Ordering by `capacity` ranks a tonnage against a flow rate; ordering by `capacity_boed` does not.
+
+**It is the only table here with a BOOLEAN and a DATE.** `crosses_border` is a real BOOLEAN (139 true, 1,787 false) and `last_updated` is a real DATE. A reader that maps every Parquet logical type to a string passes on the other twelve tables and shows itself here.
+
+## Recipes
+
+Each one was run against the published table and states what it returned.
+
+### Which project statuses have routes
+
+`count(*)` against `count(geometry)` per status. The difference is the 371 projects GEM tracks without a route.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT status, count(*) AS projects, count(geometry) AS with_route
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 5;
+```
+
+Returns 5 rows; the first is status = operating, projects = 1533, with_route = 1255.
+
+### The largest projects by normalised capacity
+
+Ordered by `capacity_boed`, printing the raw `capacity` and its unit beside it. The first row reports 250 mtpa and the second 5,000,000 bpd, which is why the raw column cannot be ranked.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT pipeline_name, capacity, capacity_units, round(capacity_boed) AS boe_per_day
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
+WHERE capacity_boed IS NOT NULL
+ORDER BY capacity_boed DESC
+LIMIT 3;
+```
+
+Returns 3 rows; the first is pipeline_name = Rotterdam Rhine Pipeline, capacity = 250.0, capacity_units = mtpa, boe_per_day = 5020548.0.
+
+### The boolean and the date column
+
+Cross-border projects against domestic ones, and the newest edit date GEM recorded in each group.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT crosses_border, count(*) AS projects, max(last_updated) AS newest_update
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 3;
+```
+
+Returns 2 rows; the first is crosses_border = False, projects = 1787, newest_update = 2026-06-13.
+
 ## Why this table is in the catalog
 
 It was converted to exercise `single-snapshot`, `lines`, `multilinestring`, `wide-schema`, `date`, `boolean`. A client that reads it reads those; a client that fails on it fails on one of them.

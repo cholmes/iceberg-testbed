@@ -2,11 +2,19 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
-58,352,900 rows. Produced by [NASA LANCE FIRMS](https://firms.modaps.eosdis.nasa.gov/). The data covers 2000-11-01 to 2026-11-26; the current snapshot was committed 2026-12-03.
+A closed year of NASA FIRMS active fire detections: the MODIS and VIIRS thermal anomalies FIRMS published worldwide for 2025, in one snapshot that is never written to again. It is by far the largest table in this catalog, and the only way to use it is to prune.
+
+58,352,900 rows. Produced by [NASA LANCE FIRMS](https://firms.modaps.eosdis.nasa.gov/). Calendar year 2025, one partition of the source archive. One snapshot, never appended to.
 
 **Licence:** `CC0-1.0`. `CC0-1.0` is a practical mapping rather than a quote. NASA's Earth Science Data and Information System states that data from NASA-led missions carries no restrictions on use or redistribution, which is a policy statement rather than a CC0 dedication.
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
+
+## What this describes
+
+One row is one satellite pixel that a fire-detection algorithm flagged as anomalously hot: a 1 km MODIS footprint from Terra or Aqua, or a 375 m VIIRS footprint from Suomi-NPP, NOAA-20 or NOAA-21. A detection is not a fire. One fire produces many detections across overpasses and sensors, a gas flare produces one every day, and a fire under cloud produces none.
+
+The table is the 2025 slice of a year-partitioned archive that runs from 2000 to 2026. Because 2025 is finished, NASA has replaced most of its near-real-time rows with science-quality ones, so this table holds both kinds and the `quality` column says which. Rows are ordered along a Hilbert curve over the geometry, which is what makes a bounding-box filter cheap.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table/metadata/49c737ac-5884-460c-aa04-2f1fec9dfbea.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 
@@ -94,3 +102,30 @@ The values these columns hold, as the publisher's code list defines them.
 ## What this table exercises
 
 The collection's own `keywords`: `single-snapshot`, `points`, `very-large`, `timestamp`, `date`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
+## Known limitations
+
+- `confidence` mixes two incompatible encodings in one VARCHAR column: MODIS writes an integer from 0 to 100 and VIIRS writes a letter, `l`, `n` or `h`. No crosswalk between them is published. `confidence_pct` is the numeric column, and it is only populated where the source value was numeric.
+- `type` is NULL on every near-real-time row. FIRMS does not attribute a detection to a fire type until a scene is finalised, so the NULLs track the `quality` column rather than marking a data gap.
+- `version` holds three differently shaped strings in this one year (`2`, `2.0NRT`, `61.03`), reflecting the different processing pipelines that feed the same column.
+- `sensor`, `satellite` and `instrument` are three granularities of the same five-platform fleet. Grouping by one without the others will either double-count a platform or lose it.
+- A fire's size and intensity are not in here. `frp` is the fire radiative power of the pixel at the moment of overpass, and `brightness`, `bright_t31`, `bright_ti4` and `bright_ti5` are channel temperatures, half of them MODIS-only and half VIIRS-only.
+
+## Suggested uses
+
+- Testing whether a client prunes: this is the table where the difference between reading statistics and reading data is seconds against minutes.
+- Fire activity over a region and a time window in 2025, as detection counts rather than as burned area.
+- Checking how a reader handles a column whose values use two encodings, and a column that is NULL for a documented reason.
+
+## Uses this data does not support
+
+- Counting fires. A detection is a hot pixel at one overpass; fires span many, and flares repeat daily.
+- Burned-area estimation. Use a burned-area product; this is active fire detection.
+- Comparing counts between MODIS and VIIRS platforms directly. Different pixel sizes and overpass times give different detection rates for the same fire.
+- Averaging `confidence`. Half the column is letters.
+
+## Sources
+
+- [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/)
+- [NASA ESDIS data use policy](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-policy). The policy the CC0-1.0 field maps, as the source catalog's README states.
+- [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json). The full year-partitioned archive, 2000 to 2026, from which this table is the 2025 partition.

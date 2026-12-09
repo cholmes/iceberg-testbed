@@ -10,6 +10,65 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Quirks
+
+**There is no shapeID at this level.** CGAZ ADM0 publishes no `shapeID` column at all, so `shapeGroup` is the only join key here. `geoboundaries-adm2` in this catalog does have `shapeID`, which means a query written against one level does not move to the other unchanged.
+
+**One country per row group.** The source GeoParquet was sorted and written one country per row group, and the conversion kept that shape: a predicate on `shapeGroup` fetches one country's geometry in a range request of a few hundred kilobytes instead of the whole table. A reader that ignores row-group statistics pays the full 94 MB for the same answer.
+
+**What separates this from the ADM2 table.** Same publisher, same release, same ten-ish columns, different read problem. This level is few rows and enormous geometries, with no `shapeID`, and every row is a country or a disputed area. ADM2 is 49,349 rows of simplified geometry, has a `shapeID`, and mixes genuine second-level units with stand-ins that have to be filtered out by `shapeType`. Use this one for country outlines and read it with row group pruning; use ADM2 for subnational work and filter it first.
+
+## Recipes
+
+Each one was run against the published table and states what it returned.
+
+### Countries and disputed areas
+
+`shapeType` is the only column that separates a recognised country from a disputed area here. Attribute columns only, so this is a cheap read.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT "shapeType", count(*) AS units
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table')
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 5;
+```
+
+Returns 2 rows; the first is shapeType = ADM0, units = 198.
+
+### The disputed areas and their shapeGroup values
+
+These are the rows whose `shapeGroup` is not an ISO 3166-1 code. A join on that column has to account for them.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT "shapeName", "shapeGroup"
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table')
+WHERE "shapeType" = 'DISP'
+ORDER BY "shapeName"
+LIMIT 5;
+```
+
+Returns 5 rows; the first is shapeName = Abyei, shapeGroup = 111.
+
+### How many vertices the largest countries carry
+
+The expensive query on this table, and the point of it: 218 outlines, and reading their geometry takes about thirty seconds over the network because the coordinates are not simplified.
+
+```sql
+INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
+
+SELECT "shapeName", ST_NPoints(geometry) AS vertices
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table')
+ORDER BY vertices DESC
+LIMIT 5;
+```
+
+Returns 5 rows; the first is shapeName = Canada, vertices = 528021.
+
 ## Why this table is in the catalog
 
 It was converted to exercise `single-snapshot`, `polygons`, `huge-geometries`, `few-rows`, `antimeridian`. A client that reads it reads those; a client that fails on it fails on one of them.

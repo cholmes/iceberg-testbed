@@ -10,6 +10,69 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Quirks
+
+**The tags column is a MAP, not JSON.** `source_tags['surface']` subscripts it; `json_extract` does not. Counting keys rather than tag sets needs `unnest(map_keys(source_tags))`. A reader with no `MAP` type fails on this table and on `airports-edits`, and on nothing else here.
+
+**One geometry column, four geometry types.** `geometry_kind` is the column to branch on: `line` for runways and taxiways, `area` for aprons and drawn runway outlines, `point` for helipads and gates mapped as nodes. A client that reads the first feature's type and assumes the rest match will mis-handle most of the table.
+
+**It is not the aerodrome table.** This table holds what is inside an airfield. The aerodrome outlines and their ICAO and IATA codes are in `airports-edits` in this catalog, which is a regional subset of the same OSM source with an edit history on top. Join on `aerodrome_osm_id` to `osm_id` there, and expect most features here to have no match, because `airports-edits` covers three regions and this table covers the world.
+
+## Recipes
+
+Each one was run against the published table and states what it returned.
+
+### How many features of each geometry kind
+
+The first thing to know before any spatial predicate: which rows are lines, which are areas and which are points.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT geometry_kind, count(*) AS features
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
+GROUP BY 1
+ORDER BY features DESC
+LIMIT 5;
+```
+
+Returns 3 rows; the first is geometry_kind = line, features = 380880.
+
+### How much of the table carries a surface tag
+
+`surface_class` is derived from the OSM `surface` key. The largest class is the absence of one.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT surface_class, count(*) AS features
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
+GROUP BY 1
+ORDER BY features DESC
+LIMIT 5;
+```
+
+Returns 5 rows; the first is surface_class = not tagged, features = 408659.
+
+### The most common keys in the tags map
+
+`map_keys` then `unnest`, which is the only way to count keys rather than whole tag sets. These are the keys the conversion left in the map instead of promoting to a column.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT key, count(*) AS features
+FROM (
+  SELECT unnest(map_keys(source_tags)) AS key
+  FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
+)
+GROUP BY 1
+ORDER BY features DESC
+LIMIT 5;
+```
+
+Returns 5 rows; the first is key = aeroway, features = 527293.
+
 ## Why this table is in the catalog
 
 It was converted to exercise `single-snapshot`, `mixed-geometry`, `map-column`, `timestamp`, `share-alike`. A client that reads it reads those; a client that fails on it fails on one of them.

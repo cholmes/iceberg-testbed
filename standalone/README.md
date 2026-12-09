@@ -49,12 +49,8 @@ LIMIT 5;
 
 Returns 5 rows; the first is project_id = P6259, fuel = NGL, countries_or_areas = Chile.
 
-## What is still to be written here
-
-These 13 collections have a generated README and AGENTS.md: the navigation links, the licence and the publisher's own words for it, the full schema with a sourced description on every column, a first query that has been run against the published table and states what it returned, and the provenance. What they do not yet have is the narrative, the quirks and the limitations that the hydrography collections carry. The research for all of it exists; it has not been written into `scripts/docs/` yet.
-
 ## Known limitations
 
 - These 13 tables have no relationship to each other. A join across them is meaningless, which is the case the `hydrography` group covers.
 - Each table is a mirror of a slice of somebody else's dataset, sometimes one partition of it: `census-blocks-ca` is California out of a national table and `firms-detections-2025` is one year out of an archive. The collection's `description` says which slice.
-- The collections in this group do not yet carry the narrative and quirks documentation that the hydrography collections do. See the note above.
+- Three of the tables are this repository's own staging rather than a plain mirror: `airports-edits` had rows deleted and a column rewritten to produce an edit history, `mangrove-extent-annual` holds three annual releases as overwrites rather than the full timeseries, and `firms-detections-live` accumulates whatever its schedule caught. Each collection's own README says so.

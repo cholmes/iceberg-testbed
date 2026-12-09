@@ -1117,6 +1117,108 @@
     "seconds": 5.14,
     "stated": "Returns 3 rows; the first is Name = Pacific Northwest Region, HUC2 = 17, area_sq_km = 836517.0, geometry_type = GEOMETRY('EPSG:4269')."
   },
+  "standalone/airports-edits|AGENTS.md|military-before-and-after": {
+    "columns": [
+      "military",
+      "rows"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "not tagged",
+        "2169"
+      ],
+      [
+        "yes",
+        "96"
+      ],
+      [
+        "airfield",
+        "24"
+      ],
+      [
+        "base",
+        "1"
+      ]
+    ],
+    "seconds": 8.21,
+    "stated": "Returns 4 rows; the first is military = not tagged, rows = 2169."
+  },
+  "standalone/airports-edits|AGENTS.md|regions-and-coverage": {
+    "columns": [
+      "region",
+      "rows",
+      "military_flagged",
+      "surface_known"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "nordics",
+        "903",
+        "58",
+        "35"
+      ],
+      [
+        "iberia",
+        "728",
+        "44",
+        "10"
+      ],
+      [
+        "alps",
+        "659",
+        "19",
+        "68"
+      ]
+    ],
+    "seconds": 8.9,
+    "stated": "Returns 3 rows; the first is region = nordics, rows = 903, military_flagged = 58, surface_known = 35."
+  },
+  "standalone/airports-edits|AGENTS.md|the-added-columns": {
+    "columns": [
+      "region",
+      "rows",
+      "reviewed"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "nordics",
+        "529",
+        "2026-12-01"
+      ]
+    ],
+    "seconds": 7.32,
+    "stated": "Returns 1 row; the first is region = nordics, rows = 529, reviewed = 2026-12-01."
+  },
+  "standalone/airports-edits|AGENTS.md|the-same-flag-earlier": {
+    "columns": [
+      "military",
+      "rows"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "not tagged",
+        "1620"
+      ],
+      [
+        "airfield",
+        "101"
+      ],
+      [
+        "base",
+        "1"
+      ]
+    ],
+    "seconds": 4.91,
+    "stated": "Returns 3 rows; the first is military = not tagged, rows = 1620."
+  },
   "standalone/airports-edits|README.md|first-rows": {
     "columns": [
       "id",
@@ -1142,8 +1244,70 @@
         "S\u00f8nderjysk Flyveklub"
       ]
     ],
-    "seconds": 5.3,
+    "seconds": 5.74,
     "stated": "Returns 3 rows; the first is id = 0939a18a-c856-38bf-8805-c36326b4e6a8, osm_id = 272420297, name = Marinefliegergeschwader 5 - SAR Helgoland."
+  },
+  "standalone/census-blocks-ca|AGENTS.md|density-artefacts": {
+    "columns": [
+      "geoid",
+      "pop_total",
+      "people_per_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "060375439051000",
+        "30",
+        "3000000.0"
+      ],
+      [
+        "060411302041001",
+        "28",
+        "2545454.5"
+      ],
+      [
+        "060014051005009",
+        "20",
+        "344827.6"
+      ]
+    ],
+    "seconds": 5.02,
+    "stated": "Returns 3 rows; the first is geoid = 060375439051000, pop_total = 30, people_per_sq_km = 3000000.0."
+  },
+  "standalone/census-blocks-ca|AGENTS.md|how-many-are-empty": {
+    "columns": [
+      "blocks",
+      "empty_blocks",
+      "null_pct"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "519723",
+        "142132",
+        "142132"
+      ]
+    ],
+    "seconds": 6.46,
+    "stated": "Returns 1 row; the first is blocks = 519723, empty_blocks = 142132, null_pct = 142132."
+  },
+  "standalone/census-blocks-ca|AGENTS.md|prune-to-a-city": {
+    "columns": [
+      "blocks",
+      "people"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "6284",
+        "912682"
+      ]
+    ],
+    "seconds": 7.57,
+    "stated": "Returns 1 row; the first is blocks = 6284, people = 912682."
   },
   "standalone/census-blocks-ca|README.md|first-rows": {
     "columns": [
@@ -1170,8 +1334,102 @@
         "109"
       ]
     ],
-    "seconds": 3.5,
+    "seconds": 4.38,
     "stated": "Returns 3 rows; the first is geoid = 060371392001007, state = CA, pop_total = 99."
+  },
+  "standalone/ch-aerodromes|AGENTS.md|by-canton": {
+    "columns": [
+      "canton",
+      "aerodromes",
+      "with_elevation"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "BE",
+        "18",
+        "17"
+      ],
+      [
+        "VD",
+        "7",
+        "7"
+      ],
+      [
+        "VS",
+        "7",
+        "7"
+      ],
+      [
+        "AG",
+        "5",
+        "5"
+      ],
+      [
+        "GR",
+        "5",
+        "5"
+      ]
+    ],
+    "seconds": 4.17,
+    "stated": "Returns 5 rows; the first is canton = BE, aerodromes = 18, with_elevation = 17."
+  },
+  "standalone/ch-aerodromes|AGENTS.md|code-match-distance": {
+    "columns": [
+      "icao",
+      "name",
+      "metres_apart"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "LFSB",
+        "Basel-Mulhouse",
+        "1326.6"
+      ],
+      [
+        "LSEY",
+        "Leysin",
+        "294.8"
+      ],
+      [
+        "LSPM",
+        "Ambr\u00ec",
+        "267.2"
+      ]
+    ],
+    "seconds": 3.4,
+    "stated": "Returns 3 rows; the first is icao = LFSB, name = Basel-Mulhouse, metres_apart = 1326.6."
+  },
+  "standalone/ch-aerodromes|AGENTS.md|lv95-agrees": {
+    "columns": [
+      "icao",
+      "arp_east",
+      "east_from_geometry"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "LFSB",
+        "2606810.8",
+        "2606810.8"
+      ],
+      [
+        "LSEA",
+        "2587108.0",
+        "2587108.0"
+      ],
+      [
+        "LSEC",
+        "2563080.0",
+        "2563080.0"
+      ]
+    ],
+    "seconds": 4.29,
+    "stated": "Returns 3 rows; the first is icao = LFSB, arp_east = 2606810.8, east_from_geometry = 2606810.8."
   },
   "standalone/ch-aerodromes|README.md|first-rows": {
     "columns": [
@@ -1198,8 +1456,89 @@
         "Heliport"
       ]
     ],
-    "seconds": 2.97,
+    "seconds": 2.87,
     "stated": "Returns 3 rows; the first is icao = LSGG, name = Gen\u00e8ve, type_d = Flugplatz, dem \u00f6ffentlichen Luftverkehr dienend."
+  },
+  "standalone/east-hampton-flood-zones|AGENTS.md|acres-in-the-sfha": {
+    "columns": [
+      "SFHA_TF",
+      "polygons",
+      "acres"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "T",
+        "2705",
+        "116505.0"
+      ],
+      [
+        "F",
+        "2091",
+        "74430.0"
+      ]
+    ],
+    "seconds": 7.57,
+    "stated": "Returns 2 rows; the first is SFHA_TF = T, polygons = 2705, acres = 116505.0."
+  },
+  "standalone/east-hampton-flood-zones|AGENTS.md|zone-at-a-point": {
+    "columns": [
+      "FLD_ZONE",
+      "STATIC_BFE",
+      "V_DATUM",
+      "LEN_UNIT"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "AE",
+        "8.0",
+        "NAVD88",
+        "FEET"
+      ]
+    ],
+    "seconds": 8.17,
+    "stated": "Returns 1 row; the first is FLD_ZONE = AE, STATIC_BFE = 8.0, V_DATUM = NAVD88, LEN_UNIT = FEET."
+  },
+  "standalone/east-hampton-flood-zones|AGENTS.md|zones-and-sentinels": {
+    "columns": [
+      "FLD_ZONE",
+      "polygons",
+      "bfe_sentinel"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "0.2 PCT ANNUAL CHANCE FLOOD HAZARD",
+        "2082",
+        "2082"
+      ],
+      [
+        "AE",
+        "1913",
+        "26"
+      ],
+      [
+        "VE",
+        "737",
+        "0"
+      ],
+      [
+        "A",
+        "30",
+        "30"
+      ],
+      [
+        "AO",
+        "24",
+        "24"
+      ]
+    ],
+    "seconds": 5.72,
+    "stated": "Returns 5 rows; the first is FLD_ZONE = 0.2 PCT ANNUAL CHANCE FLOOD HAZARD, polygons = 2082, bfe_sentinel = 2082."
   },
   "standalone/east-hampton-flood-zones|README.md|first-rows": {
     "columns": [
@@ -1226,8 +1565,78 @@
         "T"
       ]
     ],
-    "seconds": 4.21,
+    "seconds": 3.65,
     "stated": "Returns 3 rows; the first is OBJECTID = 1729, FLD_ZONE = VE, SFHA_TF = T."
+  },
+  "standalone/firms-detections-2025|AGENTS.md|modis-confidence": {
+    "columns": [
+      "sensor",
+      "satellite",
+      "confidence",
+      "confidence_pct"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "MODIS",
+        "Terra",
+        "37",
+        "37"
+      ],
+      [
+        "MODIS",
+        "Aqua",
+        "64",
+        "64"
+      ],
+      [
+        "MODIS",
+        "Aqua",
+        "77",
+        "77"
+      ]
+    ],
+    "seconds": 14.96,
+    "stated": "Returns 3 rows; the first is sensor = MODIS, satellite = Terra, confidence = 37, confidence_pct = 37."
+  },
+  "standalone/firms-detections-2025|AGENTS.md|one-box-one-month": {
+    "columns": [
+      "satellite",
+      "detections",
+      "max_fire_power"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Suomi-NPP",
+        "90",
+        "24.7"
+      ],
+      [
+        "NOAA-21",
+        "88",
+        "139.0"
+      ],
+      [
+        "NOAA-20",
+        "82",
+        "150.2"
+      ],
+      [
+        "Aqua",
+        "9",
+        "590.1"
+      ],
+      [
+        "Terra",
+        "8",
+        "156.0"
+      ]
+    ],
+    "seconds": 8.02,
+    "stated": "Returns 5 rows; the first is satellite = Suomi-NPP, detections = 90, max_fire_power = 24.7."
   },
   "standalone/firms-detections-2025|README.md|first-rows": {
     "columns": [
@@ -1254,8 +1663,52 @@
         "VIIRS_NOAA21"
       ]
     ],
-    "seconds": 5.76,
+    "seconds": 5.77,
     "stated": "Returns 3 rows; the first is acq_datetime = 2025-03-11 05:18:00, acq_date = 2025-03-11, sensor = VIIRS_SNPP."
+  },
+  "standalone/firms-detections-live|AGENTS.md|everything-is-nrt": {
+    "columns": [
+      "quality",
+      "detections",
+      "type_attributed",
+      "version_strings"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "nrt",
+        "281201",
+        "0",
+        "2"
+      ]
+    ],
+    "seconds": 6.27,
+    "stated": "Returns 1 row; the first is quality = nrt, detections = 281201, type_attributed = 0, version_strings = 2."
+  },
+  "standalone/firms-detections-live|AGENTS.md|seed-snapshot-days": {
+    "columns": [
+      "acq_date",
+      "detections"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2026-11-19",
+        "85309"
+      ],
+      [
+        "2026-11-20",
+        "90846"
+      ],
+      [
+        "2026-11-21",
+        "105046"
+      ]
+    ],
+    "seconds": 6.99,
+    "stated": "Returns 3 rows; the first is acq_date = 2026-11-19, detections = 85309."
   },
   "standalone/firms-detections-live|README.md|first-rows": {
     "columns": [
@@ -1282,8 +1735,101 @@
         "VIIRS_NOAA20"
       ]
     ],
-    "seconds": 5.48,
+    "seconds": 6.27,
     "stated": "Returns 3 rows; the first is acq_datetime = 2026-11-20 04:53:00, acq_date = 2026-11-20, sensor = VIIRS_NOAA21."
+  },
+  "standalone/gem-oil-ngl-pipelines|AGENTS.md|boolean-and-date": {
+    "columns": [
+      "crosses_border",
+      "projects",
+      "newest_update"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "False",
+        "1787",
+        "2026-06-13"
+      ],
+      [
+        "True",
+        "139",
+        "2026-06-18"
+      ]
+    ],
+    "seconds": 4.5,
+    "stated": "Returns 2 rows; the first is crosses_border = False, projects = 1787, newest_update = 2026-06-13."
+  },
+  "standalone/gem-oil-ngl-pipelines|AGENTS.md|largest-by-boed": {
+    "columns": [
+      "pipeline_name",
+      "capacity",
+      "capacity_units",
+      "boe_per_day"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Rotterdam Rhine Pipeline",
+        "250.0",
+        "mtpa",
+        "5020548.0"
+      ],
+      [
+        "East-West Crude Oil Pipeline",
+        "5000000.0",
+        "bpd",
+        "5000000.0"
+      ],
+      [
+        "Ahwaz PS-Genaveh PS Oil Pipeline",
+        "2500000.0",
+        "bpd",
+        "2500000.0"
+      ]
+    ],
+    "seconds": 4.54,
+    "stated": "Returns 3 rows; the first is pipeline_name = Rotterdam Rhine Pipeline, capacity = 250.0, capacity_units = mtpa, boe_per_day = 5020548.0."
+  },
+  "standalone/gem-oil-ngl-pipelines|AGENTS.md|routed-by-status": {
+    "columns": [
+      "status",
+      "projects",
+      "with_route"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "operating",
+        "1533",
+        "1255"
+      ],
+      [
+        "proposed",
+        "112",
+        "80"
+      ],
+      [
+        "cancelled",
+        "100",
+        "82"
+      ],
+      [
+        "construction",
+        "78",
+        "52"
+      ],
+      [
+        "retired",
+        "53",
+        "41"
+      ]
+    ],
+    "seconds": 6.22,
+    "stated": "Returns 5 rows; the first is status = operating, projects = 1533, with_route = 1255."
   },
   "standalone/gem-oil-ngl-pipelines|README.md|first-rows": {
     "columns": [
@@ -1310,8 +1856,92 @@
         "Neuqu\u00e9n"
       ]
     ],
-    "seconds": 3.21,
+    "seconds": 2.79,
     "stated": "Returns 3 rows; the first is project_id = P6259, fuel = NGL, start_state_province = Valpara\u00edso."
+  },
+  "standalone/geoboundaries-adm0|AGENTS.md|disputed-codes": {
+    "columns": [
+      "shapeName",
+      "shapeGroup"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Abyei",
+        "111"
+      ],
+      [
+        "Aksai Chin",
+        "112"
+      ],
+      [
+        "CH-IN",
+        "113"
+      ],
+      [
+        "Demchok",
+        "114"
+      ],
+      [
+        "Dragonja",
+        "115"
+      ]
+    ],
+    "seconds": 5.53,
+    "stated": "Returns 5 rows; the first is shapeName = Abyei, shapeGroup = 111."
+  },
+  "standalone/geoboundaries-adm0|AGENTS.md|vertex-count": {
+    "columns": [
+      "shapeName",
+      "vertices"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Canada",
+        "528021"
+      ],
+      [
+        "Russia",
+        "417837"
+      ],
+      [
+        "United States",
+        "334663"
+      ],
+      [
+        "China",
+        "326973"
+      ],
+      [
+        "India",
+        "265829"
+      ]
+    ],
+    "seconds": 19.02,
+    "stated": "Returns 5 rows; the first is shapeName = Canada, vertices = 528021."
+  },
+  "standalone/geoboundaries-adm0|AGENTS.md|what-the-rows-are": {
+    "columns": [
+      "shapeType",
+      "units"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "ADM0",
+        "198"
+      ],
+      [
+        "DISP",
+        "20"
+      ]
+    ],
+    "seconds": 5.48,
+    "stated": "Returns 2 rows; the first is shapeType = ADM0, units = 198."
   },
   "standalone/geoboundaries-adm0|README.md|first-rows": {
     "columns": [
@@ -1338,8 +1968,97 @@
         "ADM0"
       ]
     ],
-    "seconds": 4.24,
+    "seconds": 3.98,
     "stated": "Returns 3 rows; the first is shapeName = Antarctica, shapeGroup = ATA, shapeType = ADM0."
+  },
+  "standalone/geoboundaries-adm2|AGENTS.md|units-per-country": {
+    "columns": [
+      "shapeGroup",
+      "units"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "BRA",
+        "5570"
+      ],
+      [
+        "ROU",
+        "3235"
+      ],
+      [
+        "USA",
+        "3231"
+      ],
+      [
+        "MEX",
+        "2457"
+      ],
+      [
+        "CHN",
+        "2370"
+      ]
+    ],
+    "seconds": 5.2,
+    "stated": "Returns 5 rows; the first is shapeGroup = BRA, units = 5570."
+  },
+  "standalone/geoboundaries-adm2|AGENTS.md|unnamed-units": {
+    "columns": [
+      "shapeGroup",
+      "unnamed_units"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "JPN",
+        "24"
+      ],
+      [
+        "TKM",
+        "12"
+      ],
+      [
+        "CHN",
+        "1"
+      ]
+    ],
+    "seconds": 4.39,
+    "stated": "Returns 3 rows; the first is shapeGroup = JPN, unnamed_units = 24."
+  },
+  "standalone/geoboundaries-adm2|AGENTS.md|what-the-rows-are": {
+    "columns": [
+      "shapeType",
+      "rows",
+      "unnamed"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "ADM2",
+        "49015",
+        "37"
+      ],
+      [
+        "ADM1",
+        "312",
+        "0"
+      ],
+      [
+        "DISP",
+        "20",
+        "0"
+      ],
+      [
+        "ADM0",
+        "2",
+        "0"
+      ]
+    ],
+    "seconds": 4.96,
+    "stated": "Returns 4 rows; the first is shapeType = ADM2, rows = 49015, unnamed = 37."
   },
   "standalone/geoboundaries-adm2|README.md|first-rows": {
     "columns": [
@@ -1366,8 +2085,66 @@
         "ARG"
       ]
     ],
-    "seconds": 3.0,
+    "seconds": 5.3,
     "stated": "Returns 3 rows; the first is shapeName = Antarctica, shapeID = 39004313B39422738209134, shapeGroup = ATA."
+  },
+  "standalone/mangrove-extent-annual|AGENTS.md|current-year": {
+    "columns": [
+      "year",
+      "polygons",
+      "countries"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2025",
+        "1551714",
+        "133"
+      ]
+    ],
+    "seconds": 9.9,
+    "stated": "Returns 1 row; the first is year = 2025, polygons = 1551714, countries = 133."
+  },
+  "standalone/mangrove-extent-annual|AGENTS.md|earlier-release": {
+    "columns": [
+      "year",
+      "polygons"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2023",
+        "1336854"
+      ]
+    ],
+    "seconds": 5.71,
+    "stated": "Returns 1 row; the first is year = 2023, polygons = 1336854."
+  },
+  "standalone/mangrove-extent-annual|AGENTS.md|top-countries": {
+    "columns": [
+      "cntry_name",
+      "polygons"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Indonesia",
+        "288686"
+      ],
+      [
+        "Australia",
+        "132147"
+      ],
+      [
+        "Mexico",
+        "115223"
+      ]
+    ],
+    "seconds": 10.13,
+    "stated": "Returns 3 rows; the first is cntry_name = Indonesia, polygons = 288686."
   },
   "standalone/mangrove-extent-annual|README.md|first-rows": {
     "columns": [
@@ -1394,8 +2171,96 @@
         "132"
       ]
     ],
-    "seconds": 11.41,
+    "seconds": 10.82,
     "stated": "Returns 3 rows; the first is cntry_iso3 = TON, cntry_name = Tonga, cntry_id = 132."
+  },
+  "standalone/osm-airfield-features|AGENTS.md|geometry-kinds": {
+    "columns": [
+      "geometry_kind",
+      "features"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "line",
+        "380880"
+      ],
+      [
+        "area",
+        "114971"
+      ],
+      [
+        "point",
+        "31442"
+      ]
+    ],
+    "seconds": 6.29,
+    "stated": "Returns 3 rows; the first is geometry_kind = line, features = 380880."
+  },
+  "standalone/osm-airfield-features|AGENTS.md|surface-coverage": {
+    "columns": [
+      "surface_class",
+      "features"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "not tagged",
+        "408659"
+      ],
+      [
+        "paved",
+        "76904"
+      ],
+      [
+        "unpaved",
+        "40658"
+      ],
+      [
+        "other",
+        "979"
+      ],
+      [
+        "water",
+        "93"
+      ]
+    ],
+    "seconds": 7.41,
+    "stated": "Returns 5 rows; the first is surface_class = not tagged, features = 408659."
+  },
+  "standalone/osm-airfield-features|AGENTS.md|tag-keys": {
+    "columns": [
+      "key",
+      "features"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "aeroway",
+        "527293"
+      ],
+      [
+        "ref",
+        "122392"
+      ],
+      [
+        "surface",
+        "118632"
+      ],
+      [
+        "source",
+        "39269"
+      ],
+      [
+        "width",
+        "37485"
+      ]
+    ],
+    "seconds": 18.54,
+    "stated": "Returns 5 rows; the first is key = aeroway, features = 527293."
   },
   "standalone/osm-airfield-features|README.md|first-rows": {
     "columns": [
@@ -1422,8 +2287,72 @@
         "5324631669"
       ]
     ],
-    "seconds": 5.02,
+    "seconds": 6.05,
     "stated": "Returns 3 rows; the first is id = 1b966072-1b2e-32e6-8762-0bd4b0db2490, osm_type = way, osm_id = 53846501."
+  },
+  "standalone/sandy-parcels|AGENTS.md|feet-not-degrees": {
+    "columns": [
+      "xmin",
+      "xmax",
+      "ymin",
+      "ymax"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "1508891.5",
+        "1572026.4",
+        "7349985.1",
+        "7405666.5"
+      ]
+    ],
+    "seconds": 10.38,
+    "stated": "Returns 1 row; the first is xmin = 1508891.5, xmax = 1572026.4, ymin = 7349985.1, ymax = 7405666.5."
+  },
+  "standalone/sandy-parcels|AGENTS.md|parcels-by-type": {
+    "columns": [
+      "kind",
+      "parcels"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Condos",
+        "5747"
+      ],
+      [
+        "Land",
+        "3311"
+      ],
+      [
+        "Multi-Housing",
+        "1457"
+      ]
+    ],
+    "seconds": 7.9,
+    "stated": "Returns 3 rows; the first is kind = Condos, parcels = 5747."
+  },
+  "standalone/sandy-parcels|AGENTS.md|three-kinds-of-absent": {
+    "columns": [
+      "parcels",
+      "single_space",
+      "empty_string",
+      "not_null"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "106087",
+        "99944",
+        "0",
+        "104952"
+      ]
+    ],
+    "seconds": 4.88,
+    "stated": "Returns 1 row; the first is parcels = 106087, single_space = 99944, empty_string = 0, not_null = 104952."
   },
   "standalone/sandy-parcels|README.md|first-rows": {
     "columns": [
@@ -1450,8 +2379,92 @@
         "28212260110000"
       ]
     ],
-    "seconds": 4.85,
+    "seconds": 4.19,
     "stated": "Returns 3 rows; the first is OBJECTID = 94260, RECORDER_DATA_AS_OF = > > > > September 28, 2026 < < < <, parcel_id = 28212270360000."
+  },
+  "standalone/unosat-pakistan-flood-2025|AGENTS.md|reported-area": {
+    "columns": [
+      "hectares",
+      "features",
+      "layers"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "4665632.0",
+        "45",
+        "11"
+      ]
+    ],
+    "seconds": 5.29,
+    "stated": "Returns 1 row; the first is hectares = 4665632.0, features = 45, layers = 11."
+  },
+  "standalone/unosat-pakistan-flood-2025|AGENTS.md|rows-per-layer": {
+    "columns": [
+      "source_layer",
+      "features",
+      "first_sensor_date"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "S1_20250710_FloodExtent_Punjab",
+        "23",
+        "2025-07-10 02:00:00+02:00"
+      ],
+      [
+        "S2_20250701_WaterExtent_Swat",
+        "3",
+        "2025-07-01 02:00:00+02:00"
+      ],
+      [
+        "S2_20250701_FloodExtent_CentralPAK",
+        "3",
+        "2025-07-01 02:00:00+02:00"
+      ],
+      [
+        "S2_20250701_FloodExtent_Swat",
+        "3",
+        "2025-07-01 02:00:00+02:00"
+      ],
+      [
+        "S2_20250601_WaterExtent_Swat",
+        "3",
+        "2025-06-01 02:00:00+02:00"
+      ]
+    ],
+    "seconds": 5.63,
+    "stated": "Returns 5 rows; the first is source_layer = S1_20250710_FloodExtent_Punjab, features = 23, first_sensor_date = 2025-07-10 02:00:00+02:00."
+  },
+  "standalone/unosat-pakistan-flood-2025|AGENTS.md|two-class-columns": {
+    "columns": [
+      "source_layer",
+      "Water_Clas",
+      "Water_Class"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "S2_20250601_WaterExtent_Swat",
+        "Reference Water",
+        "None"
+      ],
+      [
+        "S2_20250601_WaterExtent_Swat",
+        "Reference Water",
+        "None"
+      ],
+      [
+        "S2_20250601_WaterExtent_Swat",
+        "Reference Water",
+        "None"
+      ]
+    ],
+    "seconds": 4.64,
+    "stated": "Returns 3 rows; the first is source_layer = S2_20250601_WaterExtent_Swat, Water_Clas = Reference Water, Water_Class = None."
   },
   "standalone/unosat-pakistan-flood-2025|README.md|first-rows": {
     "columns": [
@@ -1478,7 +2491,7 @@
         "44"
       ]
     ],
-    "seconds": 4.15,
+    "seconds": 4.64,
     "stated": "Returns 3 rows; the first is OBJECTID = 1, Water_Class = 1, Sensor_ID = 44."
   },
   "standalone|AGENTS.md|prune-a-big-table": {

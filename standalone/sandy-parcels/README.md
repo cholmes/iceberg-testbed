@@ -2,11 +2,19 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
-106,087 rows. Produced by [Salt Lake County Recorder](https://slco.org/recorder/). The current snapshot was committed 2026-12-03.
+Property parcels in and around Sandy City, Utah, as the Salt Lake County Recorder had them in July 2022: 84 columns of ownership, assessment and land-use attributes on each polygon, in Utah Central State Plane feet.
+
+106,087 rows. Produced by [Salt Lake County Recorder](https://slco.org/recorder/). The service states that the recorder data is as of July 2022. The collection declares no temporal extent because the layer carries no publication date of its own.
 
 **Licence:** `other`. The [publisher's own terms](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/LICENSE.md) are the licence. The catalog field is `other` because there is nothing to point at: the source catalog states plainly that "Sandy City publishes no licence for this data."
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
+
+## What this describes
+
+One row is one parcel: its identifier, the owner's name and mailing address, the property type, the subdivision and lot, the assessed and market values, the year built, the floor area, the tax classes and their rates, and a set of overlay flags (floodplain, sensitive overlay, historic tier, wildland interface). It is the county's tax roll joined to the parcel fabric, published by the city.
+
+The service describes itself as current to July 2022, so it is a snapshot of a register that has moved on. Ownership, values and splits have all changed since.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table/metadata/a3faca47-3d53-4cca-8288-b77975166bc8.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 
@@ -206,3 +214,31 @@ The values these columns hold, as the publisher's code list defines them.
 ## What this table exercises
 
 The collection's own `keywords`: `single-snapshot`, `polygons`, `projected-crs`, `epsg-3566`, `wide-schema`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
+## Known limitations
+
+- Absence is spelled three ways in this table: SQL NULL, an empty string, and a single space. `exempt_type` is a single space on 99,944 of the 106,087 parcels and empty on none of them, so `IS NULL` and `= ''` both find nothing there.
+- 13 of the 84 columns are described from their values alone, because neither the county nor the city publishes a field dictionary for this layer. The schema table marks each one.
+- `lot_use`'s short codes (R, C, MH, I, RE, A) have no published expansion. The readings offered in the schema are marked unconfirmed.
+- `OBJECTID` is reassigned when the layer is republished. It is not a stable key; `parcel_id` is.
+- `Property_Type_Simple_Desc` has a value the source mirror's own guide does not list: `Multi-Housing`, on 1,457 rows. The guide names five categories and the data holds more.
+- `tax_class1`, `tax_class2` and `tax_class3` are opaque codes. The paired `Tax_Class*_Desc` columns carry the county's text for some rows and not others.
+
+## Suggested uses
+
+- Testing a reader on a second projected CRS in US survey feet, on a table wide enough that column pruning matters.
+- Exercising the three-way spelling of absence, which breaks naive null handling in a visible way.
+- Looking at how one Utah city's parcel fabric and tax roll were shaped in 2022.
+
+## Uses this data does not support
+
+- Any current question about ownership, value, tax or title. This is a July 2022 snapshot of a live register, published with no licence.
+- Joining on `OBJECTID`. It is reassigned on republication.
+- Expanding `lot_use` or the tax class codes from the schema's readings. They are marked unconfirmed because nobody publishes the dictionary.
+
+## Sources
+
+- [Sandy City GIS, the publisher of this layer](https://gis.sandy.utah.gov/WebApplications/gismaps.html)
+- [Salt Lake County Recorder](https://slco.org/recorder/)
+- [The licence statement in the source catalog](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/LICENSE.md). States that Sandy City publishes no licence for this data.
+- [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/collection.json). Carries all 84 column descriptions and marks the 13 unconfirmed ones.

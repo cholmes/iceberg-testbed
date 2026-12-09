@@ -2,11 +2,19 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
+The inside of the world's airfields as OpenStreetMap mappers have drawn it: runways, taxiways, taxilanes, stopways, aprons, helipads, gates and launch pads, in one table whose geometry column holds points, lines and polygons together.
+
 527,293 rows. Produced by [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The data covers 2007-04-14 to 2026-11-18; the current snapshot was committed 2026-12-03.
 
 **Licence:** `ODbL-1.0`. The [publisher's own terms](https://opendatacommons.org/licenses/odbl/1-0/) are the licence. OpenStreetMap data, "(c) OpenStreetMap contributors", under the Open Database License 1.0, whose share-alike terms can extend to a derived database.
 
-The machine guide beside this one, [AGENTS.md](AGENTS.md), carries why this table is in the catalog and what is published beside it.
+The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
+
+## What this describes
+
+One row is one OSM way, relation or node that a mapper tagged as part of an airfield's surface, taken from the Overture Maps base theme's monthly republication of OSM rather than from an OSM extract directly. A runway is one row, the taxiway beside it is another, and the apron they meet is a third; nothing in the table groups them into an airfield except `aerodrome_osm_id`, which points at the aerodrome outline the feature falls inside.
+
+Because it is OSM, the table is a record of mapper attention as much as of pavement. A feature exists here if somebody drew it, carries a surface if somebody tagged it, and carries a width if somebody measured it. Absence in this table is not absence on the ground.
 
 There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table/metadata/0755361d-4cfa-4b1d-a9d9-1e946162945d.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 
@@ -95,3 +103,35 @@ The values these columns hold, as the publisher's code list defines them.
 ## What this table exercises
 
 The collection's own `keywords`: `single-snapshot`, `mixed-geometry`, `map-column`, `timestamp`, `share-alike`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
+## Known limitations
+
+- `surface_class` is `not tagged` on 408,659 of the 527,293 features, which is most of them. That is a gap in OSM tagging and not something the conversion lost: `paved` accounts for 76,904, `unpaved` for 40,658, `other` for 979 and `water` for 93.
+- `width`, `length` and `ele` are text, not numbers. OSM accepts "30", "30 m" and "100 ft" in the same key, so casting them is the reader's problem and the conversion did not guess. `length_m` and `area_m2` are the computed geometry measurements and are numeric.
+- The geometry column mixes linestring, polygon, multipolygon and point. `ST_Area` is meaningless on the 380,880 line features and `ST_Length` is meaningless on the 114,971 areas, so a predicate or an aggregate has to filter `geometry_kind` first.
+- `source_tags` holds the OSM tags that were not promoted to columns. Which keys those are was decided by the source conversion, so an absent key in the map does not mean an absent tag in OSM.
+
+## Suggested uses
+
+- Testing a reader against mixed geometry types in one column, and against a `MAP(string, string)` column, on a table large enough that row-group pruning matters.
+- Mapping the layout of a particular airfield: filter on `aerodrome_osm_id` or a bounding box and draw what comes back.
+- Measuring OSM tagging coverage, which is what `surface_class` and the text `width` and `length` columns actually record.
+
+## Uses this data does not support
+
+- Aviation use. These are volunteer map edits republished monthly, not aeronautical data, and the runway designators and surfaces are neither checked nor current.
+- Treating the row count as a census of runways. A feature is here if a mapper drew it, and coverage varies by region for that reason.
+- Aggregating geometry without filtering `geometry_kind`. Lines and areas share the column and `ST_Area` over both returns a number that means nothing.
+
+## Sources
+
+- [Overture Maps: base theme, infrastructure](https://docs.overturemaps.org/guides/base/infrastructure/). The monthly republication of OpenStreetMap this table was taken from.
+- [OpenStreetMap: copyright and licence](https://www.openstreetmap.org/copyright)
+- [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json). Documents every column, including which keys stay in the tags map.
+
+<!-- claim-check: Every row carries a tags map rather than a null.
+SELECT count(*) AS rows_missing_a_tags_map
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
+WHERE source_tags IS NULL
+HAVING count(*) > 0;
+-->

@@ -10,6 +10,51 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Quirks
+
+**Prune or wait.** Fifty-eight million rows in 1.1 GB and 1,584 row groups, read over HTTP. A filter on `acq_date` or on the geometry hits the row-group statistics and costs seconds; an unfiltered aggregate reads the table. Counting every detection on a single day takes about fifty seconds; the same predicate with a `LIMIT 5` takes about eight, because the scan stops as soon as five rows match.
+
+**A bbox predicate is the cheap filter, because of the Hilbert order.** Rows are sorted along a space-filling curve, so geographically close detections sit in the same row groups. A month-long window over a two-degree box returns in a few seconds against the full table. A filter on `satellite` or `confidence` prunes nothing, because those values are spread across every row group.
+
+**What separates this from the live table.** Same source, same 19 columns, different contract. This table is a finished year: one snapshot, no further writes, both near-real-time and science-quality rows, and the size that makes pruning mandatory. `firms-detections-live` is a rolling window that gains a snapshot most days, holds only near-real-time rows, and is a thousandth of the size. Use this one to query 2025 or to test scale; use the live one to test snapshot growth or to see what is burning now.
+
+## Recipes
+
+Each one was run against the published table and states what it returned.
+
+### The MODIS confidence encoding
+
+MODIS rows, where `confidence` is a number from 0 to 100 and `confidence_pct` repeats it numerically. The limit stops the scan early, so this is cheap despite having no prunable predicate.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT sensor, satellite, confidence, confidence_pct
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table')
+WHERE sensor = 'MODIS'
+LIMIT 3;
+```
+
+Returns 3 rows; the first is sensor = MODIS, satellite = Terra, confidence = 37, confidence_pct = 37.
+
+### A month of detections over one two-degree box
+
+August 2025 over the southern Aegean and the Peloponnese. The date range and the spatial predicate both prune row groups, which is why an aggregate over 58 million rows answers in seconds. The VIIRS platforms dominate the count because their pixel is smaller; the MODIS rows carry the highest fire radiative power.
+
+```sql
+INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
+
+SELECT satellite, count(*) AS detections, round(max(frp), 1) AS max_fire_power
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table')
+WHERE acq_date BETWEEN DATE '2025-08-01' AND DATE '2025-08-31'
+  AND ST_Intersects(geometry, ST_MakeEnvelope(22.0, 37.0, 24.0, 39.0))
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 5;
+```
+
+Returns 5 rows; the first is satellite = Suomi-NPP, detections = 90, max_fire_power = 24.7.
+
 ## Why this table is in the catalog
 
 It was converted to exercise `single-snapshot`, `points`, `very-large`, `timestamp`, `date`. A client that reads it reads those; a client that fails on it fails on one of them.

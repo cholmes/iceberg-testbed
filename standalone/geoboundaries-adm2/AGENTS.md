@@ -10,6 +10,68 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Quirks
+
+**shapeType is the filter, not the row count.** Reading every row as one of the world's second-level units overcounts by 334. The stand-ins exist so that a global map has no holes, and they are first-level units wearing an ADM2 slot.
+
+**Sorted in space, so a bbox predicate prunes.** The source was written in 193 row groups of 256 rows in spatial order, and the conversion kept that. A bounding-box filter reads a handful of row groups rather than all 98 MB. A reader that drops the statistics gets the right answer at full cost.
+
+**What separates this from the ADM0 table.** Both are geoBoundaries CGAZ, same release, nearly the same columns. This level has a `shapeID` and many rows of simplified geometry, and it needs a `shapeType` filter before the rows mean what their name says. ADM0 has no `shapeID`, 218 rows of unsimplified geometry at about 250 kB each, and every row is already a country or a disputed area. Use this one for subnational work; use ADM0 when a country outline has to be detailed.
+
+## Recipes
+
+Each one was run against the published table and states what it returned.
+
+### How many rows are really ADM2 units
+
+`shapeType` counted, alongside the unnamed rows in each class. The 312 ADM1 rows and the 2 ADM0 rows are stand-ins for countries with no second-level data.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT "shapeType", count(*) AS rows, count(*) FILTER (WHERE "shapeName" IS NULL) AS unnamed
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 5;
+```
+
+Returns 4 rows; the first is shapeType = ADM2, rows = 49015, unnamed = 37.
+
+### The countries with the most second-level units
+
+Genuine ADM2 rows only. The ranking reflects how finely each country subdivides itself, not its size.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT "shapeGroup", count(*) AS units
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
+WHERE "shapeType" = 'ADM2'
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 5;
+```
+
+Returns 5 rows; the first is shapeGroup = BRA, units = 5570.
+
+### Where the unnamed units are
+
+The rows with no `shapeName`. They have geometry and a `shapeID`, so they are usable; they just cannot be labelled.
+
+```sql
+INSTALL iceberg; LOAD iceberg;
+
+SELECT "shapeGroup", count(*) AS unnamed_units
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
+WHERE "shapeName" IS NULL
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 5;
+```
+
+Returns 3 rows; the first is shapeGroup = JPN, unnamed_units = 24.
+
 ## Why this table is in the catalog
 
 It was converted to exercise `single-snapshot`, `polygons`, `global`, `medium`. A client that reads it reads those; a client that fails on it fails on one of them.
