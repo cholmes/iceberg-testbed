@@ -82,10 +82,13 @@ def test_the_written_file_lands_where_layout_says_and_names_the_schema(tmp_path,
     monkeypatch.setattr(layout, "relations_path", lambda: real_repo / "scripts" / "relations.json")
     monkeypatch.setattr(layout, "build_dir", lambda name: real_repo / "build" / "tables" / name)
     monkeypatch.setattr(layout, "REPO", tmp_path)
+    committed = real_repo / "hydrography" / "nhdplus-hr.osi.yaml"
+    before = committed.read_bytes() if committed.exists() else None
 
     path = semantic_model.write("hydrography")
 
     assert path.relative_to(layout.REPO).as_posix() == "hydrography/nhdplus-hr.osi.yaml"
     assert "ossie-schema.json" in path.read_text()
     assert yaml.safe_load(path.read_text())["version"] == "0.3.0.dev0"
-    assert not (real_repo / "hydrography" / "nhdplus-hr.osi.yaml").exists()
+    # The write must not touch the repository's own copy, committed or absent.
+    assert (committed.read_bytes() if committed.exists() else None) == before
