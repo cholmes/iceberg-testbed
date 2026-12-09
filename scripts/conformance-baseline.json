@@ -13,7 +13,12 @@
   "rashid": {
     "version": "0.4.0",
     "applied_profile": "v0.3.0",
-    "arguments": ["--json", "--all", "--no-data", "--no-live"],
+    "arguments": [
+      "--json",
+      "--all",
+      "--no-data",
+      "--no-live"
+    ],
     "why_these_arguments": [
       "--no-data: the asset bytes are Iceberg tables, PMTiles and thumbnails that",
       "are not in git and run to many gigabytes. A check that downloaded them",
@@ -35,8 +40,8 @@
     {
       "rule_id": "PTL-AST-003",
       "severity": "warning",
-      "count": 8,
-      "reason": "Eight assets are self-references that the rule asks to carry file metadata. The bytes are upstream PMTiles too large to hash here, so size and checksum cannot be recorded honestly. A measured value is preferred to a guessed one, and a guessed one is what filling these in would be."
+      "count": 2,
+      "reason": "Two assets are self-references that the rule asks to carry file metadata. The bytes are upstream PMTiles too large to hash here, so size and checksum cannot be recorded honestly. A measured value is preferred to a guessed one, and a guessed one is what filling these in would be. This was 8 until the six collections whose borrowed visuals showed other data were given tiles of their own, whose bytes this repository hosts and measures."
     },
     {
       "rule_id": "PTL-PRO-002",
