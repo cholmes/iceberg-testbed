@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "osm-airfield-features",
@@ -19,6 +21,7 @@
     "share-alike"
   ],
   "license": "ODbL-1.0",
+  "updated": "2026-12-03T21:46:07Z",
   "providers": [
     {
       "name": "OpenStreetMap contributors",
@@ -41,18 +44,18 @@
       "name": "Portolan Mirrors",
       "description": "Republishes open airport and aerodrome data as cloud-native GeoParquet and PMTiles with documentation, map styles and cross-source crosswalks. Converts formats, builds geometry from each source's own coordinates and renames columns to snake_case; derived columns are marked 'Derived.' in their descriptions.",
       "roles": [
-        "processor",
-        "host"
+        "processor"
       ],
       "url": "https://github.com/portolan-mirrors/global-airports-catalog"
     },
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -207,10 +210,13 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table/metadata/0755361d-4cfa-4b1d-a9d9-1e946162945d.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 6534,
+      "file:checksum": "1220b2e989acceabccb8202ce23f109e0d37d91900f687a99bf2a0c88ca5004afee0"
     },
     "pmtiles": {
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/osm-airfield-features.pmtiles",
@@ -219,12 +225,11 @@
       "roles": [
         "visual"
       ],
-      "file:size": 131527183,
-      "file:checksum": "12202492b249d38586f692939b42aa50688d880f1d48c0e4ae6e1b3d565b7aaf4c40",
       "pmtiles:layers": [
         "osm-airfield-features"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "file:size": 131527183
     },
     "style-class": {
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/class.json",
@@ -289,6 +294,7 @@
       "roles": [
         "thumbnail"
       ],
+      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
       "file:size": 60668,
       "file:checksum": "1220d3294363608475969262b29b66a2b980a39d3c756306253a1b6bbabf3a588ea5"
     }
@@ -307,10 +313,37 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://docs.overturemaps.org/guides/base/infrastructure/",
+      "type": "text/html",
+      "title": "Overture Maps base theme, infrastructure type, subtype airport (from OpenStreetMap) (original source)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/osm-airfield-features.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "OpenStreetMap airfield features, PMTiles (layer: osm-airfield-features)",
+      "pmtiles:layers": [
+        "osm-airfield-features"
+      ]
     },
     {
       "rel": "license",

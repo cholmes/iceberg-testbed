@@ -2,10 +2,12 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
-    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
   ],
   "id": "firms-detections-live",
   "title": "Active Fire Detections (MODIS and VIIRS)",
@@ -32,19 +34,13 @@
       "url": "https://firms.modaps.eosdis.nasa.gov/"
     },
     {
-      "name": "Portolan Mirrors",
-      "roles": [
-        "host"
-      ],
-      "url": "https://github.com/portolan-mirrors/firms-catalog"
-    },
-    {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -162,7 +158,10 @@
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. A new one is published by every append.",
+      "file:size": 5601,
+      "file:checksum": "1220c62b85ca25009ead14d6c7b5cb041965b0cc49cabdc3358b301207b0d31106b7"
     },
     "style-default": {
       "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/default.json",
@@ -174,7 +173,7 @@
         "default"
       ],
       "file:size": 2350,
-      "file:checksum": "122029d42707fe5450bcdfe3e28036178c4f39495f4aa91929caf9d78de4d2a4c618"
+      "file:checksum": "12200f201b064aa65bd81f2477c5fd8227391cbffcf1f38346a11cd252c734a8e3da"
     },
     "style-avg-frp": {
       "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/avg-frp.json",
@@ -185,7 +184,7 @@
         "style"
       ],
       "file:size": 2353,
-      "file:checksum": "1220fcc009418eef8a3f08066e605ffcf24c2ef47948bd5111dda46bc627c9133e56"
+      "file:checksum": "122031f666f524c03e0a585d5ae98e43a34b59cd3fea4bb97da911edc193d9b6ed27"
     },
     "style-day-night": {
       "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/day-night.json",
@@ -211,14 +210,13 @@
         "aggregate",
         "features"
       ],
-      "file:size": 38466202,
-      "file:checksum": "1220d7f3f3c2e5f9c8157c19f1ff8e12408dd4d900e2e7e101981525e19699eded5c"
+      "file:size": 34223001
     },
     "thumbnail": {
       "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/detections.thumb.jpg",
       "type": "image/jpeg",
       "title": "Global fire detection density, rendered from the default style",
-      "description": "Render of the default style over the rolling seven-day window.",
+      "description": "Thumbnail published with the source collection, referenced in place. They hold the mirror's most recent detections, which overlap this table's window but are not the same rows.",
       "roles": [
         "thumbnail"
       ],
@@ -240,10 +238,39 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://firms.modaps.eosdis.nasa.gov/",
+      "type": "text/html",
+      "title": "NASA FIRMS (upstream source)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/fire-latest.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Fire detections, aggregate bands plus raw points",
+      "pmtiles:layers": [
+        "aggregate",
+        "features"
+      ]
     }
-  ]
+  ],
+  "updated": "2026-12-09T00:08:42Z"
 }

@@ -13,7 +13,9 @@
       "namespace": "nhdplus_hr",
       "iceberg_rest": true,
       "semantic_model": "nhdplus-hr.osi.yaml",
-      "license": "public-domain",
+      "license": "other",
+      "license_page": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "source_page": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "temporal": ["2025-02-01T00:00:00Z", null],
       "providers": [
         {"name": "U.S. Geological Survey", "roles": ["producer", "licensor"],

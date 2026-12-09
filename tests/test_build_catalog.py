@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 
@@ -402,8 +403,346 @@ def test_a_hydrography_collection_fetches_no_source_collection(monkeypatch):
 @needs_tables
 def test_the_license_and_providers_come_from_the_group():
     doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
-    assert doc["license"] == "public-domain"
+    # "other", not "public-domain": the latter is neither an SPDX identifier
+    # nor the profile's escape hatch, and USGS applied no SPDX licence.
+    assert doc["license"] == "other"
     assert any(p["name"].startswith("U.S. Geological Survey") for p in doc["providers"])
+
+
+@needs_tables
+def test_other_license_links_the_publishers_own_statement():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    link = next(link for link in doc["links"] if link["rel"] == "license")
+    assert link["href"] == layout.config()["groups"]["hydrography"]["license_page"]
+    assert link["type"] == "text/html"
+
+
+def test_a_license_of_other_with_nothing_to_link_is_an_error():
+    collection = {"id": "t", "license": "other"}
+    with pytest.raises(SystemExit, match="links the licence text"):
+        build_catalog.license_links(collection, {}, None, None)
+
+
+def test_a_relative_license_link_is_resolved_against_the_source_collection():
+    source = {"links": [{"rel": "license", "href": "../../LICENSE.md", "type": "text/markdown"}]}
+    url = "https://example.org/catalog/a/b/collection.json"
+    links = build_catalog.license_links({"id": "t", "license": "other"}, {}, source, url)
+    assert links[0]["href"] == "https://example.org/catalog/LICENSE.md"
+
+
+def test_the_host_provider_is_single_and_last():
+    upstream = [
+        {"name": "Producer", "roles": ["producer", "licensor"]},
+        {"name": "Somebody else's mirror", "roles": ["host"]},
+        {"name": "A processor that also hosts its own copy", "roles": ["processor", "host"]},
+    ]
+    providers = build_catalog.provider_list(upstream)
+    hosts = [p for p in providers if "host" in p["roles"]]
+    assert len(hosts) == 1
+    assert providers[-1] is hosts[0]
+    assert providers[-1]["name"] == "Iceberg testbed"
+    # the upstream host-only provider drops out; the processor keeps its other role
+    assert [p["name"] for p in providers[:-1]] == [
+        "Producer",
+        "A processor that also hosts its own copy",
+    ]
+    assert providers[1]["roles"] == ["processor"]
+
+
+def test_no_provider_carries_a_personal_name_or_an_email():
+    """Two source collections name a person as their host. This catalog is the
+    host of what it publishes, so no upstream host reaches a collection here,
+    and no provider anywhere carries an email address.
+    """
+    for path in sorted(layout.REPO.glob("*/*/collection.json")):
+        doc = json.loads(path.read_text())
+        for provider in doc["providers"]:
+            assert "email" not in provider, path
+            assert "host" not in provider["roles"] or provider["name"] == "Iceberg testbed", path
+
+
+@needs_tables
+def test_every_collection_declares_the_portolan_profile():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    assert build_catalog.PORTOLAN_EXT in doc["stac_extensions"]
+    assert doc["stac_extensions"].count(build_catalog.PORTOLAN_EXT) == 1
+
+
+def test_the_profile_uri_is_the_version_rashid_applies():
+    assert build_catalog.PORTOLAN_EXT == (
+        "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
+    )
+
+
+@needs_tables
+def test_every_collection_links_both_documents_beside_it():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    by_rel = {link["rel"]: link for link in doc["links"]}
+    assert by_rel["describedby"]["href"] == "./README.md"
+    assert by_rel["describedby"]["type"] == "text/markdown"
+    assert by_rel["agents"]["href"] == "./AGENTS.md"
+    assert by_rel["agents"]["type"] == "text/markdown"
+
+
+@needs_tables
+def test_updated_is_the_tables_own_snapshot_time_not_the_clock():
+    facts = build_catalog.table_facts("nhd-flowline", layout.entry("nhd-flowline"))
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    assert doc["updated"] == build_catalog.rfc3339(facts["snapshot"]["timestamp-ms"])
+    # twice over, the same answer: nothing here reads the wall clock
+    again, _ = build_catalog.build_collection(layout.entry("nhd-flowline"))
+    assert again["updated"] == doc["updated"]
+
+
+def test_the_newest_updated_wins_and_a_table_without_one_is_ignored():
+    summaries = [
+        {"updated": "2026-01-02T00:00:00Z"},
+        {"updated": None},
+        {"updated": "2026-03-04T05:06:07Z"},
+    ]
+    assert build_catalog.newest_updated(summaries) == "2026-03-04T05:06:07Z"
+    assert build_catalog.newest_updated([{"updated": None}]) is None
+
+
+@needs_tables
+def test_the_machine_document_moves_to_canonical_and_the_via_is_a_page():
+    doc, _ = build_catalog.build_collection(layout.entry("ch-aerodromes"))
+    via = [link for link in doc["links"] if link["rel"] == "via"]
+    assert via and all(link["type"] == "text/html" for link in via)
+    canonical = next(link for link in doc["links"] if link["rel"] == "canonical")
+    assert canonical["href"].endswith("/ch-foca-aerodromes/collection.json")
+    assert canonical["type"] == "application/json"
+
+
+def test_a_table_with_no_page_to_point_at_fails_by_name():
+    entry = {"name": "t"}
+    with pytest.raises(SystemExit, match="source_page"):
+        build_catalog.provenance_links(entry, {}, None, None)
+
+
+def test_the_hydrography_group_states_its_own_source_page():
+    entry = layout.entry("nhd-flowline")
+    group_config = layout.config()["groups"]["hydrography"]
+    links = build_catalog.provenance_links(entry, group_config, None, None)
+    assert links == [
+        {
+            "rel": "via",
+            "href": group_config["source_page"],
+            "type": "text/html",
+            "title": "The publisher's page for this data",
+        }
+    ]
+
+
+def test_a_copied_asset_loses_the_projection_field_v2_dropped():
+    entry = {"name": "t"}
+    source = {
+        "title": "S",
+        "assets": {
+            "tiles": {
+                "href": "./t.pmtiles",
+                "type": "application/vnd.pmtiles",
+                "roles": ["visual"],
+                "proj:epsg": 3566,
+                "pmtiles:layers": ["t"],
+                "file:size": 1,
+                "file:checksum": "1220ff",
+            }
+        },
+    }
+    url = "https://example.org/c/collection.json"
+    assets = build_catalog.source_visual_assets(entry, source, url)
+    assert "proj:epsg" not in assets["tiles"]
+    assert assets["tiles"]["proj:code"] == "EPSG:3566"
+
+
+def test_a_copied_asset_never_keeps_the_sources_size_or_checksum(monkeypatch):
+    """PTL-LIV-002: a copied file:size is whatever the source claimed when it
+    was written. Only a measurement of the href this catalog publishes goes in.
+    """
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {"file:size": 42})
+    source = {
+        "title": "S",
+        "assets": {
+            "thumb": {
+                "href": "./t.png",
+                "type": "image/png",
+                "roles": ["thumbnail"],
+                "file:size": 24714,
+                "file:checksum": "1220deadbeef",
+            }
+        },
+    }
+    assets = build_catalog.source_visual_assets(
+        {"name": "t"}, source, "https://example.org/c/collection.json"
+    )
+    assert assets["thumb"]["file:size"] == 42
+    assert "file:checksum" not in assets["thumb"]
+
+
+def test_a_copied_pmtiles_asset_gains_the_visual_role_and_its_layers(monkeypatch):
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {})
+    source = {
+        "title": "S",
+        "assets": {"tiles": {"href": "./t.pmtiles", "type": "application/vnd.pmtiles", "roles": ["data"]}},
+        "links": [
+            {"rel": "pmtiles", "href": "./t.pmtiles", "pmtiles:layers": ["only-here"]},
+        ],
+    }
+    assets = build_catalog.source_visual_assets(
+        {"name": "t"}, source, "https://example.org/c/collection.json"
+    )
+    assert assets["tiles"]["roles"] == ["visual", "data"]
+    assert assets["tiles"]["pmtiles:layers"] == ["only-here"]
+
+
+def test_every_pmtiles_asset_is_registered_through_a_link():
+    collection = {
+        "id": "t",
+        "assets": {
+            "a-tiles": {
+                "href": "./a.pmtiles",
+                "type": "application/vnd.pmtiles",
+                "pmtiles:layers": ["a"],
+                "title": "A",
+            },
+            "b-tiles": {
+                "href": "https://example.org/b.pmtiles",
+                "type": "application/vnd.pmtiles",
+                "pmtiles:layers": ["b"],
+                "title": "B",
+            },
+            "not-tiles": {"href": "./x.json", "type": "application/json"},
+        },
+    }
+    links = build_catalog.pmtiles_links(collection)
+    assert [link["href"] for link in links] == ["./a.pmtiles", "https://example.org/b.pmtiles"]
+    assert all(link["type"] == "application/vnd.pmtiles" for link in links)
+    assert links[0]["pmtiles:layers"] == ["a"]
+
+
+def test_a_pmtiles_asset_with_no_layers_fails_rather_than_publishing_a_useless_link():
+    collection = {
+        "id": "t",
+        "assets": {"t": {"href": "./t.pmtiles", "type": "application/vnd.pmtiles"}},
+    }
+    with pytest.raises(SystemExit, match="pmtiles:layers"):
+        build_catalog.pmtiles_links(collection)
+
+
+@needs_tables
+def test_a_collection_with_pmtiles_declares_web_map_links():
+    doc, _ = build_catalog.build_collection(layout.entry("ch-aerodromes"))
+    assert any(link["rel"] == "pmtiles" for link in doc["links"])
+    assert build_catalog.WEB_MAP_LINKS_EXT in doc["stac_extensions"]
+
+
+@needs_tables
+def test_a_collection_with_no_pmtiles_does_not_declare_web_map_links():
+    doc, _ = build_catalog.build_collection(layout.entry("nhd-fcode"))
+    assert not any(link["rel"] == "pmtiles" for link in doc["links"])
+    assert build_catalog.WEB_MAP_LINKS_EXT not in doc["stac_extensions"]
+
+
+@needs_tables
+def test_the_iceberg_asset_is_measured_from_the_file_the_build_publishes():
+    name = "nhd-fcode"
+    facts = build_catalog.table_facts(name, layout.entry(name))
+    path = layout.build_dir(name) / "metadata" / facts["metadata_name"]
+    doc, _ = build_catalog.build_collection(layout.entry(name))
+    asset = doc["assets"]["iceberg"]
+    assert asset["file:size"] == path.stat().st_size
+    assert asset["file:checksum"].startswith("1220")
+    assert asset["description"]
+
+
+def test_a_file_that_is_not_on_disk_is_not_measured(tmp_path):
+    assert build_catalog.local_file_meta(tmp_path / "nope") == {}
+
+
+def test_a_measured_file_states_a_multihash_sha256(tmp_path):
+    path = tmp_path / "f"
+    path.write_bytes(b"iceberg")
+    meta = build_catalog.local_file_meta(path)
+    assert meta["file:size"] == 7
+    assert meta["file:checksum"] == "1220" + hashlib.sha256(b"iceberg").hexdigest()
+
+
+@needs_tables
+def test_no_asset_anywhere_is_published_without_a_title_and_a_description():
+    for path in sorted(layout.REPO.glob("*/*/collection.json")):
+        doc = json.loads(path.read_text())
+        for key, asset in doc["assets"].items():
+            assert asset.get("title"), (path, key)
+            assert asset.get("description"), (path, key)
+
+
+def test_the_external_catalog_is_related_rather_than_a_child():
+    doc = json.loads((layout.REPO / "catalog.json").read_text())
+    children = [link["href"] for link in doc["links"] if link["rel"] == "child"]
+    assert children == ["./standalone/catalog.json", "./hydrography/catalog.json"]
+    wild = layout.config()["wild"][0]["href"]
+    assert any(
+        link["rel"] == "related" and link["href"] == wild for link in doc["links"]
+    )
+
+
+def test_the_root_description_says_the_counts_exclude_the_external_catalog():
+    sentence = build_catalog.external_sentence()
+    assert "does not maintain" in sentence or "neither maintains nor counts" in sentence
+    assert layout.config()["wild"][0]["title"] in sentence
+
+
+def test_no_external_catalog_no_sentence(monkeypatch):
+    monkeypatch.setattr(layout, "config", lambda path=None: {"wild": []})
+    assert build_catalog.external_sentence() == ""
+
+
+def test_the_root_links_its_logo_relatively_with_a_browser_media_type():
+    doc = json.loads((layout.REPO / "catalog.json").read_text())
+    icon = next(link for link in doc["links"] if link["rel"] == "icon")
+    assert icon["href"] == "./logo.svg"
+    assert icon["type"] == "image/svg+xml"
+    assert icon["title"]
+
+
+def test_the_root_links_the_repository_and_its_issues():
+    doc = json.loads((layout.REPO / "catalog.json").read_text())
+    by_rel = {link["rel"]: link["href"] for link in doc["links"]}
+    assert by_rel["vcs"] == "https://github.com/cholmes/iceberg-testbed"
+    assert by_rel["issues"] == "https://github.com/cholmes/iceberg-testbed/issues"
+
+
+def test_the_rest_catalog_link_points_at_the_one_document_that_resolves():
+    link = build_catalog.rest_catalog_link("hydrography")
+    assert link["href"] == layout.catalog_config_url("hydrography")
+    assert link["href"].endswith("/iceberg-rest/v1/config")
+    assert layout.catalog_base("hydrography") in link["title"]
+    assert "no credentials" in link["title"]
+    assert "nhdplus_hr" in link["title"]
+
+
+def test_the_rest_catalog_is_linked_from_the_group_catalog_and_the_root():
+    for path in ("catalog.json", "hydrography/catalog.json"):
+        doc = json.loads((layout.REPO / path).read_text())
+        link = next(link for link in doc["links"] if link["rel"] == "iceberg-rest-catalog")
+        assert link["href"] == layout.catalog_config_url("hydrography"), path
+
+
+def test_the_group_without_a_rest_catalog_links_none():
+    doc = json.loads((layout.REPO / "standalone" / "catalog.json").read_text())
+    assert not any(link["rel"] == "iceberg-rest-catalog" for link in doc["links"])
+
+
+def test_every_catalog_declares_the_profile_and_links_its_documents():
+    for path in ("catalog.json", "standalone/catalog.json", "hydrography/catalog.json"):
+        doc = json.loads((layout.REPO / path).read_text())
+        assert doc["stac_extensions"] == [build_catalog.PORTOLAN_EXT], path
+        by_rel = {link["rel"]: link for link in doc["links"]}
+        assert by_rel["describedby"]["href"] == "./README.md", path
+        assert by_rel["agents"]["href"] == "./AGENTS.md", path
+        assert doc["updated"], path
+        assert [p["name"] for p in doc["providers"]][-1] == "Iceberg testbed", path
 
 
 def test_a_group_with_no_license_anywhere_fails_by_name(monkeypatch):
@@ -639,3 +978,89 @@ def test_the_m_sentence_names_the_two_formats_that_allow_m(tmp_path, monkeypatch
 
     assert "GeoParquet" in prep and "Iceberg" in prep
     assert "Both formats" not in prep
+
+
+# ------------------------------------------- the live collection keeps up (1.6)
+@needs_tables
+def test_the_relocated_live_collection_carries_the_same_generated_metadata():
+    """The one collection `build_catalog.py` does not rebuild must not lag the
+    other 27: everything that is generated the same way everywhere is rewritten
+    on the way through, from the same helpers.
+    """
+    committed = json.loads(
+        (layout.REPO / layout.collection_path("firms-detections-live")).read_text()
+    )
+    other, _ = build_catalog.build_collection(layout.entry("firms-detections-2025"))
+    assert build_catalog.PORTOLAN_EXT in committed["stac_extensions"]
+    by_rel = {link["rel"]: link for link in committed["links"]}
+    assert by_rel["describedby"] == {
+        link["rel"]: link for link in other["links"]
+    }["describedby"]
+    assert by_rel["agents"]["type"] == "text/markdown"
+    assert by_rel["via"]["type"] == "text/html"
+    assert committed["providers"] == other["providers"]
+    assert any(link["rel"] == "pmtiles" for link in committed["links"])
+    assert build_catalog.WEB_MAP_LINKS_EXT in committed["stac_extensions"]
+    assert committed["updated"]
+
+
+def test_the_relocation_still_keeps_every_field_the_append_job_owns(monkeypatch):
+    doc = _live_doc()
+    doc["assets"]["pmtiles"] = {
+        "href": "https://example.org/x.pmtiles",
+        "type": "application/vnd.pmtiles",
+        "roles": ["visual"],
+        "pmtiles:layers": ["x"],
+        "title": "X",
+        "description": "X",
+    }
+    doc["updated"] = "2026-12-07T05:00:00Z"
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {})
+    out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
+    assert out["description"] == doc["description"]
+    assert out["table:row_count"] == doc["table:row_count"]
+    assert out["extent"] == doc["extent"]
+    assert out["iceberg:current_snapshot_id"] == doc["iceberg:current_snapshot_id"]
+    # the append job owns `updated`; a relocation does not move it
+    assert out["updated"] == "2026-12-07T05:00:00Z"
+    assert out["iceberg:metadata_location"].endswith(
+        "standalone/firms-detections-live/table/metadata/v4.metadata.json"
+    )
+
+
+def test_a_live_collection_with_no_updated_yet_takes_it_from_its_own_metadata(monkeypatch):
+    """Until the next append writes one, `updated` comes from the published
+    metadata.json the document itself names: the same snapshot, no clock.
+    """
+    doc = _live_doc()
+    doc["assets"]["pmtiles"] = {
+        "href": "https://example.org/x.pmtiles",
+        "type": "application/vnd.pmtiles",
+        "roles": ["visual"],
+        "pmtiles:layers": ["x"],
+        "title": "X",
+        "description": "X",
+    }
+    monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {})
+    real_fetch_json = build_catalog.fetch_json
+    monkeypatch.setattr(
+        build_catalog,
+        "fetch_json",
+        lambda url: {
+            "current-snapshot-id": 4242424242424242,
+            "snapshots": [{"snapshot-id": 4242424242424242, "timestamp-ms": 1_765_244_168_123}],
+        }
+        if url.endswith(".metadata.json")
+        else real_fetch_json(url),  # the source collection, from the build cache
+    )
+    out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
+    assert out["updated"] == "2025-12-09T01:36:08Z"
+
+
+def test_an_unreadable_metadata_document_leaves_updated_absent(monkeypatch, capsys):
+    def boom(url):
+        raise OSError("no network")
+
+    monkeypatch.setattr(build_catalog, "fetch_json", boom)
+    assert build_catalog.published_snapshot_time("https://example.org/v1.metadata.json") is None
+    assert "could not read" in capsys.readouterr().out

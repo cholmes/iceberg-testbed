@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "census-blocks-ca",
@@ -18,6 +20,7 @@
     "dense"
   ],
   "license": "CC0-1.0",
+  "updated": "2026-12-03T21:46:56Z",
   "providers": [
     {
       "name": "U.S. Census Bureau",
@@ -32,18 +35,18 @@
       "name": "Portolan Mirrors",
       "description": "Converted the published summary files and boundary files to cloud-native formats and maintains this mirror. Not an official Census Bureau product.",
       "roles": [
-        "processor",
-        "host"
+        "processor"
       ],
       "url": "https://github.com/portolan-mirrors/us-census-catalog"
     },
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -182,10 +185,13 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/table/metadata/dec4d723-3072-4e55-ae41-fd6eb23e0635.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 5850,
+      "file:checksum": "1220ddd30fd6e7902753484296420ced43c8d29bdd48e56e32b4984216947d0898de"
     },
     "thumbnail": {
       "href": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/thumbnail.png",
@@ -194,15 +200,13 @@
         "thumbnail"
       ],
       "title": "2020 Census Counts — Blocks rendered with the default style",
-      "description": "A rendered card of the collection's own data, drawn with the default style.",
+      "description": "Thumbnail published with the source collection, referenced in place. They cover every state; this table holds California only.",
       "file:size": 89966,
       "file:checksum": "122015b68f91c4e61bdbff826ee5c73446d0671b7ec67158f34ed9a40c38106db58f"
     },
     "blocks-tiles": {
       "href": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/blocks.pmtiles",
       "type": "application/vnd.pmtiles",
-      "file:size": 7067134582,
-      "file:checksum": "12202a415c3722a13bd9b848f223494e63098dbf50315ff12e8dc6e2631a2f6ce260",
       "roles": [
         "visual"
       ],
@@ -210,7 +214,8 @@
       "pmtiles:layers": [
         "blocks"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They cover every state; this table holds California only."
+      "description": "Vector tiles published with the source collection, referenced in place. They cover every state; this table holds California only.",
+      "file:size": 7067134582
     },
     "styles/black-share": {
       "href": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/black-share.json",
@@ -283,10 +288,37 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.census.gov/",
+      "type": "text/html",
+      "title": "data.census.gov — the authoritative source for this data"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/blocks.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "2020 Census Counts — Blocks (PMTiles)",
+      "pmtiles:layers": [
+        "blocks"
+      ]
     },
     {
       "rel": "license",

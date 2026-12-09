@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "mangrove-extent-annual",
@@ -20,6 +22,7 @@
     "annual-releases"
   ],
   "license": "CC-BY-4.0",
+  "updated": "2026-12-03T23:00:57Z",
   "providers": [
     {
       "name": "Global Mangrove Watch",
@@ -31,20 +34,13 @@
       "url": "https://www.globalmangrovewatch.org"
     },
     {
-      "name": "Portolan Mirrors",
-      "description": "Maintains this Portolan mirror: the COG mosaics, GeoParquet, PMTiles, tidy statistics tables, styles, and documentation.",
-      "roles": [
-        "host"
-      ],
-      "url": "https://source.coop/portolan-mirrors/global-mangrove-watch"
-    },
-    {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -103,10 +99,13 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table/metadata/v3.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 5998,
+      "file:checksum": "1220df59b53d3056f1a43f468037ef06305599d9f53c6f626610edd400c00848367c"
     },
     "extent-1985-2025-tiles": {
       "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/extent-1985-2025.pmtiles",
@@ -116,8 +115,10 @@
       "roles": [
         "visual"
       ],
-      "file:size": 428456876,
-      "file:checksum": "1220e609ba355d13f4b244e9fa0e744230609db830b1eef7d4381018ed9ba423a4eb"
+      "pmtiles:layers": [
+        "extent"
+      ],
+      "file:size": 428456876
     },
     "styles/default": {
       "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/styles/default.json",
@@ -138,7 +139,7 @@
       "roles": [
         "thumbnail"
       ],
-      "description": "Preview of Ca Mau, Viet Nam: 1985 (orange) under 2025 (green), rendered from the COGs by tools/make_thumbs.py.",
+      "description": "Thumbnail published with the source collection, referenced in place. They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone.",
       "file:size": 136528,
       "file:checksum": "1220012c5601dbab9249a77fd6aca8c3c9c90fef128d72b96bf3a696f2a2b051d99e"
     }
@@ -157,10 +158,37 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://zenodo.org/records/21346457",
+      "type": "text/html",
+      "title": "Original source"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/extent-1985-2025.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles of the 1985 and 2025 extent",
+      "pmtiles:layers": [
+        "extent"
+      ]
     },
     {
       "rel": "license",

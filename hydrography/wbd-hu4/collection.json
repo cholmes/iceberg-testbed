@@ -2,10 +2,13 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
-    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "wbd-hu4",
   "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)",
@@ -18,7 +21,8 @@
     "watershed-boundary",
     "california"
   ],
-  "license": "public-domain",
+  "license": "other",
+  "updated": "2026-12-09T01:15:44Z",
   "providers": [
     {
       "name": "U.S. Geological Survey",
@@ -31,10 +35,11 @@
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -136,19 +141,25 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu4/table/metadata/b2971af7-13cc-4ad9-be25-3809be2858cf.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 3739,
+      "file:checksum": "1220d564d0c362c4a9486ee273b278488b4f8b6cbe3f707612ff62cd25d85561be9d"
     },
     "semantic-model": {
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
       "type": "application/yaml",
       "title": "Apache Ossie semantic model for the group",
+      "description": "One YAML document for the whole group: every table's keys and every join between them, measured against the tables as written. The same file is linked from each collection in the group.",
       "roles": [
         "osi",
         "semantic-model"
-      ]
+      ],
+      "file:size": 26887,
+      "file:checksum": "122090e86f7d3de4c0b4ccef7d4574482b28e2ca2d4c841258a4205ae78a4dc0c3bf"
     },
     "wbd-hu4-tiles": {
       "href": "./wbd-hu4.pmtiles",
@@ -156,10 +167,13 @@
       "roles": [
         "visual"
       ],
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California): vector tiles",
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe.",
       "pmtiles:layers": [
         "wbd-hu4"
       ],
-      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+      "file:size": 2784088,
+      "file:checksum": "12201f78db1d83fc00865f146b16ec969010515d323ec5cc9ad76bb6c3d6d7e326cb"
     },
     "styles/default": {
       "href": "./styles/default.json",
@@ -167,14 +181,22 @@
       "roles": [
         "style",
         "default"
-      ]
+      ],
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California): default MapLibre style",
+      "description": "The MapLibre GL style a client draws the vector tiles with when the reader picks none.",
+      "file:size": 454,
+      "file:checksum": "1220d804c561115e4f984ff18673c786405e25473c0c424d203f4c4d568dc1c281f9"
     },
     "thumbnail": {
       "href": "./wbd-hu4.thumb.jpg",
       "type": "image/jpeg",
       "roles": [
         "thumbnail"
-      ]
+      ],
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California): thumbnail",
+      "description": "A still of the default style over this table's own tiles, rendered at the collection's full extent.",
+      "file:size": 14432,
+      "file:checksum": "1220cd542d9de301ce9b6b462df1ce6eb12b166ac38c9f91bbb57331024b7e32d435"
     }
   },
   "links": [
@@ -189,6 +211,24 @@
       "href": "../catalog.json",
       "type": "application/json",
       "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "type": "text/html",
+      "title": "The publisher's page for this data"
     },
     {
       "rel": "osi-semantic-model",
@@ -260,10 +300,16 @@
       "rel": "pmtiles",
       "href": "./wbd-hu4.pmtiles",
       "type": "application/vnd.pmtiles",
-      "title": "Vector tiles cut from this table",
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California): vector tiles",
       "pmtiles:layers": [
         "wbd-hu4"
       ]
+    },
+    {
+      "rel": "license",
+      "href": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "type": "text/html",
+      "title": "The publisher's statement of the terms this data is under"
     }
   ],
   "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",

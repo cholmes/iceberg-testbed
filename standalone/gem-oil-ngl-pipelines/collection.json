@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "gem-oil-ngl-pipelines",
@@ -20,6 +22,7 @@
     "boolean"
   ],
   "license": "CC-BY-4.0",
+  "updated": "2026-12-03T21:46:04Z",
   "providers": [
     {
       "name": "Global Energy Monitor",
@@ -34,18 +37,18 @@
       "name": "Portolan Mirrors",
       "description": "Republishes the GEM tracker releases as cloud-native GeoParquet and PMTiles with documentation and map styles. Converts formats, builds point geometry from GEM's own coordinates and renames columns to snake_case; adds no records and changes no values.",
       "roles": [
-        "processor",
-        "host"
+        "processor"
       ],
       "url": "https://github.com/portolan-mirrors/global-energy-monitor-catalog"
     },
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -300,10 +303,13 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table/metadata/7df9ffd9-0667-42b3-9b63-50c2cbd7ad72.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 9662,
+      "file:checksum": "1220b33579fd35a5cc6b1dae9f09d9907b8f544bb78bcd5be9426131cb3af1af7ee0"
     },
     "pmtiles": {
       "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/oil-ngl-pipelines.pmtiles",
@@ -312,12 +318,12 @@
       "roles": [
         "visual"
       ],
-      "file:size": 7582550,
-      "file:checksum": "1220ac8dfa40e0881d3ed0f00161d55ef99aefba47973cbe63d222637e54fb97e593",
       "pmtiles:layers": [
         "oil-ngl-pipelines"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "file:size": 7582550,
+      "file:checksum": "1220ac8dfa40e0881d3ed0f00161d55ef99aefba47973cbe63d222637e54fb97e593"
     },
     "style-pipeline-status": {
       "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/pipeline-status.json",
@@ -382,9 +388,9 @@
       "roles": [
         "thumbnail"
       ],
+      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
       "file:size": 140329,
-      "file:checksum": "12209f51096df4b5cdc108d17752d5583c46e34bec3ee1a2b8dddf1a3a29679897a2",
-      "description": "Preview image rendered from the default map style."
+      "file:checksum": "12209f51096df4b5cdc108d17752d5583c46e34bec3ee1a2b8dddf1a3a29679897a2"
     }
   },
   "links": [
@@ -401,10 +407,37 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/",
+      "type": "text/html",
+      "title": "Global Oil Infrastructure Tracker, Global Energy Monitor (source page and download form)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/oil-ngl-pipelines.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Oil and NGL pipelines (PMTiles vector tiles)",
+      "pmtiles:layers": [
+        "oil-ngl-pipelines"
+      ]
     },
     {
       "rel": "license",

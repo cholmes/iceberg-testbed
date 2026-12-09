@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "geoboundaries-adm2",
@@ -18,6 +20,7 @@
     "medium"
   ],
   "license": "CC-BY-4.0",
+  "updated": "2026-12-03T21:45:58Z",
   "providers": [
     {
       "name": "geoBoundaries, William & Mary geoLab",
@@ -32,18 +35,18 @@
       "name": "Portolan Mirrors",
       "description": "Republishes the CGAZ release as cloud-native GeoParquet and PMTiles. Adds no boundaries and changes no geometry.",
       "roles": [
-        "processor",
-        "host"
+        "processor"
       ],
       "url": "https://github.com/portolan-mirrors/geoboundaries-catalog"
     },
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -122,10 +125,13 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table/metadata/3dc318a0-9acf-47ef-9bcb-d519dd110a60.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 3941,
+      "file:checksum": "12204a05472831cc0d173867db76016dddb6faa51dfd460d62fadc551d9a80ac2399"
     },
     "pmtiles": {
       "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/adm2.pmtiles",
@@ -135,12 +141,11 @@
         "visual",
         "data"
       ],
-      "file:size": 101391349,
-      "file:checksum": "1220aa98919110661582938d7ac9164fd7e40ac4399fdc67140ff5228e7defc298fa",
       "pmtiles:layers": [
         "adm2"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "file:size": 101391349
     },
     "style-default": {
       "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/styles/default.json",
@@ -150,6 +155,7 @@
         "style",
         "default"
       ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
       "file:size": 1003,
       "file:checksum": "12204c2f2abeb6483bd4b6ff06a8cddbb65bf13e6a5f5825f9b8c7c1d778885c21a2"
     },
@@ -160,6 +166,7 @@
       "roles": [
         "style"
       ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
       "file:size": 981,
       "file:checksum": "1220ab6d829f10dce58b21e9a06c240a15a7628f5ba113c2865e3ec208222a425751"
     },
@@ -170,6 +177,7 @@
       "roles": [
         "style"
       ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
       "file:size": 912,
       "file:checksum": "12205d3dac67b46a20339c544cd78ea1611d196f8f77f2b80238f6fef83a83b5b911"
     },
@@ -180,6 +188,7 @@
       "roles": [
         "style"
       ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
       "file:size": 966,
       "file:checksum": "12207f90b6038a00d54ed9f029231ab57cc254d08852291698f6b191fb57040ca341"
     },
@@ -190,6 +199,7 @@
       "roles": [
         "thumbnail"
       ],
+      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
       "file:size": 684352,
       "file:checksum": "1220dee988927bb0173c99262c2993fa799c6326e1698e634ae71ef066386be86df9"
     }
@@ -208,10 +218,37 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.geoboundaries.org/globalDownloads.html",
+      "type": "text/html",
+      "title": "geoBoundaries CGAZ downloads (upstream source)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/adm2.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Second-Level Administrative Boundaries, vector tiles to zoom 9",
+      "pmtiles:layers": [
+        "adm2"
+      ]
     },
     {
       "rel": "license",

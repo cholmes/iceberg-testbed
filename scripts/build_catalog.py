@@ -14,11 +14,13 @@ Nothing is copied from the conversion logs.
 from __future__ import annotations
 
 import glob
+import hashlib
 import json
 import os
 import re
 import struct
 import sys
+import urllib.error
 import urllib.request
 from functools import cache
 from urllib.parse import urljoin
@@ -30,6 +32,8 @@ import fastavro
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hydro_source  # noqa: E402
+import file_meta  # noqa: E402
+from file_meta import local_file_meta, multihash, rfc3339  # noqa: E402
 import layout  # noqa: E402
 import relations  # noqa: E402
 
@@ -40,18 +44,57 @@ TABLE_EXT = "https://stac-extensions.github.io/table/v1.2.0/schema.json"
 PROJ_EXT = "https://stac-extensions.github.io/projection/v2.0.0/schema.json"
 FILE_EXT = "https://stac-extensions.github.io/file/v2.1.0/schema.json"
 OSI_EXT = "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+# The Portolan profile this catalog conforms to. Declaring the versioned URI
+# is the profile's one signal of specification version (PORTO-CORE-006/007),
+# and every catalog and collection carries exactly one.
+PORTOLAN_EXT = "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
+# Defines the `rel:"pmtiles"` link relation, so it is declared wherever one is
+# written rather than only where a file:size happens to appear.
+WEB_MAP_LINKS_EXT = "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
 OSI_VERSION = "0.3.0.dev0"
 ICEBERG_MEDIA_TYPE = "application/vnd.apache.iceberg+json"
 SEMANTIC_MODEL_MEDIA_TYPE = "application/yaml"
 PMTILES_MEDIA_TYPE = "application/vnd.pmtiles"
 STYLE_MEDIA_TYPE = "application/vnd.mapbox.style+json"
 THUMBNAIL_MEDIA_TYPE = "image/jpeg"
+MARKDOWN_MEDIA_TYPE = "text/markdown"
+
+REPO_URL = "https://github.com/cholmes/iceberg-testbed"
+ISSUES_URL = f"{REPO_URL}/issues"
+
+# The one provider that hosts these files, and the only one this catalog adds.
+# It is last in every collection's providers list and carries the only `host`
+# role, which is what the profile requires (PORTO-CORE-047) and what makes the
+# official-versus-mirror derivation come out as "mirror": the producer is
+# always somebody else.
+HOST_PROVIDER: dict = {
+    "name": "Iceberg testbed",
+    "roles": ["processor", "host"],
+    "description": (
+        "Converted the published data to an Apache Iceberg v3 table and hosts the tables, "
+        "their metadata and this catalog on Source Cooperative. Reach the maintainers "
+        "through the repository's issue tracker."
+    ),
+    "url": ISSUES_URL,
+}
+
+# How large a referenced file this build is willing to download in order to
+# hash it. The styles and thumbnails of the source collections are a few
+# kilobytes; their PMTiles run from 84 kB to 7 GB, and hashing those on every
+# build would cost hours of transfer for a field the spec only recommends.
+REMOTE_HASH_LIMIT = 16_000_000
 
 # The fallback license for a group whose tables have no source collection to
 # inherit one from. The group's own `tables.json` entry is read first; this
 # exists only so a group with neither fails by name rather than writing a
 # collection with no license.
-GROUP_LICENSE: dict[str, str] = {"hydrography": "public-domain"}
+# "other" rather than an SPDX identifier: NHDPlus HR is a work of the U.S.
+# Geological Survey, which states that its data is in the U.S. public domain,
+# and no SPDX identifier says that -- CC0-1.0 is a waiver the publisher never
+# applied. The profile's own answer for a licence with no SPDX id is "other"
+# plus a `rel:"license"` link to the publisher's statement, which
+# `groups.hydrography.license_page` in tables.json carries.
+GROUP_LICENSE: dict[str, str] = {"hydrography": "other"}
 
 # A geographic CRS states its bounds in longitude and latitude, so the table's
 # own manifest bounds are already a STAC bbox. EPSG:4269 (NAD83) is one, which
@@ -68,6 +111,94 @@ def fetch_json(url: str) -> dict:
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(body)
     return json.loads(body)
+
+
+def _remote_cache_path(url: str) -> Path:
+    key = url.replace("://", "_").replace("/", "_")
+    return HERE / "build" / "cache" / "remote" / f"{key}.json"
+
+
+def remote_file_meta(url: str) -> dict:
+    """`file:size` (and `file:checksum` where affordable) of a file served over https.
+
+    The size is the `Content-Length` the server reports for the href this
+    catalog publishes, measured rather than copied from whatever the source
+    collection claimed: a copied size is the one that goes stale (PTL-LIV-002).
+    A file at or under `REMOTE_HASH_LIMIT` is downloaded and hashed as well;
+    a larger one is sized only, because this catalog does not host those bytes.
+
+    Cached under `build/cache/remote/`, like `fetch_json`'s source documents,
+    so a rebuild is deterministic and does not need the network. A measurement
+    that cannot be made (no network, a refusing server) yields nothing and says
+    so, rather than publishing a number nobody checked.
+    """
+    cache = _remote_cache_path(url)
+    if cache.exists():
+        return json.loads(cache.read_text())
+    meta: dict = {}
+    try:
+        head = urllib.request.Request(url, method="HEAD")  # noqa: S310 - https URL from our own config
+        with urllib.request.urlopen(head) as response:  # noqa: S310
+            length = response.headers.get("Content-Length")
+        size = int(length) if length is not None else None
+        if size is not None and size > 0:
+            meta["file:size"] = size
+        if size is not None and size <= REMOTE_HASH_LIMIT:
+            digest = hashlib.sha256()
+            with urllib.request.urlopen(url) as response:  # noqa: S310
+                read = 0
+                for chunk in iter(lambda: response.read(1 << 20), b""):
+                    digest.update(chunk)
+                    read += len(chunk)
+            if read == size:
+                meta["file:checksum"] = multihash(digest.digest())
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        print(f"::warning::could not measure {url}: {exc}")
+        return {}
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(meta))
+    return meta
+
+
+def document_links() -> list[dict]:
+    """The `describedby` and `agents` links every catalog and collection carries.
+
+    The same two relative hrefs at all 31 levels; `layout.document_paths()` is
+    the matching list of files, so the publisher and the wave that writes the
+    documents use one definition of where they live.
+    """
+    titles = {
+        "README.md": "README: what this is, its licence and where it came from",
+        "AGENTS.md": "AGENTS.md: the keys, the quirks and queries that run",
+    }
+    rels = {"README.md": "describedby", "AGENTS.md": "agents"}
+    return [
+        {
+            "rel": rels[doc],
+            "href": layout.doc_href(doc),
+            "type": MARKDOWN_MEDIA_TYPE,
+            "title": titles[doc],
+        }
+        for doc in layout.DOCUMENTS
+    ]
+
+
+def provider_list(upstream: list[dict]) -> list[dict]:
+    """The upstream providers, then this catalog's host provider, last.
+
+    Every `host` role is stripped from the upstream list, because this catalog
+    hosts the files it publishes and the profile allows exactly one host,
+    listed last. An upstream provider whose only role was `host` therefore
+    drops out entirely: it hosts the source collection, not these tables.
+    """
+    out = []
+    for provider in upstream:
+        roles = [role for role in provider.get("roles", []) if role != "host"]
+        if not roles:
+            continue
+        out.append({**provider, "roles": roles})
+    out.append(dict(HOST_PROVIDER))
+    return out
 
 
 def current_metadata(table_dir: Path) -> tuple[str, dict]:
@@ -545,12 +676,31 @@ def local_visual_assets(entry: dict) -> dict:
     file under `standalone/` can never reach one of those 13 collections.
     """
     name = entry["name"]
+    title = table_title(name)
     if not layout.has_rest_catalog(layout.group_of(name)):
         return {}
     specs = {
         f"{name}-tiles": ("pmtiles", PMTILES_MEDIA_TYPE, ["visual"]),
         "styles/default": ("style", STYLE_MEDIA_TYPE, ["style", "default"]),
         "thumbnail": ("thumbnail", THUMBNAIL_MEDIA_TYPE, ["thumbnail"]),
+    }
+    # One title and description per kind, so no asset is published nameless.
+    said = {
+        "pmtiles": (
+            f"{title}: vector tiles",
+            "Vector tiles cut from this table's own rows with "
+            "`portolan add --pmtiles` and tippecanoe.",
+        ),
+        "style": (
+            f"{title}: default MapLibre style",
+            "The MapLibre GL style a client draws the vector tiles with when the "
+            "reader picks none.",
+        ),
+        "thumbnail": (
+            f"{title}: thumbnail",
+            "A still of the default style over this table's own tiles, rendered at "
+            "the collection's full extent.",
+        ),
     }
     assets = {}
     for key, (kind, media_type, roles) in specs.items():
@@ -561,14 +711,15 @@ def local_visual_assets(entry: dict) -> dict:
             "href": "./" + path.removeprefix(layout.collection_dir(name) + "/"),
             "type": media_type,
             "roles": roles,
+            "title": said[kind][0],
+            "description": said[kind][1],
         }
         if kind == "pmtiles":
             # One layer, named after the Parquet file `portolan add` cut it from.
             asset["pmtiles:layers"] = [name]
-            asset["description"] = (
-                "Vector tiles cut from this table's own rows with "
-                "`portolan add --pmtiles` and tippecanoe."
-            )
+        # Measured from the file this repository holds, which is the file it
+        # publishes, so the declared size is the size the href serves.
+        asset.update(local_file_meta(HERE / path))
         assets[key] = asset
     return assets
 
@@ -681,21 +832,18 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
     collection = {
         "type": "Collection",
         "stac_version": "1.1.0",
-        "stac_extensions": [ICEBERG_EXT, TABLE_EXT, PROJ_EXT],
+        "stac_extensions": [PORTOLAN_EXT, ICEBERG_EXT, TABLE_EXT, PROJ_EXT],
         "id": name,
         "title": source.get("title", name) if source else table_title(name),
         "description": "\n\n".join(parts),
         "keywords": [layout.group_of(name), layout.history_keyword(name), *entry["keywords"]],
         "license": source.get("license", "other") if source else group_license(group),
-        "providers": [
-            *(source.get("providers", []) if source else group_config.get("providers", [])),
-            {
-                "name": "Iceberg testbed",
-                "roles": ["processor"],
-                "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-                "url": "https://github.com/cholmes/iceberg-testbed",
-            },
-        ],
+        # The table's own current snapshot time: what this copy of the data is
+        # as of, and a value a rebuild that changes nothing cannot churn.
+        "updated": rfc3339(facts["snapshot"]["timestamp-ms"]),
+        "providers": provider_list(
+            source.get("providers", []) if source else group_config.get("providers", [])
+        ),
         "extent": {
             "spatial": {
                 "bbox": [
@@ -730,12 +878,22 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
                 "href": metadata_url,
                 "type": ICEBERG_MEDIA_TYPE,
                 "title": f"Iceberg v{facts['metadata']['format-version']} table metadata",
+                "description": (
+                    "The table's current metadata.json: its schema, its snapshot history and "
+                    "the manifest list a reader follows to the data files. Hand it to DuckDB's "
+                    "`iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no "
+                    "catalog server."
+                ),
                 "roles": ["data", "metadata"],
+                # Measured on the local metadata.json, the same bytes this
+                # build publishes.
+                **local_file_meta(layout.build_dir(name) / "metadata" / facts["metadata_name"]),
             }
         },
         "links": [
             {"rel": "root", "href": "../../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
             {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": group_config["title"]},
+            *document_links(),
         ],
     }
     if not facts["geometry"]:
@@ -743,10 +901,7 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         del collection["table:primary_geometry"]
         # Nothing projection-shaped is left for a validator to check.
         collection["stac_extensions"].remove(PROJ_EXT)
-    if source_url is not None:
-        collection["links"].append(
-            {"rel": "via", "href": source_url, "type": "application/json", "title": "The source collection this table was converted from"}
-        )
+    collection["links"].extend(provenance_links(entry, group_config, source, source_url))
 
     if layout.has_rest_catalog(group):
         # One `ATTACH` of the static tree reaches every table in the group, and
@@ -763,7 +918,13 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
             "href": model_url,
             "type": SEMANTIC_MODEL_MEDIA_TYPE,
             "title": "Apache Ossie semantic model for the group",
+            "description": (
+                "One YAML document for the whole group: every table's keys and every join "
+                "between them, measured against the tables as written. The same file is "
+                "linked from each collection in the group."
+            ),
             "roles": ["osi", "semantic-model"],
+            **local_file_meta(HERE / layout.semantic_model_path(group)),
         }
         related_links, relation_prose = relation_summary(name)
         collection["links"].append(
@@ -780,21 +941,13 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
     if source is not None:
         collection["assets"].update(source_visual_assets(entry, source, source_url))
     collection["assets"].update(local_visual_assets(entry))
-    if f"{name}-tiles" in collection["assets"]:
-        collection["links"].append(
-            {
-                "rel": "pmtiles",
-                "href": collection["assets"][f"{name}-tiles"]["href"],
-                "type": PMTILES_MEDIA_TYPE,
-                "title": "Vector tiles cut from this table",
-                "pmtiles:layers": collection["assets"][f"{name}-tiles"]["pmtiles:layers"],
-            }
-        )
+    collection["links"].extend(pmtiles_links(collection))
+    if any(link["rel"] == "pmtiles" for link in collection["links"]):
+        # The extension that defines the rel, declared wherever the rel is used.
+        collection["stac_extensions"].append(WEB_MAP_LINKS_EXT)
     if any("file:size" in a for a in collection["assets"].values()):
         collection["stac_extensions"].append(FILE_EXT)
-    for link in (source or {}).get("links", []):
-        if link.get("rel") == "license" and link.get("href", "").startswith("http"):
-            collection["links"].append(link)
+    collection["links"].extend(license_links(collection, group_config, source, source_url))
     summary = {
         "name": name,
         "group": layout.group_of(name),
@@ -807,6 +960,7 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         "snapshots": n_snapshots,
         "keywords": entry["keywords"],
         "metadata_url": metadata_url,
+        "updated": collection["updated"],
     }
     return collection, summary
 
@@ -820,23 +974,199 @@ def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
 
     The tiles were cut from the source collection, not from this table, so
     where the two hold different rows `tiles_note` in tables.json says how.
+
+    Nothing about the file's own bytes is copied either: `file:size` and
+    `file:checksum` are re-measured against the rewritten href, because a
+    copied size is the one that goes stale when the source republishes
+    (PTL-LIV-002). Anything the source left unsaid -- a nameless thumbnail,
+    a style with no description -- is said here.
     """
     note = entry.get("tiles_note")
+    title = source.get("title", entry["name"])
     assets = {}
     for key, asset in source.get("assets", {}).items():
         media_type = asset.get("type", "")
-        roles = asset.get("roles", [])
+        roles = list(asset.get("roles", []))
         if media_type not in (PMTILES_MEDIA_TYPE, STYLE_MEDIA_TYPE) and "thumbnail" not in roles:
             continue
         copied = dict(asset)
         copied["href"] = urljoin(source_url, asset["href"])
+        # The projection extension dropped `proj:epsg` at v2.0.0; an asset
+        # copied with it fails the schema this collection declares.
+        epsg = copied.pop("proj:epsg", None)
+        if epsg is not None and "proj:code" not in copied:
+            copied["proj:code"] = f"EPSG:{epsg}"
         if media_type == PMTILES_MEDIA_TYPE:
+            # A PMTiles asset carries the `visual` role; some source
+            # collections typed theirs as data only.
+            if "visual" not in roles:
+                roles = ["visual", *roles]
+                copied["roles"] = roles
+            copied.setdefault("title", f"{title}: vector tiles")
             copied["description"] = (
                 "Vector tiles published with the source collection, referenced in place. "
                 + (note or "They show the same features as this table.")
             )
+            # The layers a client should show, from the source's own
+            # `rel:"pmtiles"` link when the asset itself does not say.
+            if not copied.get("pmtiles:layers"):
+                layers = _source_pmtiles_layers(source, source_url, copied["href"])
+                if layers:
+                    copied["pmtiles:layers"] = layers
+        if "thumbnail" in roles:
+            copied.setdefault("title", f"{title}: thumbnail")
+            copied["description"] = (
+                "Thumbnail published with the source collection, referenced in place. "
+                + (note or "It shows the same features as this table.")
+            )
+        if "style" in roles:
+            copied.setdefault("title", f"{title}: map style")
+            copied.setdefault(
+                "description",
+                "A MapLibre GL style published with the source collection, referenced "
+                "in place; it draws the source collection's tiles.",
+            )
+        copied.pop("file:size", None)
+        copied.pop("file:checksum", None)
+        copied.update(remote_file_meta(copied["href"]))
         assets[key] = copied
     return assets
+
+
+def pmtiles_links(collection: dict) -> list[dict]:
+    """One `rel:"pmtiles"` link per PMTiles asset, however the asset is keyed.
+
+    web-map-links is how a client learns which tile archives to draw and which
+    layers to show; the asset alone does not register them (PTL-VIZ-003). The
+    layer list comes from the asset, which is the only place that knows it.
+    """
+    links = []
+    for key, asset in collection["assets"].items():
+        if asset.get("type") != PMTILES_MEDIA_TYPE:
+            continue
+        layers = asset.get("pmtiles:layers")
+        if not layers:
+            raise SystemExit(
+                f"{collection['id']}: PMTiles asset {key!r} names no pmtiles:layers, so the "
+                "rel:'pmtiles' link cannot say which layers a client should draw"
+            )
+        links.append(
+            {
+                "rel": "pmtiles",
+                "href": asset["href"],
+                "type": PMTILES_MEDIA_TYPE,
+                "title": asset.get("title") or "Vector tiles for this collection",
+                "pmtiles:layers": layers,
+            }
+        )
+    return links
+
+
+def provenance_links(
+    entry: dict, group_config: dict, source: dict | None, source_url: str | None
+) -> list[dict]:
+    """Where this copy came from: a page for a person, a document for a client.
+
+    Every collection here is a mirror -- the producer is always somebody else --
+    so the profile asks for at least one `rel:"via"` link a person can read,
+    and the rule reports every `via` whose type is not `text/html`. The source
+    collection's own `via` page is that link; the machine document moves to
+    `rel:"canonical"`, which is what it always was.
+
+    A table with no source collection (the hydrography group) takes its page
+    from `source_page` on its own entry or on its group.
+    """
+    links: list[dict] = []
+    name = entry["name"]
+    if source_url is not None and source is not None:
+        links.append(
+            {
+                "rel": "canonical",
+                "href": source_url,
+                "type": "application/json",
+                "title": "The source collection this table was converted from",
+            }
+        )
+        for link in source.get("links", []):
+            if link.get("rel") == "via" and link.get("type") == "text/html":
+                links.append(
+                    {
+                        "rel": "via",
+                        "href": urljoin(source_url, link["href"]),
+                        "type": "text/html",
+                        "title": link.get("title")
+                        or "The source the mirror this table was converted from reads",
+                    }
+                )
+                break
+    page = entry.get("source_page") or group_config.get("source_page")
+    if page:
+        links.append(
+            {
+                "rel": "via",
+                "href": page,
+                "type": "text/html",
+                "title": "The publisher's page for this data",
+            }
+        )
+    if not any(link["rel"] == "via" for link in links):
+        raise SystemExit(
+            f"{name}: no text/html via link; the source collection has none, so give the "
+            "table (or its group) a `source_page` in scripts/tables.json"
+        )
+    return links
+
+
+def license_links(
+    collection: dict, group_config: dict, source: dict | None, source_url: str | None
+) -> list[dict]:
+    """A `rel:"license"` link, absolute, for a collection that needs one.
+
+    `license: "other"` says the licence is not an SPDX identifier, so the
+    licence text has to be linked or the declaration says nothing. The source
+    collection's own licence link is the text; a relative one is resolved
+    against the source so it still leads somewhere from here. A group with no
+    source collection states its own `license_page`.
+    """
+    links = []
+    page = group_config.get("license_page")
+    if source is None and page:
+        links.append(
+            {
+                "rel": "license",
+                "href": page,
+                "type": "text/html",
+                "title": "The publisher's statement of the terms this data is under",
+            }
+        )
+    for link in (source or {}).get("links", []):
+        if link.get("rel") != "license":
+            continue
+        href = link.get("href", "")
+        if not href:
+            continue
+        copied = {**link, "href": urljoin(source_url, href) if source_url else href}
+        copied.setdefault("title", "The licence this data is published under")
+        links.append(copied)
+    if collection["license"] == "other" and not links:
+        raise SystemExit(
+            f"{collection['id']}: license is 'other' and neither this catalog nor the source "
+            "collection links the licence text; add a rel:'license' link"
+        )
+    return links
+
+
+def _source_pmtiles_layers(source: dict, source_url: str, href: str) -> list[str]:
+    """`pmtiles:layers` from the source collection's own `rel:"pmtiles"` link."""
+    for link in source.get("links", []):
+        if link.get("rel") != "pmtiles":
+            continue
+        if urljoin(source_url, link.get("href", "")) != href:
+            continue
+        layers = link.get("pmtiles:layers")
+        if isinstance(layers, list) and layers:
+            return layers
+    return []
 
 
 def write_json(path: Path, doc: dict) -> None:
@@ -872,32 +1202,107 @@ def live_summary(entry: dict, doc: dict) -> dict:
         "snapshots": snapshots,
         "keywords": entry["keywords"],
         "metadata_url": doc.get("iceberg:metadata_location", ""),
+        # Written by the append job, which owns this document; `None` until the
+        # first append after that field was introduced.
+        "updated": doc.get("updated"),
         "live": True,
     }
 
 
 def relocate_live_collection(doc: dict, name: str) -> dict:
-    """A moved copy of a live table's collection, touching only what the move changes.
+    """A moved, conformant copy of a live table's collection.
 
     Everything the append job owns -- the description's ``**Live.**`` line,
-    ``table:row_count``, ``extent`` and ``iceberg:current_snapshot_id`` -- is
-    left exactly as committed. Only the location-derived fields and the
-    parent link's group title move.
+    ``table:row_count``, ``extent``, ``iceberg:current_snapshot_id`` and the
+    metadata location it points at -- is left exactly as committed: this
+    function never measures the table, because in CI there is no local build to
+    measure and a freshly measured number would roll the last append back.
+
+    Everything that is the same generated metadata on all 28 collections --
+    the profile URI, the document links, the providers, the provenance and
+    licence links, the PMTiles registration, the asset titles and the file
+    metadata -- is rewritten from the same helpers the other 27 use, so this
+    collection does not lag them. Those depend on `tables.json` and on the
+    source collection, not on the table's data files.
     """
     old_url = doc["iceberg:metadata_location"]
     basename = old_url.rsplit("/", 1)[-1]
     new_url = f"{layout.table_location(name)}/metadata/{basename}"
     group = layout.group_of(name)
-    group_title = layout.config()["groups"][group]["title"]
+    entry = layout.entry(name)
+    group_config = layout.config()["groups"][group]
     out = dict(doc)
     out["iceberg:metadata_location"] = new_url
-    out["assets"] = {**doc["assets"], "iceberg": {**doc["assets"]["iceberg"], "href": new_url}}
-    out["keywords"] = [group, layout.history_keyword(name), *layout.entry(name)["keywords"]]
+    out["keywords"] = [group, layout.history_keyword(name), *entry["keywords"]]
+
+    source_url = (
+        f"{layout.config()['source_root']}/{entry['source']}" if entry.get("source") else None
+    )
+    source = fetch_json(source_url) if source_url else None
+
+    # The iceberg asset: the append job owns the href; this build says what the
+    # file is and measures the bytes that href serves.
+    iceberg = {
+        **doc["assets"]["iceberg"],
+        "href": new_url,
+        "description": (
+            "The table's current metadata.json: its schema, its snapshot history and the "
+            "manifest list a reader follows to the data files. A new one is published by "
+            "every append."
+        ),
+    }
+    for field in ("file:size", "file:checksum"):
+        iceberg.pop(field, None)
+    iceberg.update(remote_file_meta(new_url))
+    out["assets"] = {**doc["assets"], "iceberg": iceberg}
+    if source is not None:
+        out["assets"].update(source_visual_assets(entry, source, source_url))
+
+    out["providers"] = provider_list(
+        source.get("providers", []) if source else group_config.get("providers", [])
+    )
     out["links"] = [
-        {**link, "title": group_title} if link.get("rel") == "parent" else link
-        for link in doc["links"]
+        {"rel": "root", "href": "../../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
+        {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": group_config["title"]},
+        *document_links(),
+        *provenance_links(entry, group_config, source, source_url),
+        *pmtiles_links(out),
+        *license_links(out, group_config, source, source_url),
     ]
+
+    extensions = [PORTOLAN_EXT, *(e for e in doc.get("stac_extensions", []) if e != PORTOLAN_EXT)]
+    for extension, needed in (
+        (WEB_MAP_LINKS_EXT, any(link["rel"] == "pmtiles" for link in out["links"])),
+        (FILE_EXT, any("file:size" in a for a in out["assets"].values())),
+    ):
+        if needed and extension not in extensions:
+            extensions.append(extension)
+    out["stac_extensions"] = extensions
+
+    # `updated` is the append job's to write, from the snapshot it commits.
+    # Until the next append writes one, it is derived from the published
+    # metadata.json the document itself names -- the same snapshot, the same
+    # derivation, no clock.
+    if not out.get("updated"):
+        updated = published_snapshot_time(new_url)
+        if updated:
+            out["updated"] = updated
     return out
+
+
+def published_snapshot_time(metadata_url: str) -> str | None:
+    """The commit time of the current snapshot of a published metadata.json.
+
+    Read from the document the collection names, so it is a fact about the
+    data rather than about when this script ran. `None` when the document
+    cannot be read; the field is then left out rather than invented.
+    """
+    try:
+        metadata = fetch_json(metadata_url)
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        print(f"::warning::could not read {metadata_url}: {exc}")
+        return None
+    return file_meta.snapshot_time(metadata)
 
 
 def committed_collection(name: str) -> Path | None:
@@ -961,7 +1366,64 @@ def root_description(summaries: list[dict], children: dict[str, list]) -> str:
             if live
             else "."
         )
+        + external_sentence()
     )
+
+
+def external_sentence() -> str:
+    """What the `related` links at the root are, for a reader who follows one.
+
+    The external catalogs are linked but not maintained here, and the counts
+    above do not include them; the description says so rather than leaving a
+    crawler's reader to work out why the tree holds more collections than the
+    first sentence claims.
+    """
+    wild = layout.config().get("wild", [])
+    if not wild:
+        return ""
+    titles = "; ".join(w["title"] for w in wild)
+    one = len(wild) == 1
+    return (
+        " Every count above is of this catalog's own tables. The root also carries "
+        + ("a `related` link to one further Iceberg catalog" if one
+           else f"`related` links to {len(wild)} further Iceberg catalogs")
+        + " that this repository neither maintains nor counts here: "
+        + titles
+        + "."
+    )
+
+
+def rest_catalog_link(group: str) -> dict:
+    """The link that hands a reader the group's static Iceberg REST catalog.
+
+    Neither the Iceberg STAC extension (v1.1.0) nor the Portolan profile
+    (v0.3.0) defines a relation for an Iceberg catalog -- the extension carries
+    the URI as the `iceberg:catalog_uri` field on each collection and defines
+    no link rel at all -- so the rel is this catalog's own, named after what it
+    points at. The href is the protocol's `/v1/config` document, because the
+    base URI is a key prefix that object storage answers 404 for; the title
+    says what to ATTACH and that no credentials are needed.
+    """
+    return {
+        "rel": "iceberg-rest-catalog",
+        "href": layout.catalog_config_url(group),
+        "type": "application/json",
+        "title": (
+            f"Static Iceberg REST catalog for the {group} tables: ATTACH "
+            f"'{layout.catalog_base(group)}' (namespace {layout.namespace_of(layout.tables_in_group(group)[0])}) "
+            "-- a tree of JSON files on object storage, no credentials and no running service"
+        ),
+    }
+
+
+def newest_updated(summaries: list[dict]) -> str | None:
+    """The newest `updated` among these tables, or `None` if none states one.
+
+    RFC 3339 instants in UTC with a fixed format, so the string order is the
+    time order.
+    """
+    values = [s["updated"] for s in summaries if s.get("updated")]
+    return max(values) if values else None
 
 
 def main() -> None:
@@ -1012,14 +1474,34 @@ def main() -> None:
             snap_entries = [{"snapshot_id": collection["iceberg:current_snapshot_id"], "rows": summary["rows"]}]
         layout.update_expected(name, rows=summary["rows"], snapshots=snap_entries)
 
-    root_links = [{"rel": "root", "href": "./catalog.json", "type": "application/json", "title": "Iceberg testbed"}]
+    root_links = [
+        {"rel": "root", "href": "./catalog.json", "type": "application/json", "title": "Iceberg testbed"},
+        {
+            "rel": "self",
+            "href": f"{layout.published_root()}/catalog.json",
+            "type": "application/json",
+            "title": "Iceberg testbed",
+        },
+        *document_links(),
+        {
+            "rel": "icon",
+            "href": layout.logo_href(),
+            "type": layout.LOGO_MEDIA_TYPE,
+            "title": "Iceberg testbed logo",
+        },
+        {"rel": "vcs", "href": REPO_URL, "type": "text/html", "title": "The repository that builds this catalog"},
+        {"rel": "issues", "href": ISSUES_URL, "type": "text/html", "title": "Report a problem with this catalog"},
+    ]
     for group, info in layout.config()["groups"].items():
         if not children[group]:
             continue
         links = [
             {"rel": "root", "href": "../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
             {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
+            *document_links(),
         ]
+        if layout.has_rest_catalog(group):
+            links.append(rest_catalog_link(group))
         if info.get("semantic_model"):
             # A STAC Catalog has no assets, so the model is a link here and an
             # asset on each collection.
@@ -1040,24 +1522,45 @@ def main() -> None:
             {
                 "type": "Catalog",
                 "stac_version": "1.1.0",
+                "stac_extensions": [PORTOLAN_EXT],
                 "id": f"iceberg-testbed-{group}",
                 "title": info["title"],
                 "description": info["description"],
+                # The newest snapshot time among the group's own tables.
+                "updated": newest_updated(
+                    [s for s in summaries if s["group"] == group]
+                ),
+                "providers": provider_list(info.get("providers", [])),
                 "links": links,
             },
         )
         root_links.append({"rel": "child", "href": f"./{group}/catalog.json", "type": "application/json", "title": info["title"]})
+    if layout.has_rest_catalog("hydrography"):
+        root_links.append(rest_catalog_link("hydrography"))
     for wild in layout.config().get("wild", []):
-        root_links.append({"rel": "child", "href": wild["href"], "type": "application/json", "title": wild["title"]})
+        # `related`, not `child`: this catalog does not maintain that tree, and
+        # a crawler that took it for a child would count its collections as
+        # this catalog's and validate them against this catalog's promises.
+        root_links.append(
+            {
+                "rel": "related",
+                "href": wild["href"],
+                "type": "application/json",
+                "title": wild["title"],
+            }
+        )
 
     write_json(
         HERE / "catalog.json",
         {
             "type": "Catalog",
             "stac_version": "1.1.0",
+            "stac_extensions": [PORTOLAN_EXT],
             "id": "iceberg-testbed",
             "title": "Iceberg testbed",
             "description": root_description(summaries, children),
+            "updated": newest_updated(summaries),
+            "providers": provider_list([]),
             "links": root_links,
         },
     )

@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "ch-aerodromes",
@@ -18,6 +20,7 @@
     "one-row-group"
   ],
   "license": "other",
+  "updated": "2026-12-03T21:45:36Z",
   "providers": [
     {
       "name": "Federal Office of Civil Aviation FOCA (BAZL)",
@@ -32,18 +35,18 @@
       "name": "Portolan Mirrors",
       "description": "Republishes open airport and aerodrome data as cloud-native GeoParquet and PMTiles with documentation, map styles and cross-source crosswalks. Converts formats, builds geometry from each source's own coordinates and renames columns to snake_case; derived columns are marked 'Derived.' in their descriptions.",
       "roles": [
-        "processor",
-        "host"
+        "processor"
       ],
       "url": "https://github.com/portolan-mirrors/global-airports-catalog"
     },
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -178,10 +181,13 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 5618,
+      "file:checksum": "1220ff055e30fb8c8def48f75780e7632a41cb44fbb48490e8d233128249bfec1175"
     },
     "pmtiles": {
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/ch-foca-aerodromes.pmtiles",
@@ -190,12 +196,12 @@
       "roles": [
         "visual"
       ],
-      "file:size": 83735,
-      "file:checksum": "1220c63dff481de21fc3d3b4a089c73d014b42230022cb674c78ce12bfc3f1283518",
       "pmtiles:layers": [
         "ch-foca-aerodromes"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "file:size": 83735,
+      "file:checksum": "1220c63dff481de21fc3d3b4a089c73d014b42230022cb674c78ce12bfc3f1283518"
     },
     "style-type": {
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/styles/type.json",
@@ -260,6 +266,7 @@
       "roles": [
         "thumbnail"
       ],
+      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
       "file:size": 24714,
       "file:checksum": "12206fb125966ffdca304e5ff38f9077f9e7abe4dcfd52e9c69f1c80f9d774738a13"
     }
@@ -278,10 +285,37 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://opendata.swiss/en/dataset/zivile-und-militarische-flugplatze",
+      "type": "text/html",
+      "title": "FOCA (BAZL) Civil and military aerodromes, geo.admin.ch (original source)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/ch-foca-aerodromes.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "FOCA aerodromes, PMTiles (layer: ch-foca-aerodromes)",
+      "pmtiles:layers": [
+        "ch-foca-aerodromes"
+      ]
     },
     {
       "rel": "license",

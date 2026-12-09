@@ -1,9 +1,32 @@
 {
   "type": "Catalog",
   "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
+  ],
   "id": "iceberg-testbed-hydrography",
   "title": "Hydrography: NHDPlus HR for California",
   "description": "Fifteen tables from USGS NHDPlus High Resolution for hydrologic region 18 (California), published so that one `ATTACH` reaches all of them and the joins between them are written down. Eleven carry geometry in EPSG:4269; four are attribute tables with none. A static tree of JSON files under `iceberg-rest/` answers the read endpoints of the Iceberg REST catalog protocol, so a client attaches to plain object storage with no credentials and no running service. The keys and the relations are recorded in one Apache Ossie semantic model and summarised on each collection.",
+  "updated": "2026-12-09T01:16:08Z",
+  "providers": [
+    {
+      "name": "U.S. Geological Survey",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.usgs.gov/national-hydrography"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor",
+        "host"
+      ],
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
+    }
+  ],
   "links": [
     {
       "rel": "root",
@@ -16,6 +39,24 @@
       "href": "../catalog.json",
       "type": "application/json",
       "title": "Iceberg testbed"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "iceberg-rest-catalog",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest/v1/config",
+      "type": "application/json",
+      "title": "Static Iceberg REST catalog for the hydrography tables: ATTACH 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest' (namespace nhdplus_hr) -- a tree of JSON files on object storage, no credentials and no running service"
     },
     {
       "rel": "osi-semantic-model",

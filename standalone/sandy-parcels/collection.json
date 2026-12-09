@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "sandy-parcels",
@@ -19,6 +21,7 @@
     "wide-schema"
   ],
   "license": "other",
+  "updated": "2026-12-03T21:46:41Z",
   "providers": [
     {
       "name": "Salt Lake County Recorder",
@@ -29,19 +32,13 @@
       "url": "https://slco.org/recorder/"
     },
     {
-      "name": "Chris Holmes — Portolan mirrors",
-      "roles": [
-        "host"
-      ],
-      "url": "https://github.com/cholmes/sandy-utah-catalog/issues"
-    },
-    {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -416,10 +413,13 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table/metadata/a3faca47-3d53-4cca-8288-b77975166bc8.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 13647,
+      "file:checksum": "1220171dd428c0c25ca9d9d555c958073b73affea97128b3914fd39f532d42b7d29b"
     },
     "tiles": {
       "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/parcels.pmtiles",
@@ -428,10 +428,13 @@
       "roles": [
         "visual"
       ],
-      "proj:epsg": 4326,
+      "proj:code": "EPSG:4326",
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "pmtiles:layers": [
+        "parcels"
+      ],
       "file:size": 10666473,
-      "file:checksum": "12201b06e24d7fabb282a527b7f60393342806b12e22b8e9ef5903ae2a1316e08f90",
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+      "file:checksum": "12201b06e24d7fabb282a527b7f60393342806b12e22b8e9ef5903ae2a1316e08f90"
     },
     "style-default": {
       "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/styles/default.json",
@@ -441,6 +444,7 @@
         "style",
         "default"
       ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
       "file:size": 571,
       "file:checksum": "12207e4888e2df4f44cc81335019c9d112ad54275e55e3d9f0ac959fe8fc54db6cda"
     },
@@ -451,6 +455,7 @@
       "roles": [
         "style"
       ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
       "file:size": 913,
       "file:checksum": "1220a3ed3f6aed1044c87550d717b6444cb618a6efb7b7c177dd94c7f1870618673b"
     },
@@ -461,6 +466,7 @@
       "roles": [
         "style"
       ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
       "file:size": 892,
       "file:checksum": "1220613cefb1e2fab44a05cfb2680ca14a6b25ba94d8201ac95b22a81bf1fe9d8667"
     },
@@ -471,6 +477,7 @@
       "roles": [
         "style"
       ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
       "file:size": 925,
       "file:checksum": "12207460720b98ea31925390b5b032c634dab701d5ac1c54942959254f9f002d239a"
     },
@@ -481,6 +488,7 @@
       "roles": [
         "thumbnail"
       ],
+      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
       "file:size": 647429,
       "file:checksum": "1220b9f98f771fcbccd13fab0dab076a375f20640adb76f719c2875a51dbb1d6d0b7"
     }
@@ -499,10 +507,43 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://gis.sandy.utah.gov/WebApplications/gismaps.html",
+      "type": "text/html",
+      "title": "Sandy City GIS, the publisher of this layer"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/parcels.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Parcels (vector tiles, Web Mercator)",
+      "pmtiles:layers": [
+        "parcels"
+      ]
+    },
+    {
+      "rel": "license",
+      "href": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/LICENSE.md",
+      "type": "text/markdown",
+      "title": "Licence status: Sandy City states no licence"
     }
   ]
 }
