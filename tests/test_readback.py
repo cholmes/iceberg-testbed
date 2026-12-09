@@ -4,6 +4,7 @@ import pytest
 
 import layout
 import readback
+import relations
 
 
 def test_a_table_missing_from_expected_json_fails_by_name():
@@ -13,7 +14,7 @@ def test_a_table_missing_from_expected_json_fails_by_name():
 
 def test_a_collection_without_a_primary_geometry_fails_by_id():
     with pytest.raises(SystemExit, match="sandy-parcels"):
-        readback.geometry_column({"id": "sandy-parcels"})
+        readback.geometry_column({"id": "sandy-parcels", "proj:code": "EPSG:3566"})
 
 
 def test_every_committed_expectation_names_a_table_and_every_built_table_has_one():
@@ -205,3 +206,106 @@ def test_diff_snapshots_flags_observed_zero_nulls_when_expectation_is_nonzero():
     )
     assert len(failures) == 1
     assert "0" in failures[0] and "expected 371" in failures[0]
+
+
+# -- tables with no geometry, and the join checks --
+
+
+class FakeCon:
+    """Records every SQL string passed to ``execute``, in order."""
+
+    def __init__(self, seen):
+        self.seen = seen
+
+    def execute(self, sql, *args, **kwargs):
+        self.seen.append(sql)
+        return self
+
+
+def test_a_collection_with_no_geometry_and_no_crs_has_no_geometry_column():
+    assert readback.geometry_column({"id": "nhd-fcode"}) is None
+
+
+def test_the_published_standalone_collections_still_resolve_a_geometry_column():
+    for name in layout.tables_in_group("standalone"):
+        doc = json.loads((layout.REPO / layout.collection_path(name)).read_text())
+        assert readback.geometry_column(doc) is not None, name
+
+
+def test_the_joins_default_to_the_groups_with_a_catalog_not_the_ones_with_a_namespace():
+    assert [g for g in layout.group_names() if layout.has_rest_catalog(g)] == ["hydrography"]
+    assert layout.namespace_of("ch-aerodromes") == "testbed"
+    assert "standalone" not in layout.read_relations()["groups"]
+
+
+def test_a_spatial_collection_missing_its_geometry_column_still_fails_by_id():
+    with pytest.raises(SystemExit, match="nhd-flowline"):
+        readback.geometry_column({"id": "nhd-flowline", "proj:code": "EPSG:4269"})
+
+
+def test_the_attach_statement_is_the_credential_free_one(monkeypatch):
+    seen = []
+    readback.attach(FakeCon(seen), "hydrography")
+    sql = " ".join(seen[0].split())
+    assert "TYPE iceberg" in sql
+    assert "URI 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest'" in sql
+    assert "AUTHORIZATION_TYPE 'none'" in sql
+    assert "ACCESS_DELEGATION_MODE 'none'" in sql
+    assert "DISABLE_MULTI_TABLE_COMMIT true" in sql
+    assert "SECRET" not in sql.upper() and "KEY" not in sql.upper()
+    assert "NESTED_NAMESPACES" not in sql.upper()
+    assert "ENDPOINT" not in sql.upper()
+
+
+def test_a_failed_attach_is_a_failure_not_a_skip(monkeypatch):
+    # Review Focus 3
+    class Boom:
+        def execute(self, sql):
+            raise RuntimeError("HTTP 403")
+
+    failures = readback.check_joins(Boom(), "hydrography", expected=layout.read_expected())
+    assert len(failures) == 1
+    assert "hydrography" in failures[0] and "iceberg-rest" in failures[0]
+    assert "403" in failures[0]
+
+
+def test_every_relation_has_a_committed_expected_count():
+    joins = readback.read_joins(layout.read_expected())
+    names = [r["name"] for r in relations.group("hydrography")["relations"]]
+    assert sorted(joins) == sorted(names)
+    assert joins["flowline_vaa_to_flowline"] == 1871527
+    assert joins["flow_from_to_flowline"] == 1907220
+    assert joins["flowline_to_hu8"] == 1943053
+    assert joins["hu4_to_hu2"] == 13
+
+
+def test_the_expected_counts_match_the_relations_file_exactly():
+    joins = readback.read_joins(layout.read_expected())
+    for rel in relations.group("hydrography")["relations"]:
+        assert joins[rel["name"]] == rel["expected_matches"], rel["name"]
+
+
+def test_a_count_that_differs_is_reported_by_relation_name():
+    out = readback.diff_joins({"a": 10}, [("a", 9)])
+    assert len(out) == 1 and "a" in out[0] and "9" in out[0] and "10" in out[0]
+
+
+def test_an_unexpected_and_a_missing_relation_are_both_reported():
+    assert len(readback.diff_joins({"a": 1}, [("b", 1)])) == 2
+
+
+def test_the_join_query_names_the_attached_tables():
+    rel = {"from": "nhd-flowline", "from_columns": ["FCode"],
+           "to": "nhd-fcode", "to_columns": ["FCode"]}
+    sql = relations.exists_sql(rel, table_ref=lambda n: f"hydro.{layout.table_id(n)}")
+    assert "hydro.nhdplus_hr.nhd_flowline f" in sql and "hydro.nhdplus_hr.nhd_fcode t" in sql
+
+
+def test_updating_one_tables_expectation_keeps_the_joins(tmp_path, monkeypatch):
+    # expected.json monkeypatched to a copy; update_expected then read_joins
+    copy = tmp_path / "expected.json"
+    copy.write_text(layout.expected_path().read_text())
+    monkeypatch.setattr(layout, "expected_path", lambda: copy)
+
+    layout.update_expected("nhd-fcode", rows=122, snapshots=[{"snapshot_id": "1", "rows": 122}])
+    assert readback.read_joins(layout.read_expected())["hu4_to_hu2"] == 13

@@ -14,6 +14,7 @@ check failed.
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -21,6 +22,7 @@ from pathlib import Path
 import duckdb
 
 import layout
+import relations
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -33,11 +35,19 @@ def expectation(name: str, expected: dict) -> dict:
         raise SystemExit(f"no expectation for table: {name}")
 
 
-def geometry_column(collection: dict) -> str:
-    """The collection's primary geometry column; exits naming the collection if absent."""
+def geometry_column(collection: dict) -> str | None:
+    """The collection's primary geometry column.
+
+    ``None`` when the document has no ``table:primary_geometry`` and
+    declares no ``proj:code`` -- a table with no geometry at all.
+    ``SystemExit`` naming the collection when it has a ``proj:code`` but no
+    geometry column: a spatial collection that lost its geometry field.
+    """
     try:
         return collection["table:primary_geometry"]
     except KeyError:
+        if "proj:code" not in collection:
+            return None
         raise SystemExit(f"collection has no table:primary_geometry: {collection.get('id')}")
 
 
@@ -106,11 +116,17 @@ def check_table(con, name: str, *, expected: dict) -> list[str]:
     ).fetchall()
     for _, snapshot_id in snapshots:
         sid = str(snapshot_id)
-        rows, non_null = con.execute(
-            f"select count(*), count(*) filter (where {geometry} is not null) "
-            f"from iceberg_scan('{url}', snapshot_from_id={sid})"
-        ).fetchone()
-        null_geometries = rows - non_null
+        if geometry is None:
+            (rows,) = con.execute(
+                f"select count(*) from iceberg_scan('{url}', snapshot_from_id={sid})"
+            ).fetchone()
+            null_geometries = 0
+        else:
+            rows, non_null = con.execute(
+                f"select count(*), count(*) filter (where {geometry} is not null) "
+                f"from iceberg_scan('{url}', snapshot_from_id={sid})"
+            ).fetchone()
+            null_geometries = rows - non_null
         observed.append({"snapshot_id": sid, "rows": rows, "null_geometries": null_geometries})
 
         status = "OK" if expected_rows.get(sid) == rows else "MISMATCH"
@@ -124,29 +140,120 @@ def check_table(con, name: str, *, expected: dict) -> list[str]:
     return diff_snapshots(name, exp["snapshots"], observed)
 
 
+def attach(con, group: str, *, alias: str = "hydro", root: str | None = None) -> None:
+    """Attach the group's static Iceberg REST catalog anonymously.
+
+    No credentials, no secret, no ``httpfs`` secret, and never
+    ``SUPPORT_NESTED_NAMESPACES`` -- against a static tree that option
+    loops forever. Any exception propagates: this never swallows an
+    attach failure.
+    """
+    uri = layout.catalog_base(group, root=root)
+    con.execute(
+        f"ATTACH '{alias}' AS {alias} (TYPE iceberg, URI '{uri}', "
+        f"AUTHORIZATION_TYPE 'none', ACCESS_DELEGATION_MODE 'none', "
+        f"DISABLE_MULTI_TABLE_COMMIT true)"
+    )
+
+
+def read_joins(expected: dict) -> dict[str, int]:
+    """``expected["joins"]``; exits naming the key if absent."""
+    try:
+        return expected["joins"]
+    except KeyError:
+        raise SystemExit("no 'joins' key in expected.json")
+
+
+def diff_joins(expected_joins: dict[str, int], observed: list[tuple[str, int]]) -> list[str]:
+    """Pure comparison of observed relation counts against the committed expectation.
+
+    No network or DuckDB here: one line per relation whose observed count
+    differs, per observed relation with no expectation, and per expected
+    relation not observed.
+    """
+    observed_counts = dict(observed)
+    failures = []
+
+    for rel_name, count in observed:
+        if rel_name not in expected_joins:
+            failures.append(f"{rel_name}: no expectation, observed {count}")
+            continue
+        if count != expected_joins[rel_name]:
+            failures.append(
+                f"{rel_name}: observed {count}, expected {expected_joins[rel_name]}"
+            )
+
+    for rel_name in expected_joins:
+        if rel_name not in observed_counts:
+            failures.append(f"{rel_name}: expected relation not observed")
+
+    return failures
+
+
+def check_joins(con, group: str, *, expected: dict, alias: str = "hydro", root: str | None = None) -> list[str]:
+    """Attach the group's catalog and check every declared relation's count.
+
+    Prints one line per relation with the count, the expectation and
+    OK/MISMATCH. If the attach itself fails, returns one failure line
+    naming the group and the URI rather than an empty list -- a failed
+    attach must never read as "no failures".
+    """
+    uri = layout.catalog_base(group, root=root)
+    try:
+        attach(con, group, alias=alias, root=root)
+    except Exception as e:
+        return [f"{group}: attach to {uri} failed: {e}"]
+
+    expected_joins = read_joins(expected)
+    observed = []
+    for rel in relations.group(group)["relations"]:
+        sql = relations.exists_sql(rel, table_ref=lambda n: f"{alias}.{layout.table_id(n)}")
+        (count,) = con.execute(sql).fetchone()
+        observed.append((rel["name"], count))
+
+        expected_count = expected_joins.get(rel["name"])
+        status = "OK" if expected_count == count else "MISMATCH"
+        expected_display = f"{expected_count:,}" if expected_count is not None else "?"
+        print(f"{rel['name']:30s} count {count:>10,} expected {expected_display:>10} {status}")
+
+    return diff_joins(expected_joins, observed)
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
-    names = list(argv) if argv else layout.table_names()
-    expected = layout.read_expected()
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("names", nargs="*", help="table names to check")
+    ap.add_argument("--joins", nargs="?", const="", metavar="GROUP",
+                     help="check the declared joins for GROUP (default: every group with a REST catalog)")
+    ap.add_argument("--local-root", metavar="URL", help="published root to use instead of the real one")
+    args = ap.parse_args(argv)
 
+    expected = layout.read_expected()
     con = duckdb.connect()
     con.execute("INSTALL iceberg; LOAD iceberg; LOAD spatial; LOAD httpfs;")
 
     failures = []
-    for name in names:
-        try:
-            failures.extend(check_table(con, name, expected=expected))
-        except (Exception, SystemExit) as e:
-            failures.append(f"{name}: ERROR {e}")
+
+    if args.joins is not None:
+        groups = [args.joins] if args.joins else [g for g in layout.group_names() if layout.has_rest_catalog(g)]
+        for group in groups:
+            failures.extend(check_joins(con, group, expected=expected, root=args.local_root))
+    else:
+        names = args.names or layout.table_names()
+        for name in names:
+            try:
+                failures.extend(check_table(con, name, expected=expected))
+            except (Exception, SystemExit) as e:
+                failures.append(f"{name}: ERROR {e}")
 
     print()
     if failures:
         for line in failures:
             print(line)
-        print(f"{len(failures)} failure(s) across {len(names)} table(s)")
+        print(f"{len(failures)} failure(s)")
         return 1
 
-    print(f"OK: {len(names)} table(s), no failures")
+    print("OK: no failures")
     return 0
 
 

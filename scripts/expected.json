@@ -1,4 +1,32 @@
 {
+  "joins": {
+    "area_to_fcode": 13245,
+    "area_vpuid_to_hu4": 13245,
+    "catchment_vpuid_to_hu4": 1829200,
+    "eromma_to_flowline": 1871527,
+    "eromma_vpuid_to_hu4": 1871527,
+    "flow_from_to_flowline": 1907220,
+    "flow_to_to_flowline": 2690897,
+    "flowline_to_area": 65911,
+    "flowline_to_catchment": 1827335,
+    "flowline_to_fcode": 1943065,
+    "flowline_to_hu8": 1943053,
+    "flowline_to_waterbody": 89079,
+    "flowline_vaa_to_flowline": 1871527,
+    "flowline_vaa_vpuid_to_hu4": 1871527,
+    "flowline_vpuid_to_hu4": 1943065,
+    "hu10_to_hu8": 1024,
+    "hu12_to_hu10": 4453,
+    "hu12_vpuid_to_hu4": 4453,
+    "hu4_to_hu2": 13,
+    "hu6_to_hu4": 19,
+    "hu8_to_hu6": 131,
+    "sink_to_catchment": 29158,
+    "sink_vpuid_to_hu4": 29270,
+    "waterbody_to_fcode": 112407,
+    "waterbody_to_hu8": 101162,
+    "waterbody_vpuid_to_hu4": 112407
+  },
   "tables": {
     "airports-edits": {
       "rows": 2290,
