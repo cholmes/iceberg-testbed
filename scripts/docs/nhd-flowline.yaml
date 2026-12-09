@@ -70,8 +70,9 @@ quickstart:
   - id: named-reaches
     title: Five named reaches
     intro: >
-      Reads one row group of one data file: the metadata says which file,
-      the file's footer says which row group, and only those bytes move.
+      Ordered by the key, so every reader gets the same five rows: a `LIMIT`
+      with nothing to order by answers with whichever rows the parallel scan
+      finished first. Three columns and the key move; the geometry does not.
     code: |
       INSTALL iceberg; LOAD iceberg;
 
@@ -82,6 +83,7 @@ quickstart:
       SELECT "GNIS_Name", "ReachCode", round("LengthKM", 3) AS length_km
       FROM hydro.nhdplus_hr.nhd_flowline
       WHERE "GNIS_Name" IS NOT NULL
+      ORDER BY "NHDPlusID"
       LIMIT 5;
 
 recipes:
@@ -102,6 +104,7 @@ recipes:
       FROM hydro.nhdplus_hr.nhd_flowline f
       JOIN hydro.nhdplus_hr.nhd_fcode c ON c."FCode" = f."FCode"
       WHERE f."GNIS_Name" IS NOT NULL
+      ORDER BY f."NHDPlusID"
       LIMIT 5;
 
 claims:

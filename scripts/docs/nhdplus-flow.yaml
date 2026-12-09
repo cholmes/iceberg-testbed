@@ -88,12 +88,14 @@ recipes:
         SELECT "NHDPlusID", "GNIS_Name"
         FROM hydro.nhdplus_hr.nhd_flowline
         WHERE "GNIS_Name" = 'Kings River'
+        ORDER BY "NHDPlusID"
         LIMIT 3
       )
       SELECT s."GNIS_Name" AS reach, e."ToNHDPID" AS flows_into, e."Direction"
       FROM start s
       JOIN hydro.nhdplus_hr.nhdplus_flow e ON e."FromNHDPID" = s."NHDPlusID"
       WHERE e."ToNHDPID" <> 0
+      ORDER BY s."NHDPlusID", e."ToNHDPID"
       LIMIT 5;
 
 suggested_uses:
