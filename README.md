@@ -219,20 +219,34 @@ aerodromes, and the open data of Sandy, Utah and East Hampton, New York.
 The `hydrography` tiles are different: there is no source catalog to borrow
 them from, so they were cut from this data. `scripts/hydro_tiles.py` runs
 `portolan add --pmtiles`, which drives tippecanoe 2.31.0, over a copy of each
-spatial table's prepared Parquet, and writes PMTiles, a `styles/default.json`
-and a thumbnail for each of the 11 spatial tables.
-It works on a copy because `portolan add` rewrites an input Parquet in place
-when the file carries no bbox covering column. The thumbnails are Portolan's
-own, not the framed ones the `portolan-thumbnails` skill renders: that skill
-needs chiitiler, which imports `node:sqlite` and so needs Node 24.12 or newer,
-and `node --version` on the machine that built this reports v22.23.2.
+spatial table's prepared Parquet. It works on a copy because `portolan add`
+rewrites an input Parquet in place when the file carries no bbox covering
+column.
+
+Only the PMTiles it produces are published. The other two artifacts it writes
+are replaced, because neither says anything true about the table:
+
+* The **style** it writes paints every feature a flat `#3388ff`, identically
+  on all 11 siblings. `scripts/hydro_styles.py` writes each collection's own
+  data-driven style instead — flowlines by feature type with the width the
+  type implies, water bodies and water-surface areas by feature type,
+  catchments by drainage-area quartiles, sinks by purpose code, and the six
+  watershed levels each in their own hue — and `hydro_tiles.install()` calls
+  it rather than copying the placeholder, so a re-cut cannot put the flat
+  colour back. Run `python scripts/hydro_styles.py --check` to see whether any
+  committed style is out of date.
+* The **thumbnail** it draws comes from a leading subset of the rows, which on
+  a large Hilbert-sorted table shows a few patches of California rather than
+  the table. `scripts/hydro_thumbs.py` renders instead from the finished
+  PMTiles archive with chiitiler and MapLibre GL Native — a 3:2 frame, a pale
+  Esri World Light Gray basemap, and the blank probe the
+  `portolan-thumbnails` skill specifies. chiitiler imports `node:sqlite`, so
+  it needs Node 24.12 or newer; `node --version` on the machine that built
+  this reports v22.23.2 and a newer Node was named by path.
 
 All 11 are published with their PMTiles, from 1.0 MB for `nhdplus-sink` to
-1,244.8 MB for `nhdplus-catchment`, and with a `styles/default.json`. Nine have
-a thumbnail. `nhd-flowline` and `nhdplus-catchment` have none: the images
-Portolan 0.8.0 drew showed a few patches of each table rather than the table,
-which is what drawing only a leading subset of the rows would give on a large
-Hilbert-sorted table, so they were withheld rather than published.
+1,244.8 MB for `nhdplus-catchment`, with a `styles/default.json` and with a
+thumbnail.
 
 Each `hydrography` collection's `styles/default.json` is committed to this
 repository. The PMTiles and the thumbnails are not, ever: they are uploaded to
@@ -603,13 +617,22 @@ SOURCES=scripts/sources-hydro.tsv IN_DIR=build/hydro/prepared PRESORTED=1 script
 #    scripts/rest_catalog.py because gpio convert iceberg needs a geometry.
 uv run --no-project --with "duckdb==2.0.1" python scripts/build_hydro_attribute_tables.py
 
-# 5. The PMTiles, style and thumbnail for each of the 11 spatial collections.
+# 5. The PMTiles for each of the 11 spatial collections, and the style this
+#    repository writes for each.
+#    `install` refuses to publish without a rendered thumbnail, so step 5b
+#    comes first on a tree that has none.
 #    Needs tippecanoe and Portolan 0.8.0 on PATH, or PORTOLAN=/path/to/portolan:
 #    this step writes nothing with DuckDB, and a uv run with its own
 #    environment put a broken Portolan 1.0.0a0 ahead of the working one here.
 #    The interpreter still needs duckdb importable, because the script imports
 #    prepare_hydro, which imports it.
 python scripts/hydro_tiles.py
+
+# 5b. The thumbnails, rendered from the archives cut above. Needs a chiitiler
+#     server on Node 24.12 or newer; see scripts/hydro_thumbs.py.
+CHIITILER_PORT=13681 CHIITILER_PROCESSES=1 CHIITILER_CACHE_METHOD=none \
+    npx tsx src/main.ts &        # in a chiitiler checkout
+python scripts/hydro_thumbs.py --port 13681
 
 # 6. The semantic model, and the REST catalog tree.
 uv run --no-project --with pyyaml python scripts/semantic_model.py hydrography
