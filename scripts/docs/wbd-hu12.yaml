@@ -104,6 +104,22 @@ claims:
         ON w."NHDPlusID" = s."NHDPlusID"
       WHERE s."PurpCode" <> 'SH';
 
+suggested_uses:
+  - >
+    Working at the scale conservation programmes and nutrient budgets
+    use, and following `ToHUC` as a coarse drainage network.
+  - >
+    Joining to `nhdplus-sink` on `NHDPlusID` for the 18 subwatersheds
+    that are also sink reference points.
+
+inappropriate_uses:
+  - >
+    Joining on `ToHUC` without excluding `OCEAN` and `CLOSED BASIN`.
+    That silently drops the coast and the closed basins.
+  - >
+    Reading `AreaSqKm` as drainage area. Subtract
+    `NonContributingAreaSqKm` first.
+
 sources:
   - title: "USGS Techniques and Methods 11-A3, federal guidelines for the WBD"
     url: https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf

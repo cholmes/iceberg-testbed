@@ -68,6 +68,22 @@ recipes:
       ORDER BY flowlines DESC
       LIMIT 5;
 
+suggested_uses:
+  - >
+    Rolling finer units up to subregions by prefix, and joining to `wbd-
+    hu12` on `VPUID`, which is the HU4 the data was distributed in.
+  - >
+    Labelling a map at the scale a Californian recognises: Sacramento,
+    San Joaquin, Tulare-Buena Vista Lakes.
+
+inappropriate_uses:
+  - >
+    Reading it as a complete subregion layer for the United States. It
+    holds what region 18's downloads touched.
+  - >
+    Expecting `HUType` or `HUMod`. Neither column exists above HU10 in
+    this release.
+
 sources:
   - title: "Watershed Boundary Dataset Data Dictionary"
     url: https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary

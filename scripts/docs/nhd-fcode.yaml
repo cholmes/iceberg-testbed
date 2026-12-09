@@ -90,6 +90,22 @@ claims:
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-fcode/table')
       GROUP BY 1 HAVING count(*) > 1;
 
+suggested_uses:
+  - >
+    Turning a five-digit `FCode` into words, for the flowlines, the
+    waterbodies and the area features alike.
+  - >
+    Testing a reader on the smallest table in the catalog: one data
+    file, one row group.
+
+inappropriate_uses:
+  - >
+    Expecting every code in the NHD domain. This lookup holds the codes
+    that occur in region 18.
+  - >
+    Reading `HydrographicCategory` as a populated field. It is blank or
+    null on all but two rows.
+
 sources:
   - title: "NHD Data Dictionary: feature domains"
     url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains

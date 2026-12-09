@@ -106,6 +106,20 @@ recipes:
       JOIN hydro.nhdplus_hr.nhdplus_flowline_vaa v ON v."NHDPlusID" = r."NHDPlusID"
       ORDER BY mean_annual_cfs DESC;
 
+suggested_uses:
+  - >
+    Reading the modelled mean annual flow and velocity of a reach, and
+    the model's own error estimate beside it.
+  - >
+    Joining flow to geometry through `nhd-flowline` for a discharge map.
+
+inappropriate_uses:
+  - >
+    Using it as a gauge record. It is a model output; `GageAdjMA` says
+    whether a gauge was even involved.
+  - >
+    Comparing `QEMA` across regions produced in different NHDPlus runs.
+
 sources:
   - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, table 17 (NHDPlusEROMMA)"
     url: https://doi.org/10.3133/sir20255031

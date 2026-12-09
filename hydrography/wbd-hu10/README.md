@@ -136,6 +136,16 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `small`, `waters
 - `GNIS_ID` is null on every row.
 - 1,024 rows covering three regions, not California alone.
 
+## Suggested uses
+
+- Finding the units whose natural drainage has been altered, and what kind of unit each one is.
+- Testing a reader on a thousand-row polygon table with two coded columns, one of them multi-valued.
+
+## Uses this data does not support
+
+- Decoding `HUMod`'s `AW` token. No USGS edition that could be located defines it, and this catalog does not guess.
+- Comparing `HUMod` with equality against a single code. The field is a comma-separated list.
+
 ## Sources
 
 - [USGS Techniques and Methods 11-A3, federal guidelines for the WBD](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf). Sections 6.2.9 to 6.2.14 hold the full HUType and HUMod domains, which neither the WBD data dictionary page nor the data model poster gives in full.

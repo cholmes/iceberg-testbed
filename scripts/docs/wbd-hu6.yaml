@@ -66,6 +66,20 @@ recipes:
       ORDER BY area_sq_km DESC
       LIMIT 5;
 
+suggested_uses:
+  - >
+    Rolling subbasins up to subregions through a middle term, when a
+    query wants the basin level by name.
+  - >
+    Labelling a map between the subregion and the subbasin.
+
+inappropriate_uses:
+  - >
+    Joining NHDPlus data to it by column. Nothing in NHDPlus carries a
+    HUC6; go through the HUC8 prefix or the HU12.
+  - >
+    Reading it as a complete basin layer for the United States.
+
 sources:
   - title: "Watershed Boundary Dataset Data Dictionary"
     url: https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary

@@ -84,6 +84,16 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `tiny`, `watersh
 - Thirteen rows, ten of which are region 18's own. The other three are the neighbouring subregions the HU4 geodatabases carry across the boundary, and the group does not cover them fully at any level.
 - `GNIS_ID` is null on every row.
 
+## Suggested uses
+
+- Rolling finer units up to subregions by prefix, and joining to `wbd- hu12` on `VPUID`, which is the HU4 the data was distributed in.
+- Labelling a map at the scale a Californian recognises: Sacramento, San Joaquin, Tulare-Buena Vista Lakes.
+
+## Uses this data does not support
+
+- Reading it as a complete subregion layer for the United States. It holds what region 18's downloads touched.
+- Expecting `HUType` or `HUMod`. Neither column exists above HU10 in this release.
+
 ## Sources
 
 - [Watershed Boundary Dataset Data Dictionary](https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary)

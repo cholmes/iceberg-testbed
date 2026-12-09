@@ -131,6 +131,16 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `medium`, `calif
 - `Elevation` is non-null on exactly 1 of the 13,245 rows, the single area-to-be-submerged feature. The column is effectively empty here, and its unit is undocumented in any USGS page opened for it.
 - This table has no `AreaSqKm` worth trusting for small features: it is present, but these polygons are a mixture of water surface and structure, so an area sum over them is not a water-surface area.
 
+## Suggested uses
+
+- Mapping the areal extent of features that are lines elsewhere in NHD: wide river reaches, washes, dam structures, the ocean.
+- Testing a reader on a small mixed-feature polygon table with 12 invalid geometries.
+
+## Uses this data does not support
+
+- Using it in place of `nhd-waterbody`. The two hold different feature kinds and overlap only in part; the feature codes say which.
+- Summing areas to get water coverage. The Pacific Ocean polygon is in here and dominates any such sum.
+
 ## Sources
 
 - [NHD Data Dictionary: feature classes (NHDArea)](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes)

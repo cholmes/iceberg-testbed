@@ -112,6 +112,23 @@ claims:
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table')
       GROUP BY 1 HAVING count(*) > 1;
 
+suggested_uses:
+  - >
+    Drawing or tracing the stream network of California at full
+    resolution, and joining attributes to it by `NHDPlusID`.
+  - >
+    Testing a reader on a two million row table with a line geometry and
+    1,079 invalid geometries in it.
+
+inappropriate_uses:
+  - >
+    Measuring length from the geometry. Use `LengthKM`, which USGS
+    computed before the 2D forcing, or project first: these coordinates
+    are degrees.
+  - >
+    Placing an event by measure along a reach. The M coordinate did not
+    survive the conversion.
+
 sources:
   - title: "NHD Data Dictionary: feature classes (NHDFlowline)"
     url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes

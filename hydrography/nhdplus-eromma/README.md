@@ -98,6 +98,16 @@ The collection's own `keywords`: `single-snapshot`, `no-geometry`, `large`, `att
 - The estimate is mean annual. In a state where most of the runoff arrives in four months, the mean describes no month of the year.
 - 71,538 flowlines have no row here, the same ones missing from `nhdplus-flowline-vaa`.
 
+## Suggested uses
+
+- Reading the modelled mean annual flow and velocity of a reach, and the model's own error estimate beside it.
+- Joining flow to geometry through `nhd-flowline` for a discharge map.
+
+## Uses this data does not support
+
+- Using it as a gauge record. It is a model output; `GageAdjMA` says whether a gauge was even involved.
+- Comparing `QEMA` across regions produced in different NHDPlus runs.
+
 ## Accuracy
 
 The model publishes its own accuracy check as data. `QFMA` is the flow computed with about 20 percent of gages randomly withheld from the gage adjustment, which is how USGS estimates the error in `QEMA`; the difference between the two columns on a gaged reach is that estimate, per reach, in the table. `GageAdjMA` says whether a reach was gage-adjusted at all. No single accuracy figure is published for the region and none is derived here.

@@ -85,6 +85,16 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `tiny`, `watersh
 - The polygons are the whole regions, not the part inside California. The Pacific Northwest polygon in this table is 836,517 square kilometres and almost none of it drains through region 18. An area sum over this table is not the area of anything this catalog covers.
 - Three rows is not a sample of the WBD. Use `wbd-hu8` or finer for any summary that is meant to describe region 18.
 
+## Suggested uses
+
+- Labelling a map by water resource region, and as the top of the prefix hierarchy the finer levels nest inside.
+- Testing a reader on a three-row table with very large multipolygons.
+
+## Uses this data does not support
+
+- Treating the three rows as California. They are the three regions region 18's downloads reach into.
+- Computing area from the polygon. `AreaSqKm` is the published figure and these coordinates are degrees.
+
 ## Sources
 
 - [Watershed Boundary Dataset Data Dictionary](https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary). Defines TNMID, the HUC columns, Name, States, AreaAcres and AreaSqKm.

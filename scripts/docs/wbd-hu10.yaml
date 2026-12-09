@@ -88,6 +88,22 @@ recipes:
       ORDER BY watersheds DESC
       LIMIT 5;
 
+suggested_uses:
+  - >
+    Finding the units whose natural drainage has been altered, and what
+    kind of unit each one is.
+  - >
+    Testing a reader on a thousand-row polygon table with two coded
+    columns, one of them multi-valued.
+
+inappropriate_uses:
+  - >
+    Decoding `HUMod`'s `AW` token. No USGS edition that could be located
+    defines it, and this catalog does not guess.
+  - >
+    Comparing `HUMod` with equality against a single code. The field is
+    a comma-separated list.
+
 sources:
   - title: "USGS Techniques and Methods 11-A3, federal guidelines for the WBD"
     url: https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf

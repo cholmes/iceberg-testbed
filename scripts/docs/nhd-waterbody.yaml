@@ -92,6 +92,23 @@ recipes:
       ORDER BY waterbodies DESC
       LIMIT 5;
 
+suggested_uses:
+  - >
+    Finding lakes, reservoirs and ponds by name or by feature code, and
+    joining them to the flowlines that enter them.
+  - >
+    Testing a reader on a multipolygon column with 25 invalid geometries
+    in it.
+
+inappropriate_uses:
+  - >
+    Taking the table as a complete inventory of standing water. It holds
+    what NHD mapped at this scale, and small ponds are inconsistently
+    present.
+  - >
+    Reading `Elevation` as a surface elevation. It is populated on
+    almost no rows.
+
 sources:
   - title: "NHD Data Dictionary: feature classes (NHDWaterbody)"
     url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes

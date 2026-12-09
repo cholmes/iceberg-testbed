@@ -120,6 +120,16 @@ The collection's own `keywords`: `single-snapshot`, `points`, `medium`, `califor
 - `FeatureID` is stored as DOUBLE in the source and was left as DOUBLE here, unlike `NHDPlusID`, which was cast to BIGINT after checking every row. Comparing a `FeatureID` for equality is comparing floating point.
 - This is region 18 only, so a sink here is a termination within California's hydrologic boundary, not necessarily a termination of the national network.
 
+## Suggested uses
+
+- Finding where NHDPlus HR decided surface water leaves the network: playas, closed basins, HU12 outlets.
+- Joining to `wbd-hu12` on `NHDPlusID` for the 18 sinks that are HU12 reference points.
+
+## Uses this data does not support
+
+- Treating a sink as a physical feature. Most are a modelling decision recorded as a point, and `PurpCode` says which kind.
+- Expecting a sink to join to a flowline. It does not; sinks are where the network stops.
+
 ## Sources
 
 - [Moore and others, 2025, User's Guide for the NHDPlus HR, tables 8 and 30](https://doi.org/10.3133/sir20255031). Table 8 is the NHDPlusSink feature class; table 30 is the PurpCode domain.

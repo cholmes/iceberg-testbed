@@ -89,6 +89,21 @@ claims:
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu8/table')
       GROUP BY 1 HAVING count(*) > 1;
 
+suggested_uses:
+  - >
+    Summarising flowlines or waterbodies by subbasin, which the first
+    eight characters of a `ReachCode` give you directly.
+  - >
+    Labelling a map at the scale American water reporting uses.
+
+inappropriate_uses:
+  - >
+    Inner-joining reach codes to it and assuming nothing is lost. Twelve
+    flowlines have a prefix no row here matches.
+  - >
+    Treating the 131 subbasins as California's. Three regions are
+    represented.
+
 sources:
   - title: "NHD Data Dictionary: feature classes (ReachCode)"
     url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes

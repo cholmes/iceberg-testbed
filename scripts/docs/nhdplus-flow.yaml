@@ -96,6 +96,21 @@ recipes:
       WHERE e."ToNHDPID" <> 0
       LIMIT 5;
 
+suggested_uses:
+  - >
+    Walking the network up or down from any flowline, which is what this
+    table and nothing else here supports.
+  - >
+    Testing a reader on a 2.7 million row attribute table with no
+    geometry.
+
+inappropriate_uses:
+  - >
+    Assuming one downstream per flowline. Divergences have more than
+    one, and `Divergence` in the VAA table says which is the main path.
+  - >
+    Reading it as a distance or a cost. It records connection only.
+
 sources:
   - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, table 13 (NHDPlusFlow)"
     url: https://doi.org/10.3133/sir20255031

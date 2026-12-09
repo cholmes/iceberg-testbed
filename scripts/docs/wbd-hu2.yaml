@@ -77,6 +77,21 @@ recipes:
       GROUP BY 1
       ORDER BY subregions DESC;
 
+suggested_uses:
+  - >
+    Labelling a map by water resource region, and as the top of the
+    prefix hierarchy the finer levels nest inside.
+  - >
+    Testing a reader on a three-row table with very large multipolygons.
+
+inappropriate_uses:
+  - >
+    Treating the three rows as California. They are the three regions
+    region 18's downloads reach into.
+  - >
+    Computing area from the polygon. `AreaSqKm` is the published figure
+    and these coordinates are degrees.
+
 sources:
   - title: "Watershed Boundary Dataset Data Dictionary"
     url: https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary

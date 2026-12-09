@@ -121,6 +121,16 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `medium`, `calif
 - The Z coordinate the source carries on this layer was dropped with the rest, so the elevation of a waterbody is only in the `Elevation` column, not in its geometry.
 - 407 flowlines name a `WBArea_Permanent_Identifier` that matches neither this table nor `nhd-area`.
 
+## Suggested uses
+
+- Finding lakes, reservoirs and ponds by name or by feature code, and joining them to the flowlines that enter them.
+- Testing a reader on a multipolygon column with 25 invalid geometries in it.
+
+## Uses this data does not support
+
+- Taking the table as a complete inventory of standing water. It holds what NHD mapped at this scale, and small ponds are inconsistently present.
+- Reading `Elevation` as a surface elevation. It is populated on almost no rows.
+
 ## Sources
 
 - [NHD Data Dictionary: feature classes (NHDWaterbody)](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes)

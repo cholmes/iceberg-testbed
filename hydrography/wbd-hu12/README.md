@@ -156,6 +156,16 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `medium`, `water
 - `HUMod` carries the same undocumented `AW` token as `wbd-hu10`.
 - `NonContributingAreaSqKm` is the part of the unit that does not drain to the outlet. Subtracting it from `AreaSqKm` gives the contributing area, and ignoring it overstates the drainage of every closed-basin unit.
 
+## Suggested uses
+
+- Working at the scale conservation programmes and nutrient budgets use, and following `ToHUC` as a coarse drainage network.
+- Joining to `nhdplus-sink` on `NHDPlusID` for the 18 subwatersheds that are also sink reference points.
+
+## Uses this data does not support
+
+- Joining on `ToHUC` without excluding `OCEAN` and `CLOSED BASIN`. That silently drops the coast and the closed basins.
+- Reading `AreaSqKm` as drainage area. Subtract `NonContributingAreaSqKm` first.
+
 ## Sources
 
 - [USGS Techniques and Methods 11-A3, federal guidelines for the WBD](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf). Documents ToHUC and its OCEAN, CLOSED BASIN, CANADA and MEXICO values.

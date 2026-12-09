@@ -87,6 +87,22 @@ recipes:
       ORDER BY catchment_sq_km DESC
       LIMIT 5;
 
+suggested_uses:
+  - >
+    Finding where NHDPlus HR decided surface water leaves the network:
+    playas, closed basins, HU12 outlets.
+  - >
+    Joining to `wbd-hu12` on `NHDPlusID` for the 18 sinks that are HU12
+    reference points.
+
+inappropriate_uses:
+  - >
+    Treating a sink as a physical feature. Most are a modelling decision
+    recorded as a point, and `PurpCode` says which kind.
+  - >
+    Expecting a sink to join to a flowline. It does not; sinks are where
+    the network stops.
+
 sources:
   - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, tables 8 and 30"
     url: https://doi.org/10.3133/sir20255031

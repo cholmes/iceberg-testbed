@@ -167,6 +167,16 @@ The collection's own `keywords`: `single-snapshot`, `no-geometry`, `large`, `att
 - `DnLevel` is -1 on 37,644 of the 37,674 rows with `TerminalFl = 1`. The Guide documents `DnLevel` as the stream level of the downstream flowline and never states -1 as a terminal marker; this catalog publishes that reading as something measured rather than as a definition.
 - `VPUIn` and `VPUOut` are 1 on only 2 and 4 rows respectively, because region 18's ten processing units were merged before publication. They mark the edge of the region, not the edges inside it.
 
+## Suggested uses
+
+- Finding a flowline's place in the network without walking it: its stream order, its level path, its position between two gauges.
+- Filtering a map to the trunk of the network, which is what `StreamOrde` is for.
+
+## Uses this data does not support
+
+- Reading the placeholder rows as data. Where `StreamOrde` is -9 the row carries no computed attributes at all.
+- Mapping it alone. It has no geometry; join to `nhd-flowline` on `NHDPlusID`.
+
 ## Sources
 
 - [Moore and others, 2025, User's Guide for the NHDPlus HR, table 16 (NHDPlusFlowlineVAA)](https://doi.org/10.3133/sir20255031). Defines all 42 columns, and the temporary-value mechanism behind the placeholder rows.

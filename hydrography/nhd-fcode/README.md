@@ -143,6 +143,16 @@ The collection's own `keywords`: `single-snapshot`, `no-geometry`, `tiny`, `attr
 - `OperationalStatus` is a single space on all 95 of its non-null rows and null on the other 27, so no code in this release carries a decoded operational status. Its real value set could not be confirmed against any data, and the column is published as a stated gap.
 - `Stage` is populated for the codes that have a stage and blank for the rest, which is a different blank from null.
 
+## Suggested uses
+
+- Turning a five-digit `FCode` into words, for the flowlines, the waterbodies and the area features alike.
+- Testing a reader on the smallest table in the catalog: one data file, one row group.
+
+## Uses this data does not support
+
+- Expecting every code in the NHD domain. This lookup holds the codes that occur in region 18.
+- Reading `HydrographicCategory` as a populated field. It is blank or null on all but two rows.
+
 ## Sources
 
 - [NHD Data Dictionary: feature domains](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains). The FCode and FType group definitions and every sub-attribute domain this table's columns come from.

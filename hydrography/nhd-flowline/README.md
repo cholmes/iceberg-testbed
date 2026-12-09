@@ -146,6 +146,16 @@ The collection's own `keywords`: `single-snapshot`, `lines`, `large`, `californi
 - `VisibilityFilter` is 0 on 1,792,730 of the 1,943,065 rows, and 0 means "not evaluated", not "always visible". Filtering on it drops most of the network.
 - 71,538 flowlines have no row in `nhdplus-flowline-vaa` and none in `nhdplus-eromma`, so stream order and modelled flow are missing for them. 115,730 have no catchment.
 
+## Suggested uses
+
+- Drawing or tracing the stream network of California at full resolution, and joining attributes to it by `NHDPlusID`.
+- Testing a reader on a two million row table with a line geometry and 1,079 invalid geometries in it.
+
+## Uses this data does not support
+
+- Measuring length from the geometry. Use `LengthKM`, which USGS computed before the 2D forcing, or project first: these coordinates are degrees.
+- Placing an event by measure along a reach. The M coordinate did not survive the conversion.
+
 ## Sources
 
 - [NHD Data Dictionary: feature classes (NHDFlowline)](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes). Where Permanent_Identifier, ReachCode, LengthKM, FCode, FType and VPUID are defined.

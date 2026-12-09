@@ -90,6 +90,16 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `large`, `califo
 - 115,730 flowlines have no catchment at all. A left join is the honest one; an inner join silently drops them.
 - `GridCode` is unique only within its processing unit, not across region 18 and not nationally.
 
+## Suggested uses
+
+- Aggregating a raster or a point layer to the local drainage area of each flowline, which is what the catchment is.
+- Testing a reader on 1.8 million polygons with 2,665 invalid geometries among them.
+
+## Uses this data does not support
+
+- Treating a catchment as a watershed. It is the local area draining to one flowline, not everything upstream; `nhdplus-flow` is how you accumulate.
+- Computing area from the polygon in degrees. `AreaSqKm` is the published figure.
+
 ## Sources
 
 - [Moore and others, 2025, User's Guide for the NHDPlus HR, table 4 (NHDPlusCatchment)](https://doi.org/10.3133/sir20255031). Defines NHDPlusID, SourceFC, GridCode and AreaSqKm on this feature class.

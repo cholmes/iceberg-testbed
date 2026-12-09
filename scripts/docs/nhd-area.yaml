@@ -85,6 +85,22 @@ recipes:
       ORDER BY area_sq_km DESC
       LIMIT 5;
 
+suggested_uses:
+  - >
+    Mapping the areal extent of features that are lines elsewhere in
+    NHD: wide river reaches, washes, dam structures, the ocean.
+  - >
+    Testing a reader on a small mixed-feature polygon table with 12
+    invalid geometries.
+
+inappropriate_uses:
+  - >
+    Using it in place of `nhd-waterbody`. The two hold different feature
+    kinds and overlap only in part; the feature codes say which.
+  - >
+    Summing areas to get water coverage. The Pacific Ocean polygon is in
+    here and dominates any such sum.
+
 sources:
   - title: "NHD Data Dictionary: feature classes (NHDArea)"
     url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes

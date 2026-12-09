@@ -88,6 +88,16 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `tiny`, `watersh
 - Nineteen rows covering three regions, so a count by region reflects which HU4 downloads were included rather than anything about the landscape.
 - `GNIS_ID` is null on every row.
 
+## Suggested uses
+
+- Rolling subbasins up to subregions through a middle term, when a query wants the basin level by name.
+- Labelling a map between the subregion and the subbasin.
+
+## Uses this data does not support
+
+- Joining NHDPlus data to it by column. Nothing in NHDPlus carries a HUC6; go through the HUC8 prefix or the HU12.
+- Reading it as a complete basin layer for the United States.
+
 ## Sources
 
 - [Watershed Boundary Dataset Data Dictionary](https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary)

@@ -103,6 +103,23 @@ recipes:
       JOIN hydro.nhdplus_hr.nhdplus_catchment c ON c."NHDPlusID" = r."NHDPlusID"
       ORDER BY area_sq_km DESC;
 
+suggested_uses:
+  - >
+    Aggregating a raster or a point layer to the local drainage area of
+    each flowline, which is what the catchment is.
+  - >
+    Testing a reader on 1.8 million polygons with 2,665 invalid
+    geometries among them.
+
+inappropriate_uses:
+  - >
+    Treating a catchment as a watershed. It is the local area draining
+    to one flowline, not everything upstream; `nhdplus-flow` is how you
+    accumulate.
+  - >
+    Computing area from the polygon in degrees. `AreaSqKm` is the
+    published figure.
+
 sources:
   - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, table 4 (NHDPlusCatchment)"
     url: https://doi.org/10.3133/sir20255031

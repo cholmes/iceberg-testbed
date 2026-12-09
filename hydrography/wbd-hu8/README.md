@@ -87,6 +87,16 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `small`, `waters
 - The table covers three regions. A count over it is not a count over California, because region 16 and 17 subbasins are included where the HU4 downloads reached them.
 - `GNIS_ID` is null on every row.
 
+## Suggested uses
+
+- Summarising flowlines or waterbodies by subbasin, which the first eight characters of a `ReachCode` give you directly.
+- Labelling a map at the scale American water reporting uses.
+
+## Uses this data does not support
+
+- Inner-joining reach codes to it and assuming nothing is lost. Twelve flowlines have a prefix no row here matches.
+- Treating the 131 subbasins as California's. Three regions are represented.
+
 ## Sources
 
 - [NHD Data Dictionary: feature classes (ReachCode)](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes). States that a reach code is the HUC8 followed by randomly assigned sequential numbers unique within that HUC8.

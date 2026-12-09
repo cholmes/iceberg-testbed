@@ -86,6 +86,16 @@ The collection's own `keywords`: `single-snapshot`, `no-geometry`, `large`, `att
 - There is no geometry here and no length. The distance between two connected reaches is `GapDistKm`, which is non-zero only where the connection bridges a gap.
 - The network is cut at the region boundary. A reach whose upstream neighbour is in Oregon has a 0 on that side here, which is indistinguishable from a true headwater.
 
+## Suggested uses
+
+- Walking the network up or down from any flowline, which is what this table and nothing else here supports.
+- Testing a reader on a 2.7 million row attribute table with no geometry.
+
+## Uses this data does not support
+
+- Assuming one downstream per flowline. Divergences have more than one, and `Divergence` in the VAA table says which is the main path.
+- Reading it as a distance or a cost. It records connection only.
+
 ## Sources
 
 - [Moore and others, 2025, User's Guide for the NHDPlus HR, table 13 (NHDPlusFlow)](https://doi.org/10.3133/sir20255031). Defines FromNHDPID, ToNHDPID, Direction, GapDistKm, DeltaLevel and HasGeo, and figure 4 shows what a nongeometric connection is.

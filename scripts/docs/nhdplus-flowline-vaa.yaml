@@ -114,6 +114,22 @@ claims:
       WHERE "StreamOrde" = -9 AND "StreamLeve" <> 0
       LIMIT 5;
 
+suggested_uses:
+  - >
+    Finding a flowline's place in the network without walking it: its
+    stream order, its level path, its position between two gauges.
+  - >
+    Filtering a map to the trunk of the network, which is what
+    `StreamOrde` is for.
+
+inappropriate_uses:
+  - >
+    Reading the placeholder rows as data. Where `StreamOrde` is -9 the
+    row carries no computed attributes at all.
+  - >
+    Mapping it alone. It has no geometry; join to `nhd-flowline` on
+    `NHDPlusID`.
+
 sources:
   - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, table 16 (NHDPlusFlowlineVAA)"
     url: https://doi.org/10.3133/sir20255031
