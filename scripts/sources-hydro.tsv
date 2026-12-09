@@ -1,0 +1,11 @@
+nhd-flowline	nhd-flowline.parquet	--row-group-size-mb 8 --target-file-size-mb 64
+nhdplus-catchment	nhdplus-catchment.parquet	--row-group-size-mb 8 --target-file-size-mb 64
+nhd-waterbody	nhd-waterbody.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+nhd-area	nhd-area.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+nhdplus-sink	nhdplus-sink.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+wbd-hu2	wbd-hu2.parquet
+wbd-hu4	wbd-hu4.parquet
+wbd-hu6	wbd-hu6.parquet
+wbd-hu8	wbd-hu8.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+wbd-hu10	wbd-hu10.parquet	--row-group-size-mb 4 --target-file-size-mb 32
+wbd-hu12	wbd-hu12.parquet	--row-group-size-mb 4 --target-file-size-mb 32

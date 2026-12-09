@@ -1,0 +1,233 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+  ],
+  "id": "nhd-area",
+  "title": "NHD area features, hydrologic region 18 (California)",
+  "description": "13,245 polygons for areal water features too wide to draw as a flowline, such as braided streams and inundation areas.\n\n**Source and preparation.** USGS NHDPlus High Resolution for hydrologic region 18 (California), layer `NHDArea` of each HU4 file geodatabase `NHDPLUS_H_<unit>_HU4_GDB.zip` for units 1801 to 1810, downloaded from `https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR/Beta/GDB/`. Public domain, produced by the U.S. Geological Survey. Cite Moore and others, 2025, USGS Scientific Investigations Report 2025-5031, `https://doi.org/10.3133/sir20255031`; the data DOI is `https://doi.org/10.5066/P9WF0BQI`. NHDPlus HR is frozen: USGS has published no update to it since February 2025. Coordinates are NAD83, EPSG:4269, as the source has them; nothing was reprojected. Geometry is 2D. The source layer carries a Z (the Z values sampled were 0), which DuckDB 2.0.1 does write, but `ST_Force2D` was applied to every layer so that every table in the group has the same dimensionality. DuckDB 2.0.1's `ST_IsValid` rejects 12 of this table's 13,245 geometries; the source has them so and nothing was repaired, so a reader that needs valid geometry should wrap the column in `ST_MakeValid`. `OBJECTID` was dropped. The identifier column `NHDPlusID` was cast from DOUBLE to BIGINT, after checking on every row that no value differs from its own floor. The geometry column was renamed to `geometry` from the source's `Shape`.\n\n**The table, as written.** 13,245 rows in 2 data files (40.1 MB, 14 row groups, ZSTD). Geometry column `geometry` of type `geometry(EPSG:4269)`, holding multipolygon. DuckDB 2.0.1 prints that type as `GEOMETRY('EPSG:4269')` only with the spatial extension loaded; without it the printed type carries the whole PROJJSON. 15 top-level columns. 1 snapshot. 2 of 2 data files carry geometry bounds in the manifest.\n\n**Relations.** Every count below was measured by joining the tables as written. The cardinality says how matched rows pair up, not coverage: where any row goes unmatched the bullet says how many. The join is written with the catalog's table names, so it can be pasted into a query against the attached catalog; a `WHERE` filter is quoted as it is declared, unqualified.\n- `nhd-flowline` joins to this table (ManyToOne) on `nhd_flowline.\"WBArea_Permanent_Identifier\" = nhd_area.\"Permanent_Identifier\"`, over the rows where `WBArea_Permanent_Identifier IS NOT NULL`. 65,911 flowlines run through an area feature by WBArea_Permanent_Identifier; together with the waterbody join above, 407 flowlines that name one match neither.\n- This table joins to `nhd-fcode` (ManyToOne) on `nhd_area.\"FCode\" = nhd_fcode.\"FCode\"`. Every area feature's FCode decodes in nhd-fcode; all 13,245 rows match.\n- This table joins to `wbd-hu4` (ManyToOne) on `nhd_area.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every area feature's VPUID matches a wbd-hu4 HUC4; all 13,245 rows match.",
+  "keywords": [
+    "hydrography",
+    "single-snapshot",
+    "polygons",
+    "medium",
+    "california"
+  ],
+  "license": "public-domain",
+  "providers": [
+    {
+      "name": "U.S. Geological Survey",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.usgs.gov/national-hydrography"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -124.501202,
+          32.469818,
+          -114.683626,
+          42.981686
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-02-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "proj:code": "EPSG:4269",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "nhdplus_hr.nhd_area",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-area/table/metadata/7078876c-bf0e-4d02-abbc-978ca475a6fb.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "92843507077891825",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 13245,
+  "table:columns": [
+    {
+      "name": "Permanent_Identifier",
+      "type": "string",
+      "description": "USGS's permanent feature identifier for this areal water feature; not unique because features split across a processing unit boundary share one identifier."
+    },
+    {
+      "name": "FDate",
+      "type": "timestamp",
+      "description": "The date USGS last reviewed or updated this feature's attribution."
+    },
+    {
+      "name": "Resolution",
+      "type": "int"
+    },
+    {
+      "name": "GNIS_ID",
+      "type": "string"
+    },
+    {
+      "name": "GNIS_Name",
+      "type": "string"
+    },
+    {
+      "name": "AreaSqKm",
+      "type": "double"
+    },
+    {
+      "name": "Elevation",
+      "type": "double"
+    },
+    {
+      "name": "FType",
+      "type": "int"
+    },
+    {
+      "name": "FCode",
+      "type": "int",
+      "description": "The 5-digit feature code that classifies the area feature (braided stream, inundation area, etc.), looked up in nhd-fcode for its name."
+    },
+    {
+      "name": "VisibilityFilter",
+      "type": "int",
+      "description": "The minimum map scale at which USGS cartography draws this area feature."
+    },
+    {
+      "name": "Shape_Length",
+      "type": "double",
+      "description": "The perimeter of the area polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "Shape_Area",
+      "type": "double",
+      "description": "The area of the area polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "NHDPlusID",
+      "type": "long"
+    },
+    {
+      "name": "VPUID",
+      "type": "string",
+      "description": "The vector processing unit this area feature was processed in, matching a wbd-hu4 HUC4 code."
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(EPSG:4269)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-area/table/metadata/7078876c-bf0e-4d02-abbc-978ca475a6fb.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "semantic-model": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group",
+      "roles": [
+        "osi",
+        "semantic-model"
+      ]
+    },
+    "nhd-area-tiles": {
+      "href": "./nhd-area.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "pmtiles:layers": [
+        "nhd-area"
+      ],
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+    },
+    "styles/default": {
+      "href": "./styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ]
+    },
+    "thumbnail": {
+      "href": "./nhd-area.thumb.jpg",
+      "type": "image/jpeg",
+      "roles": [
+        "thumbnail"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "osi-semantic-model",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-flowline/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-fcode/collection.json",
+      "type": "application/json",
+      "title": "NHD feature code lookup"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu4/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./nhd-area.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles cut from this table",
+      "pmtiles:layers": [
+        "nhd-area"
+      ]
+    }
+  ],
+  "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",
+  "osi:version": "0.3.0.dev0",
+  "osi:semantic_model_href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml"
+}

@@ -1,0 +1,275 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+  ],
+  "id": "wbd-hu4",
+  "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)",
+  "description": "13 subregion watershed boundary polygons.\n\n**Source and preparation.** USGS NHDPlus High Resolution for hydrologic region 18 (California), layer `WBDHU4` of each HU4 file geodatabase `NHDPLUS_H_<unit>_HU4_GDB.zip` for units 1801 to 1810, downloaded from `https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR/Beta/GDB/`. Public domain, produced by the U.S. Geological Survey. Cite Moore and others, 2025, USGS Scientific Investigations Report 2025-5031, `https://doi.org/10.3133/sir20255031`; the data DOI is `https://doi.org/10.5066/P9WF0BQI`. NHDPlus HR is frozen: USGS has published no update to it since February 2025. Coordinates are NAD83, EPSG:4269, as the source has them; nothing was reprojected. `OBJECTID` was dropped. The geometry column was renamed to `geometry` from the source's `Shape`. The ten geodatabases repeat boundary polygons across units, so one row per `HUC4` code was kept: the copy with the latest `LoadDate`, tie-broken by vertex count and then by unit number. Codes that do not start with `18` belong to watersheds in neighbouring regions that reach across the region 18 boundary; they were kept rather than filtered out.\n\n**The table, as written.** 13 rows in 1 data file (6.4 MB, 1 row group, ZSTD). Geometry column `geometry` of type `geometry(EPSG:4269)`, holding multipolygon. DuckDB 2.0.1 prints that type as `GEOMETRY('EPSG:4269')` only with the spatial extension loaded; without it the printed type carries the whole PROJJSON. 15 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.\n\n**Relations.** Every count below was measured by joining the tables as written. The cardinality says how matched rows pair up, not coverage: where any row goes unmatched the bullet says how many. The join is written with the catalog's table names, so it can be pasted into a query against the attached catalog; a `WHERE` filter is quoted as it is declared, unqualified.\n- `wbd-hu6` joins to this table (ManyToOne) on `SUBSTRING(wbd_hu6.\"HUC6\", 1, 4) = wbd_hu4.\"HUC4\"`. Every basin's HUC6 prefix matches its parent HUC4; all 19 rows match.\n- This table joins to `wbd-hu2` (ManyToOne) on `SUBSTRING(wbd_hu4.\"HUC4\", 1, 2) = wbd_hu2.\"HUC2\"`. Every subregion's HUC4 prefix matches its parent HUC2; all 13 rows match.\n- `nhd-flowline` joins to this table (ManyToOne) on `nhd_flowline.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every flowline's VPUID matches a wbd-hu4 HUC4; all 1,943,065 rows match.\n- `nhdplus-catchment` joins to this table (ManyToOne) on `nhdplus_catchment.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every catchment's VPUID matches a wbd-hu4 HUC4; all 1,829,200 rows match.\n- `nhd-waterbody` joins to this table (ManyToOne) on `nhd_waterbody.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every waterbody's VPUID matches a wbd-hu4 HUC4; all 112,407 rows match.\n- `nhd-area` joins to this table (ManyToOne) on `nhd_area.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every area feature's VPUID matches a wbd-hu4 HUC4; all 13,245 rows match.\n- `nhdplus-sink` joins to this table (ManyToOne) on `nhdplus_sink.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every sink's VPUID matches a wbd-hu4 HUC4; all 29,270 rows match.\n- `nhdplus-flowline-vaa` joins to this table (ManyToOne) on `nhdplus_flowline_vaa.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every VAA row's VPUID matches a wbd-hu4 HUC4; all 1,871,527 rows match.\n- `nhdplus-eromma` joins to this table (ManyToOne) on `nhdplus_eromma.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every EROM row's VPUID matches a wbd-hu4 HUC4; all 1,871,527 rows match.\n- `wbd-hu12` joins to this table (ManyToOne) on `wbd_hu12.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every subwatershed's VPUID matches a wbd-hu4 HUC4; all 4,453 rows match.",
+  "keywords": [
+    "hydrography",
+    "single-snapshot",
+    "polygons",
+    "tiny",
+    "watershed-boundary",
+    "california"
+  ],
+  "license": "public-domain",
+  "providers": [
+    {
+      "name": "U.S. Geological Survey",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.usgs.gov/national-hydrography"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -124.535124,
+          32.133001,
+          -114.619769,
+          44.297961
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-02-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "proj:code": "EPSG:4269",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "nhdplus_hr.wbd_hu4",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu4/table/metadata/b2971af7-13cc-4ad9-be25-3809be2858cf.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "895075999954520381",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 13,
+  "table:columns": [
+    {
+      "name": "TNMID",
+      "type": "string"
+    },
+    {
+      "name": "MetaSourceID",
+      "type": "string"
+    },
+    {
+      "name": "SourceDataDesc",
+      "type": "string"
+    },
+    {
+      "name": "SourceOriginator",
+      "type": "string"
+    },
+    {
+      "name": "SourceFeatureID",
+      "type": "string"
+    },
+    {
+      "name": "LoadDate",
+      "type": "timestamp"
+    },
+    {
+      "name": "AreaSqKm",
+      "type": "double"
+    },
+    {
+      "name": "AreaAcres",
+      "type": "double"
+    },
+    {
+      "name": "GNIS_ID",
+      "type": "int"
+    },
+    {
+      "name": "Name",
+      "type": "string"
+    },
+    {
+      "name": "States",
+      "type": "string"
+    },
+    {
+      "name": "HUC4",
+      "type": "string",
+      "description": "The 4-digit subregion watershed boundary code, matching the VPUID every NHDPlus table was processed in."
+    },
+    {
+      "name": "Shape_Length",
+      "type": "double",
+      "description": "The perimeter of the subregion polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "Shape_Area",
+      "type": "double",
+      "description": "The area of the subregion polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(EPSG:4269)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu4/table/metadata/b2971af7-13cc-4ad9-be25-3809be2858cf.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "semantic-model": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group",
+      "roles": [
+        "osi",
+        "semantic-model"
+      ]
+    },
+    "wbd-hu4-tiles": {
+      "href": "./wbd-hu4.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "pmtiles:layers": [
+        "wbd-hu4"
+      ],
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+    },
+    "styles/default": {
+      "href": "./styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ]
+    },
+    "thumbnail": {
+      "href": "./wbd-hu4.thumb.jpg",
+      "type": "image/jpeg",
+      "roles": [
+        "thumbnail"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "osi-semantic-model",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu6/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU6 basins, region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu2/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU2 regions touching region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-flowline/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhdplus-catchment/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR catchments, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-waterbody/collection.json",
+      "type": "application/json",
+      "title": "NHD waterbodies, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-area/collection.json",
+      "type": "application/json",
+      "title": "NHD area features, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhdplus-sink/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR sinks, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhdplus-flowline-vaa/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowline value-added attributes, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhdplus-eromma/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR EROM mean annual flow estimates, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu12/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU12 subwatersheds, region 18 (California)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./wbd-hu4.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles cut from this table",
+      "pmtiles:layers": [
+        "wbd-hu4"
+      ]
+    }
+  ],
+  "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",
+  "osi:version": "0.3.0.dev0",
+  "osi:semantic_model_href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+  "table:primary_key": [
+    "HUC4"
+  ]
+}

@@ -1,0 +1,235 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+  ],
+  "id": "wbd-hu10",
+  "title": "Watershed Boundary Dataset HU10 watersheds, region 18 (California)",
+  "description": "1,024 watershed boundary polygons.\n\n**Source and preparation.** USGS NHDPlus High Resolution for hydrologic region 18 (California), layer `WBDHU10` of each HU4 file geodatabase `NHDPLUS_H_<unit>_HU4_GDB.zip` for units 1801 to 1810, downloaded from `https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR/Beta/GDB/`. Public domain, produced by the U.S. Geological Survey. Cite Moore and others, 2025, USGS Scientific Investigations Report 2025-5031, `https://doi.org/10.3133/sir20255031`; the data DOI is `https://doi.org/10.5066/P9WF0BQI`. NHDPlus HR is frozen: USGS has published no update to it since February 2025. Coordinates are NAD83, EPSG:4269, as the source has them; nothing was reprojected. `OBJECTID` was dropped. The geometry column was renamed to `geometry` from the source's `Shape`. The ten geodatabases repeat boundary polygons across units, so one row per `HUC10` code was kept: the copy with the latest `LoadDate`, tie-broken by vertex count and then by unit number. Codes that do not start with `18` belong to watersheds in neighbouring regions that reach across the region 18 boundary; they were kept rather than filtered out.\n\n**The table, as written.** 1,024 rows in 1 data file (29.4 MB, 13 row groups, ZSTD). Geometry column `geometry` of type `geometry(EPSG:4269)`, holding multipolygon. DuckDB 2.0.1 prints that type as `GEOMETRY('EPSG:4269')` only with the spatial extension loaded; without it the printed type carries the whole PROJJSON. 17 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.\n\n**Relations.** Every count below was measured by joining the tables as written. The cardinality says how matched rows pair up, not coverage: where any row goes unmatched the bullet says how many. The join is written with the catalog's table names, so it can be pasted into a query against the attached catalog; a `WHERE` filter is quoted as it is declared, unqualified.\n- `wbd-hu12` joins to this table (ManyToOne) on `SUBSTRING(wbd_hu12.\"HUC12\", 1, 10) = wbd_hu10.\"HUC10\"`. Every subwatershed's HUC12 prefix matches its parent HUC10; all 4,453 rows match.\n- This table joins to `wbd-hu8` (ManyToOne) on `SUBSTRING(wbd_hu10.\"HUC10\", 1, 8) = wbd_hu8.\"HUC8\"`. Every watershed's HUC10 prefix matches its parent HUC8; all 1,024 rows match.",
+  "keywords": [
+    "hydrography",
+    "single-snapshot",
+    "polygons",
+    "small",
+    "watershed-boundary",
+    "california"
+  ],
+  "license": "public-domain",
+  "providers": [
+    {
+      "name": "U.S. Geological Survey",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.usgs.gov/national-hydrography"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -124.535124,
+          32.133001,
+          -114.619769,
+          43.342728
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-02-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "proj:code": "EPSG:4269",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "nhdplus_hr.wbd_hu10",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu10/table/metadata/dea675ca-8683-4492-9e4e-dd9b8e6f2995.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "5490455611185710448",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 1024,
+  "table:columns": [
+    {
+      "name": "TNMID",
+      "type": "string"
+    },
+    {
+      "name": "MetaSourceID",
+      "type": "string"
+    },
+    {
+      "name": "SourceDataDesc",
+      "type": "string"
+    },
+    {
+      "name": "SourceOriginator",
+      "type": "string"
+    },
+    {
+      "name": "SourceFeatureID",
+      "type": "string"
+    },
+    {
+      "name": "LoadDate",
+      "type": "timestamp"
+    },
+    {
+      "name": "AreaSqKm",
+      "type": "double"
+    },
+    {
+      "name": "AreaAcres",
+      "type": "double"
+    },
+    {
+      "name": "GNIS_ID",
+      "type": "int"
+    },
+    {
+      "name": "Name",
+      "type": "string"
+    },
+    {
+      "name": "States",
+      "type": "string"
+    },
+    {
+      "name": "HUC10",
+      "type": "string",
+      "description": "The 10-digit watershed boundary code."
+    },
+    {
+      "name": "HUType",
+      "type": "string"
+    },
+    {
+      "name": "HUMod",
+      "type": "string"
+    },
+    {
+      "name": "Shape_Length",
+      "type": "double",
+      "description": "The perimeter of the watershed polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "Shape_Area",
+      "type": "double",
+      "description": "The area of the watershed polygon in the units of its coordinate reference system."
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(EPSG:4269)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu10/table/metadata/dea675ca-8683-4492-9e4e-dd9b8e6f2995.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "semantic-model": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group",
+      "roles": [
+        "osi",
+        "semantic-model"
+      ]
+    },
+    "wbd-hu10-tiles": {
+      "href": "./wbd-hu10.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "pmtiles:layers": [
+        "wbd-hu10"
+      ],
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+    },
+    "styles/default": {
+      "href": "./styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ]
+    },
+    "thumbnail": {
+      "href": "./wbd-hu10.thumb.jpg",
+      "type": "image/jpeg",
+      "roles": [
+        "thumbnail"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "osi-semantic-model",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu12/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU12 subwatersheds, region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu8/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU8 subbasins, region 18 (California)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./wbd-hu10.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles cut from this table",
+      "pmtiles:layers": [
+        "wbd-hu10"
+      ]
+    }
+  ],
+  "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",
+  "osi:version": "0.3.0.dev0",
+  "osi:semantic_model_href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+  "table:primary_key": [
+    "HUC10"
+  ]
+}

@@ -1,0 +1,283 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+  ],
+  "id": "nhd-flowline",
+  "title": "NHDPlus HR flowlines, hydrologic region 18 (California)",
+  "description": "1,943,065 flowline segments, more rows than any other table here that carries geometry, and the table most of the others join against.\n\n**Source and preparation.** USGS NHDPlus High Resolution for hydrologic region 18 (California), layer `NHDFlowline` of each HU4 file geodatabase `NHDPLUS_H_<unit>_HU4_GDB.zip` for units 1801 to 1810, downloaded from `https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR/Beta/GDB/`. Public domain, produced by the U.S. Geological Survey. Cite Moore and others, 2025, USGS Scientific Investigations Report 2025-5031, `https://doi.org/10.3133/sir20255031`; the data DOI is `https://doi.org/10.5066/P9WF0BQI`. NHDPlus HR is frozen: USGS has published no update to it since February 2025. Coordinates are NAD83, EPSG:4269, as the source has them; nothing was reprojected. Geometry is 2D. The source layer carries an M measure and a Z, and DuckDB 2.0.1 cannot write the M: an XYM or XYZM geometry copied to Parquet with the spatial extension loaded comes back as a plain `BLOB` that the GeoParquet `geo` metadata does not list as a geometry column at all, while the same geometry without M round-trips as `GEOMETRY`. Neither format is the obstacle: GeoParquet's WKB geometry encoding and Iceberg's own `geometry` type both allow an M coordinate. This writer is what loses it. The build therefore forced every layer to 2D with `ST_Force2D`, Z included (the Z values sampled were 0). The cost is linear referencing: M in NHD is the measure along the reach, so an event cannot be located by measure from this table. `OBJECTID` was dropped. The identifier column `NHDPlusID` was cast from DOUBLE to BIGINT, after checking on every row that no value differs from its own floor. The geometry column was renamed to `geometry` from the source's `Shape`.\n\n**The table, as written.** 1,943,065 rows in 8 data files (489.8 MB, 121 row groups, ZSTD). Geometry column `geometry` of type `geometry(EPSG:4269)`, holding multilinestring. DuckDB 2.0.1 prints that type as `GEOMETRY('EPSG:4269')` only with the spatial extension loaded; without it the printed type carries the whole PROJJSON. 19 top-level columns. 1 snapshot. 8 of 8 data files carry geometry bounds in the manifest.\n\n**Relations.** Every count below was measured by joining the tables as written. The cardinality says how matched rows pair up, not coverage: where any row goes unmatched the bullet says how many. The join is written with the catalog's table names, so it can be pasted into a query against the attached catalog; a `WHERE` filter is quoted as it is declared, unqualified.\n- `nhdplus-flowline-vaa` joins to this table (OneToOne) on `nhdplus_flowline_vaa.\"NHDPlusID\" = nhd_flowline.\"NHDPlusID\"`. Every value-added attribute row describes exactly one flowline. 71,538 flowlines have no VAA row.\n- `nhdplus-eromma` joins to this table (OneToOne) on `nhdplus_eromma.\"NHDPlusID\" = nhd_flowline.\"NHDPlusID\"`. Every EROM row describes exactly one flowline, the same as the VAA join. 71,538 flowlines have no EROM row.\n- This table joins to `nhdplus-catchment` (ManyToOne) on `nhd_flowline.\"NHDPlusID\" = nhdplus_catchment.\"NHDPlusID\"`. Most flowlines have exactly one catchment. 115,730 flowlines have no catchment.\n- `nhdplus-flow` joins to this table (ManyToOne) on `nhdplus_flow.\"FromNHDPID\" = nhd_flowline.\"NHDPlusID\"`, over the rows where `FromNHDPID <> 0`. Every non-zero FromNHDPID in the flow network matches a flowline; 0 marks a headwater with no upstream flowline.\n- `nhdplus-flow` joins to this table (ManyToOne) on `nhdplus_flow.\"ToNHDPID\" = nhd_flowline.\"NHDPlusID\"`, over the rows where `ToNHDPID <> 0`. Every non-zero ToNHDPID in the flow network matches a flowline; 0 marks an outlet with no downstream flowline.\n- This table joins to `nhd-waterbody` (ManyToOne) on `nhd_flowline.\"WBArea_Permanent_Identifier\" = nhd_waterbody.\"Permanent_Identifier\"`, over the rows where `WBArea_Permanent_Identifier IS NOT NULL`. 89,079 flowlines run through a waterbody by WBArea_Permanent_Identifier; together with the area join below, 407 flowlines that name one match neither.\n- This table joins to `nhd-area` (ManyToOne) on `nhd_flowline.\"WBArea_Permanent_Identifier\" = nhd_area.\"Permanent_Identifier\"`, over the rows where `WBArea_Permanent_Identifier IS NOT NULL`. 65,911 flowlines run through an area feature by WBArea_Permanent_Identifier; together with the waterbody join above, 407 flowlines that name one match neither.\n- This table joins to `nhd-fcode` (ManyToOne) on `nhd_flowline.\"FCode\" = nhd_fcode.\"FCode\"`. Every flowline's FCode decodes in nhd-fcode; all 1,943,065 rows match.\n- This table joins to `wbd-hu8` (ManyToOne) on `SUBSTRING(nhd_flowline.\"ReachCode\", 1, 8) = wbd_hu8.\"HUC8\"`. The first 8 characters of a flowline's ReachCode match a wbd-hu8 HUC8 for all but 12 of 1,943,065 flowlines.\n- This table joins to `wbd-hu4` (ManyToOne) on `nhd_flowline.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every flowline's VPUID matches a wbd-hu4 HUC4; all 1,943,065 rows match.",
+  "keywords": [
+    "hydrography",
+    "single-snapshot",
+    "lines",
+    "large",
+    "california"
+  ],
+  "license": "public-domain",
+  "providers": [
+    {
+      "name": "U.S. Geological Survey",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.usgs.gov/national-hydrography"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -124.421685,
+          32.139979,
+          -114.626509,
+          43.336247
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-02-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "proj:code": "EPSG:4269",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "nhdplus_hr.nhd_flowline",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table/metadata/b4f84a2e-5889-48ad-8045-dcd2f8629276.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "4575606952991933562",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 1943065,
+  "table:columns": [
+    {
+      "name": "Permanent_Identifier",
+      "type": "string",
+      "description": "USGS's permanent feature identifier for this flowline, independent of NHDPlusID."
+    },
+    {
+      "name": "FDate",
+      "type": "timestamp",
+      "description": "The date USGS last reviewed or updated this feature's attribution."
+    },
+    {
+      "name": "Resolution",
+      "type": "int"
+    },
+    {
+      "name": "GNIS_ID",
+      "type": "string"
+    },
+    {
+      "name": "GNIS_Name",
+      "type": "string"
+    },
+    {
+      "name": "LengthKM",
+      "type": "double"
+    },
+    {
+      "name": "ReachCode",
+      "type": "string",
+      "description": "The 14-digit reach code (an 8-digit HUC8 followed by a 6-digit sequence number) identifying the reach this flowline belongs to."
+    },
+    {
+      "name": "FlowDir",
+      "type": "int"
+    },
+    {
+      "name": "WBArea_Permanent_Identifier",
+      "type": "string",
+      "description": "The Permanent_Identifier of the NHDWaterbody or NHDArea polygon this flowline runs through, null when it runs through neither."
+    },
+    {
+      "name": "FType",
+      "type": "int"
+    },
+    {
+      "name": "FCode",
+      "type": "int",
+      "description": "The 5-digit feature code that classifies the flowline (stream, canal, pipeline, etc.), looked up in nhd-fcode for its name."
+    },
+    {
+      "name": "MainPath",
+      "type": "int"
+    },
+    {
+      "name": "InNetwork",
+      "type": "int"
+    },
+    {
+      "name": "VisibilityFilter",
+      "type": "int",
+      "description": "The minimum map scale at which USGS cartography draws this flowline; not reprojected or recomputed here."
+    },
+    {
+      "name": "Shape_Length",
+      "type": "double",
+      "description": "The length of the flowline geometry in the units of its coordinate reference system, as computed when the source geodatabase was built."
+    },
+    {
+      "name": "NHDPlusID",
+      "type": "long",
+      "description": "The unique identifier for this flowline segment, the key every VAA, EROM and catchment row joins back to."
+    },
+    {
+      "name": "VPUID",
+      "type": "string",
+      "description": "The NHDPlus vector processing unit this flowline was processed in, matching a wbd-hu4 HUC4 code."
+    },
+    {
+      "name": "Enabled",
+      "type": "int"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(EPSG:4269)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table/metadata/b4f84a2e-5889-48ad-8045-dcd2f8629276.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "semantic-model": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group",
+      "roles": [
+        "osi",
+        "semantic-model"
+      ]
+    },
+    "nhd-flowline-tiles": {
+      "href": "./nhd-flowline.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "pmtiles:layers": [
+        "nhd-flowline"
+      ],
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+    },
+    "styles/default": {
+      "href": "./styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "roles": [
+        "style",
+        "default"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "osi-semantic-model",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group"
+    },
+    {
+      "rel": "related",
+      "href": "../nhdplus-flowline-vaa/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowline value-added attributes, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhdplus-eromma/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR EROM mean annual flow estimates, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhdplus-catchment/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR catchments, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhdplus-flow/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flow network (flowline to flowline), hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-waterbody/collection.json",
+      "type": "application/json",
+      "title": "NHD waterbodies, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-area/collection.json",
+      "type": "application/json",
+      "title": "NHD area features, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-fcode/collection.json",
+      "type": "application/json",
+      "title": "NHD feature code lookup"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu8/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU8 subbasins, region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu4/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./nhd-flowline.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles cut from this table",
+      "pmtiles:layers": [
+        "nhd-flowline"
+      ]
+    }
+  ],
+  "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",
+  "osi:version": "0.3.0.dev0",
+  "osi:semantic_model_href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+  "table:primary_key": [
+    "NHDPlusID"
+  ]
+}

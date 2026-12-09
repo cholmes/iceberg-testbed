@@ -1,0 +1,25 @@
+{
+  "version": 8,
+  "name": "Default",
+  "sources": {
+    "data": {
+      "type": "vector",
+      "url": "pmtiles://../nhdplus-sink.pmtiles",
+      "minzoom": 0,
+      "maxzoom": 7
+    }
+  },
+  "layers": [
+    {
+      "id": "nhdplus-sink-circle",
+      "type": "circle",
+      "source": "data",
+      "source-layer": "nhdplus-sink",
+      "paint": {
+        "circle-color": "#3388ff",
+        "circle-radius": 4,
+        "circle-opacity": 0.8
+      }
+    }
+  ]
+}

@@ -1,16 +1,90 @@
 import json
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
 
 import layout
 import publish
+import static_catalog
 
 
 def _touch(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("x")
+
+
+def _ok() -> subprocess.CompletedProcess:
+    return subprocess.CompletedProcess(args=[], returncode=0)
+
+
+def _fixture_table_metadata(name: str) -> dict:
+    """A hand-made metadata document carrying every key the verifier needs."""
+    location = layout.table_location(name)
+    return {
+        "format-version": 3,
+        "table-uuid": "11111111-1111-1111-1111-111111111111",
+        "location": location,
+        "last-updated-ms": 0,
+        "schemas": [{"schema-id": 0, "type": "struct", "fields": []}],
+        "current-schema-id": 0,
+        "partition-specs": [{"spec-id": 0, "fields": []}],
+        "default-spec-id": 0,
+        "current-snapshot-id": 1,
+        "snapshots": [{
+            "snapshot-id": 1,
+            "timestamp-ms": 0,
+            "manifest-list": f"{location}/metadata/snap-1.avro",
+            "summary": {"operation": "append"},
+        }],
+        "sort-orders": [{"order-id": 0, "fields": []}],
+        "default-sort-order-id": 0,
+    }
+
+
+def _render_catalog_tree_fixture(repo: Path, group: str = "hydrography") -> dict[str, str]:
+    """Render a real, verifiable catalog tree under `group`'s catalog build dir.
+
+    A hand-made `metadata.json` per table is written under
+    `repo/build/tables/<name>` first -- where `static_catalog.verify_tree`
+    looks by default -- and the tree is rendered from those, so
+    `upload_catalog_tree`'s verification step sees a tree that agrees with
+    its tables. The real `tables.json` group/table/namespace names are used
+    throughout, so the 15 hydrography tables and their order match
+    production.
+
+    `layout.REPO` must already be monkeypatched to `repo` (or a directory
+    under it): `layout.catalog_build_dir` derives from it.
+    """
+    tables_dir = repo / "build" / "tables"
+    for name in layout.tables_in_group(group):
+        meta_dir = tables_dir / name / "metadata"
+        meta_dir.mkdir(parents=True, exist_ok=True)
+        (meta_dir / "v1.metadata.json").write_text(json.dumps(_fixture_table_metadata(name)))
+    return static_catalog.render(group, tables_dir=tables_dir)
+
+
+def _touch_stac_tree(repo: Path, groups: list[str]) -> None:
+    """Touch a `collection.json` per real table and a `catalog.json` per
+    group named in `groups`, plus the root `catalog.json`.
+    """
+    for group in groups:
+        for name in layout.tables_in_group(group):
+            _touch(repo / layout.collection_path(name))
+        _touch(repo / f"{group}/catalog.json")
+    _touch(repo / "catalog.json")
+
+
+def _touch_group_extras(repo: Path, group: str = "hydrography") -> None:
+    """Touch the group's semantic model and every spatial table's tiles."""
+    _touch(repo / layout.semantic_model_path(group))
+    for name in layout.tables_in_group(group):
+        if not layout.is_spatial(name):
+            continue
+        for kind in ("pmtiles", "style", "thumbnail"):
+            _touch(repo / layout.tiles_path(name, kind))
 
 
 # --------------------------------------------------------------------- order
@@ -86,6 +160,20 @@ def test_content_types_match_the_spec():
     assert publish.content_type(Path("a/x.unknown")) == "application/octet-stream"
 
 
+def test_an_extensionless_key_is_published_as_json():
+    assert publish.content_type(Path("v1/namespaces")) == "application/json"
+    assert publish.content_type(Path("v1/namespaces/nhdplus_hr/tables")) == "application/json"
+    assert publish.content_type(Path("x/version-hint.text")) == "text/plain"
+    assert publish.content_type(Path("x/y.parquet")) == "application/octet-stream"
+
+
+def test_the_new_content_types():
+    assert publish.content_type(Path("a/nhdplus-hr.osi.yaml")) == "application/yaml"
+    assert publish.content_type(Path("a/nhd-flowline.pmtiles")) == "application/vnd.pmtiles"
+    assert publish.content_type(Path("a/nhd-flowline.thumb.jpg")) == "image/jpeg"
+    assert publish.content_type(Path("a/styles/default.json")) == "application/json"
+
+
 # -------------------------------------------------------------------- uploads
 def test_upload_files_sets_a_content_type_on_every_object(tmp_path, monkeypatch):
     files = [
@@ -119,6 +207,11 @@ def test_upload_never_issues_a_delete(tmp_path, monkeypatch):
     f = tmp_path / "data" / "a.parquet"
     _touch(f)
 
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _render_catalog_tree_fixture(tmp_path)
+    _touch_group_extras(tmp_path)
+    _touch_stac_tree(tmp_path, groups=["hydrography"])
+
     calls = []
 
     def fake_run(cmd, **kwargs):
@@ -127,6 +220,9 @@ def test_upload_never_issues_a_delete(tmp_path, monkeypatch):
 
     monkeypatch.setattr(publish.subprocess, "run", fake_run)
     publish.upload_files([f], table_dir=tmp_path, prefix="s3://bucket/table")
+    publish.upload_catalog_tree("hydrography")
+    publish.upload_group_extras("hydrography")
+    publish.upload_stac(group="hydrography")
 
     for cmd in calls:
         assert "rm" not in cmd
@@ -146,6 +242,58 @@ def test_dry_run_never_calls_subprocess(tmp_path, monkeypatch):
         [f], table_dir=tmp_path, prefix="s3://bucket/table", dry_run=True
     )
     assert keys == ["s3://bucket/table/data/a.parquet"]
+
+
+# ---------------------------------------------------------------------- retry
+def test_a_failed_upload_is_retried_and_then_succeeds(tmp_path, monkeypatch):
+    f = tmp_path / "data" / "a.parquet"
+    f.parent.mkdir(); f.write_bytes(b"x")
+    calls, sleeps = [], []
+    def run(argv, **kw):
+        calls.append(argv)
+        if len(calls) < 3:
+            raise subprocess.CalledProcessError(1, argv)
+        return _ok()
+    monkeypatch.setattr(publish.subprocess, "run", run)
+    monkeypatch.setattr(publish, "_sleep", sleeps.append)
+    publish.upload_files([f], table_dir=tmp_path, prefix="s3://b/t")
+    assert len(calls) == 3
+    assert sleeps == [publish.UPLOAD_BACKOFF_SECONDS, publish.UPLOAD_BACKOFF_SECONDS * 2]
+
+
+def test_an_upload_that_never_succeeds_raises_after_the_last_attempt(tmp_path, monkeypatch):
+    first = tmp_path / "data" / "a.parquet"
+    second = tmp_path / "data" / "b.parquet"
+    first.parent.mkdir()
+    first.write_bytes(b"x"); second.write_bytes(b"y")
+    calls = []
+    def run(argv, **kw):
+        calls.append(argv)
+        raise subprocess.CalledProcessError(1, argv)
+    monkeypatch.setattr(publish.subprocess, "run", run)
+    monkeypatch.setattr(publish, "_sleep", lambda s: None)
+    with pytest.raises(subprocess.CalledProcessError):
+        publish.upload_files([first, second], table_dir=tmp_path, prefix="s3://b/t")
+    assert len(calls) == publish.UPLOAD_ATTEMPTS == 6
+    assert all("b.parquet" not in " ".join(argv) for argv in calls)
+
+
+def test_a_catalog_tree_upload_is_retried_too(tmp_path, monkeypatch):
+    # the retry lives in _cp, not in upload_files
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _render_catalog_tree_fixture(tmp_path)
+
+    calls, sleeps = [], []
+    def run(argv, **kw):
+        calls.append(argv)
+        if len(calls) == 1:
+            raise subprocess.CalledProcessError(1, argv)
+        return _ok()
+    monkeypatch.setattr(publish.subprocess, "run", run)
+    monkeypatch.setattr(publish, "_sleep", sleeps.append)
+    publish.upload_catalog_tree("hydrography")
+    assert len(calls) == 20            # 19 objects, one of them attempted twice
+    assert sleeps == [publish.UPLOAD_BACKOFF_SECONDS]
 
 
 def test_upload_table_uploads_every_file_under_build_dir(tmp_path, monkeypatch):
@@ -261,6 +409,196 @@ def test_upload_stac_uploads_collections_first_then_group_catalogs_then_the_root
         "s3://bucket/root/catalog.json",
     ]
     assert all("--content-type" in c and "application/json" in c for c in calls)
+
+
+# ---------------------------------------------------------------- catalog tree
+def test_the_catalog_tree_uploads_config_last_and_load_table_first(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _render_catalog_tree_fixture(tmp_path)
+
+    keys = publish.upload_catalog_tree("hydrography", dry_run=True)
+    assert keys[0].endswith("/v1/namespaces/nhdplus_hr/tables/nhd_flowline")
+    assert keys[-1].endswith("/v1/config")
+    assert keys[-2].endswith("/v1/namespaces")
+
+
+def test_every_catalog_object_is_uploaded_as_json(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _render_catalog_tree_fixture(tmp_path)
+
+    calls = []
+    monkeypatch.setattr(publish.subprocess, "run",
+                        lambda argv, **kw: calls.append(argv) or _ok())
+    publish.upload_catalog_tree("hydrography")
+    assert len(calls) == 19
+    for argv in calls:
+        assert argv[:3] == ["aws", "s3", "cp"]
+        assert argv[argv.index("--content-type") + 1] == "application/json"
+
+
+def test_keys_json_is_never_uploaded(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _render_catalog_tree_fixture(tmp_path)
+
+    keys = publish.upload_catalog_tree("hydrography", dry_run=True)
+    assert len(keys) == 19
+    assert not any(k.endswith("keys.json") for k in keys)
+
+
+def test_uploading_a_catalog_tree_that_was_not_rendered_fails_by_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    with pytest.raises(SystemExit, match="--render hydrography"):
+        publish.upload_catalog_tree("hydrography")
+
+
+# ------------------------------------------- the tree is verified before upload
+def test_a_stale_catalog_tree_is_refused_and_nothing_is_uploaded(tmp_path, monkeypatch):
+    """Final review item 1: a body rendered before its table was rebuilt must
+    not reach the bucket."""
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _render_catalog_tree_fixture(tmp_path)
+
+    meta = tmp_path / "build" / "tables" / "nhd-fcode" / "metadata" / "v1.metadata.json"
+    doc = json.loads(meta.read_text())
+    doc["current-snapshot-id"] = 2
+    doc["snapshots"].append({
+        "snapshot-id": 2, "timestamp-ms": 1,
+        "manifest-list": f"{doc['location']}/metadata/snap-2.avro",
+        "summary": {"operation": "append"},
+    })
+    meta.write_text(json.dumps(doc))
+
+    def fail_run(*a, **k):
+        raise AssertionError("nothing may be uploaded from a tree that does not verify")
+
+    monkeypatch.setattr(publish.subprocess, "run", fail_run)
+    with pytest.raises(SystemExit, match="nhd-fcode"):
+        publish.upload_catalog_tree("hydrography")
+
+
+def test_a_dry_run_verifies_the_tree_too(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _render_catalog_tree_fixture(tmp_path)
+    shutil.rmtree(tmp_path / "build" / "tables" / "nhd-flowline")
+
+    with pytest.raises(SystemExit, match="nhd-flowline"):
+        publish.upload_catalog_tree("hydrography", dry_run=True)
+
+
+def test_a_keys_json_with_no_file_for_a_key_is_a_named_error_not_a_keyerror(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _render_catalog_tree_fixture(tmp_path)
+
+    keys_path = layout.catalog_build_dir("hydrography") / static_catalog.KEYS_FILE
+    key_map = json.loads(keys_path.read_text())
+    del key_map["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]
+    keys_path.write_text(json.dumps(key_map))
+
+    with pytest.raises(SystemExit, match="nhd_fcode"):
+        publish.upload_catalog_tree("hydrography", dry_run=True)
+
+
+def test_a_keys_json_naming_a_table_outside_the_group_is_a_named_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    key_map = _render_catalog_tree_fixture(tmp_path)
+
+    build_dir = layout.catalog_build_dir("hydrography")
+    retired = "v1/namespaces/nhdplus_hr/tables/retired_table"
+    rel = f"_responses/{retired.replace('/', '__')}.json"
+    (build_dir / rel).write_text("{}")
+    key_map[retired] = rel
+    (build_dir / static_catalog.KEYS_FILE).write_text(json.dumps(key_map))
+
+    with pytest.raises(SystemExit, match="retired_table"):
+        publish.upload_catalog_tree("hydrography", dry_run=True)
+
+
+def test_a_verified_tree_still_uploads_every_object(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _render_catalog_tree_fixture(tmp_path)
+    assert len(publish.upload_catalog_tree("hydrography", dry_run=True)) == 19
+
+
+def test_an_extra_remote_catalog_object_is_a_difference(monkeypatch):
+    with tempfile.TemporaryDirectory() as repo_dir:
+        repo = Path(repo_dir)
+        monkeypatch.setattr(layout, "REPO", repo)
+        key_map = _render_catalog_tree_fixture(repo)
+
+        def fake_run(cmd, **kwargs):
+            prefix = cmd[cmd.index("--prefix") + 1]
+            contents = [{"Key": f"{prefix}{key}", "Size": 2, "ETag": '"aa"'} for key in key_map]
+            contents.append({
+                "Key": f"{prefix}v1/namespaces/nhdplus_hr/tables/retired_table",
+                "Size": 2,
+                "ETag": '"bb"',
+            })
+            payload = {"Contents": contents}
+            return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+        monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+        assert any("retired_table" in line for line in publish.compare_catalog_tree("hydrography"))
+
+
+def test_the_extras_skip_a_missing_tile_instead_of_failing(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    keys = publish.upload_group_extras("hydrography", dry_run=True)
+    assert not any("nhd-flowline.pmtiles" in k for k in keys)    # nothing on disk in this fixture
+
+
+def test_listing_a_prefix_with_more_than_a_thousand_keys_reads_every_page(monkeypatch):
+    page1 = {
+        "Contents": [{"Key": f"p/k{i:04d}", "Size": 1, "ETag": '"aa"'} for i in range(1000)],
+        "NextContinuationToken": "TOKEN",
+    }
+    page2 = {"Contents": [{"Key": f"p/k{1000 + i:04d}", "Size": 1, "ETag": '"bb"'} for i in range(7)]}
+
+    calls = []
+
+    def fake_run(cmd, **kwargs):
+        calls.append(cmd)
+        payload = page2 if "--starting-token" in cmd else page1
+        return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+    monkeypatch.setattr(publish.subprocess, "run", fake_run)
+
+    assert len(publish.remote_objects("s3://b/p")) == 1007
+    assert any("--starting-token" in c for c in calls)
+
+
+def test_a_group_with_no_collections_on_disk_is_skipped(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_stac_tree(tmp_path, groups=["standalone"])
+
+    keys = publish.upload_stac(dry_run=True)
+    assert not any("/hydrography/" in k for k in keys)
+
+
+def test_upload_stac_covers_both_groups(monkeypatch):
+    with tempfile.TemporaryDirectory() as repo_dir:
+        repo = Path(repo_dir)
+        monkeypatch.setattr(layout, "REPO", repo)
+        _touch_stac_tree(repo, groups=list(layout.config()["groups"]))
+
+        keys = publish.upload_stac(dry_run=True)
+        assert any("/hydrography/nhd-flowline/collection.json" in k for k in keys)
+        assert any("/standalone/ch-aerodromes/collection.json" in k for k in keys)
+        assert keys[-1].endswith("/catalog.json")
+
+
+def test_scoping_the_stac_upload_to_one_group_leaves_the_other_alone(monkeypatch):
+    with tempfile.TemporaryDirectory() as repo_dir:
+        repo = Path(repo_dir)
+        monkeypatch.setattr(layout, "REPO", repo)
+        _touch_stac_tree(repo, groups=["hydrography"])
+
+        keys = publish.upload_stac(group="hydrography", dry_run=True)
+        assert len(keys) == 17                       # 15 collections, the group catalog, the root
+        assert not any("/standalone/" in k for k in keys)
+        assert keys[0].endswith("/hydrography/nhd-flowline/collection.json")
+        assert keys[-2].endswith("/hydrography/catalog.json")
+        assert keys[-1].endswith("/catalog.json")
 
 
 # -------------------------------------------------------------------- compare

@@ -1,0 +1,181 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+  ],
+  "id": "nhd-fcode",
+  "title": "NHD feature code lookup",
+  "description": "122 rows: the lookup table decoding every FCode used elsewhere in the group into a description and the attributes behind it, such as hydrographic category, construction material and operational status.\n\n**Source and preparation.** USGS NHDPlus High Resolution for hydrologic region 18 (California), layer `NHDFCode` of each HU4 file geodatabase `NHDPLUS_H_<unit>_HU4_GDB.zip` for units 1801 to 1810, downloaded from `https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR/Beta/GDB/`. Public domain, produced by the U.S. Geological Survey. Cite Moore and others, 2025, USGS Scientific Investigations Report 2025-5031, `https://doi.org/10.3133/sir20255031`; the data DOI is `https://doi.org/10.5066/P9WF0BQI`. NHDPlus HR is frozen: USGS has published no update to it since February 2025. `OBJECTID` was dropped. This lookup is identical in all ten units, so one copy of it was kept.\n\n**The table, as written.** 122 rows in 1 data file (5.9 kB, 1 row group, SNAPPY). 12 top-level columns. 1 snapshot.\n\n**No geometry.** This table carries no geometry column, so the spatial extent stated here is the whole group's footprint rather than this table's. To put a row on a map, join `FCode` to `nhd-flowline`, `FCode` to `nhd-waterbody`, `FCode` to `nhd-area`. The group's footprint reaches past hydrologic region 18 because `wbd-hu2` keeps the whole of the two neighbouring regions whose polygons touch it.\n\n**Relations.** Every count below was measured by joining the tables as written. The cardinality says how matched rows pair up, not coverage: where any row goes unmatched the bullet says how many. The join is written with the catalog's table names, so it can be pasted into a query against the attached catalog; a `WHERE` filter is quoted as it is declared, unqualified.\n- `nhd-flowline` joins to this table (ManyToOne) on `nhd_flowline.\"FCode\" = nhd_fcode.\"FCode\"`. Every flowline's FCode decodes in nhd-fcode; all 1,943,065 rows match.\n- `nhd-waterbody` joins to this table (ManyToOne) on `nhd_waterbody.\"FCode\" = nhd_fcode.\"FCode\"`. Every waterbody's FCode decodes in nhd-fcode; all 112,407 rows match.\n- `nhd-area` joins to this table (ManyToOne) on `nhd_area.\"FCode\" = nhd_fcode.\"FCode\"`. Every area feature's FCode decodes in nhd-fcode; all 13,245 rows match.",
+  "keywords": [
+    "hydrography",
+    "single-snapshot",
+    "no-geometry",
+    "tiny",
+    "attribute-table",
+    "lookup-table"
+  ],
+  "license": "public-domain",
+  "providers": [
+    {
+      "name": "U.S. Geological Survey",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.usgs.gov/national-hydrography"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -124.902204,
+          32.132973,
+          -109.762491,
+          52.880654
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-02-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "nhdplus_hr.nhd_fcode",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-fcode/table/metadata/v1.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "3329541668470607650",
+  "table:row_count": 122,
+  "table:columns": [
+    {
+      "name": "FCode",
+      "type": "int",
+      "description": "The 5-digit feature code this row decodes into a feature type and description, shared by every flowline, waterbody and area table."
+    },
+    {
+      "name": "Description",
+      "type": "string"
+    },
+    {
+      "name": "CanalDitchType",
+      "type": "string"
+    },
+    {
+      "name": "ConstructionMaterial",
+      "type": "string"
+    },
+    {
+      "name": "HydrographicCategory",
+      "type": "string"
+    },
+    {
+      "name": "InundationControlStatus",
+      "type": "string"
+    },
+    {
+      "name": "OperationalStatus",
+      "type": "string"
+    },
+    {
+      "name": "PipelineType",
+      "type": "string"
+    },
+    {
+      "name": "PositionalAccuracy",
+      "type": "string"
+    },
+    {
+      "name": "RelationshipToSurface",
+      "type": "string"
+    },
+    {
+      "name": "ReservoirType",
+      "type": "string"
+    },
+    {
+      "name": "Stage",
+      "type": "string"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-fcode/table/metadata/v1.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "semantic-model": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group",
+      "roles": [
+        "osi",
+        "semantic-model"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "osi-semantic-model",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-flowline/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-waterbody/collection.json",
+      "type": "application/json",
+      "title": "NHD waterbodies, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-area/collection.json",
+      "type": "application/json",
+      "title": "NHD area features, hydrologic region 18 (California)"
+    }
+  ],
+  "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",
+  "osi:version": "0.3.0.dev0",
+  "osi:semantic_model_href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+  "table:primary_key": [
+    "FCode"
+  ]
+}

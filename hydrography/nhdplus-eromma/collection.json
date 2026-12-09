@@ -1,0 +1,240 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+  ],
+  "id": "nhdplus-eromma",
+  "title": "NHDPlus HR EROM mean annual flow estimates, hydrologic region 18 (California)",
+  "description": "1,871,527 rows of modeled runoff and streamflow estimates (EROM) keyed by `NHDPlusID`, with no geometry.\n\n**Source and preparation.** USGS NHDPlus High Resolution for hydrologic region 18 (California), layer `NHDPlusEROMMA` of each HU4 file geodatabase `NHDPLUS_H_<unit>_HU4_GDB.zip` for units 1801 to 1810, downloaded from `https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHDPlusHR/Beta/GDB/`. Public domain, produced by the U.S. Geological Survey. Cite Moore and others, 2025, USGS Scientific Investigations Report 2025-5031, `https://doi.org/10.3133/sir20255031`; the data DOI is `https://doi.org/10.5066/P9WF0BQI`. NHDPlus HR is frozen: USGS has published no update to it since February 2025. `OBJECTID` was dropped. The identifier column `NHDPlusID` was cast from DOUBLE to BIGINT, after checking on every row that no value differs from its own floor.\n\n**The table, as written.** 1,871,527 rows in 4 data files (251.6 MB, 53 row groups, SNAPPY). 28 top-level columns. 1 snapshot.\n\n**No geometry.** This table carries no geometry column, so the spatial extent stated here is the whole group's footprint rather than this table's. To put a row on a map, join `NHDPlusID` to `nhd-flowline`, `VPUID` to `wbd-hu4`. The group's footprint reaches past hydrologic region 18 because `wbd-hu2` keeps the whole of the two neighbouring regions whose polygons touch it.\n\n**Relations.** Every count below was measured by joining the tables as written. The cardinality says how matched rows pair up, not coverage: where any row goes unmatched the bullet says how many. The join is written with the catalog's table names, so it can be pasted into a query against the attached catalog; a `WHERE` filter is quoted as it is declared, unqualified.\n- This table joins to `nhd-flowline` (OneToOne) on `nhdplus_eromma.\"NHDPlusID\" = nhd_flowline.\"NHDPlusID\"`. Every EROM row describes exactly one flowline, the same as the VAA join. 71,538 flowlines have no EROM row.\n- This table joins to `wbd-hu4` (ManyToOne) on `nhdplus_eromma.\"VPUID\" = wbd_hu4.\"HUC4\"`. Every EROM row's VPUID matches a wbd-hu4 HUC4; all 1,871,527 rows match.",
+  "keywords": [
+    "hydrography",
+    "single-snapshot",
+    "no-geometry",
+    "large",
+    "attribute-table",
+    "california"
+  ],
+  "license": "public-domain",
+  "providers": [
+    {
+      "name": "U.S. Geological Survey",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.usgs.gov/national-hydrography"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -124.902204,
+          32.132973,
+          -109.762491,
+          52.880654
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2025-02-01T00:00:00Z",
+          null
+        ]
+      ]
+    }
+  },
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "nhdplus_hr.nhdplus_eromma",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-eromma/table/metadata/v1.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "9134190591839650982",
+  "table:row_count": 1871527,
+  "table:columns": [
+    {
+      "name": "NHDPlusID",
+      "type": "long",
+      "description": "The flowline this row of modeled runoff and streamflow estimates (EROM) describes; joins one-to-one to nhd-flowline."
+    },
+    {
+      "name": "QAMA",
+      "type": "double"
+    },
+    {
+      "name": "VAMA",
+      "type": "double"
+    },
+    {
+      "name": "QIncrAMA",
+      "type": "double"
+    },
+    {
+      "name": "QBMA",
+      "type": "double"
+    },
+    {
+      "name": "VBMA",
+      "type": "double"
+    },
+    {
+      "name": "QIncrBMA",
+      "type": "double"
+    },
+    {
+      "name": "QCMA",
+      "type": "double"
+    },
+    {
+      "name": "VCMA",
+      "type": "double"
+    },
+    {
+      "name": "QIncrCMA",
+      "type": "double"
+    },
+    {
+      "name": "QDMA",
+      "type": "double"
+    },
+    {
+      "name": "VDMA",
+      "type": "double"
+    },
+    {
+      "name": "QIncrDMA",
+      "type": "double"
+    },
+    {
+      "name": "QEMA",
+      "type": "double"
+    },
+    {
+      "name": "VEMA",
+      "type": "double"
+    },
+    {
+      "name": "QIncrEMA",
+      "type": "double"
+    },
+    {
+      "name": "QFMA",
+      "type": "double"
+    },
+    {
+      "name": "QIncrFMA",
+      "type": "double"
+    },
+    {
+      "name": "ArQNavMA",
+      "type": "double"
+    },
+    {
+      "name": "PETMA",
+      "type": "double"
+    },
+    {
+      "name": "QLossMA",
+      "type": "double"
+    },
+    {
+      "name": "QGAdjMA",
+      "type": "double"
+    },
+    {
+      "name": "QGNavMA",
+      "type": "double"
+    },
+    {
+      "name": "GageAdjMA",
+      "type": "int"
+    },
+    {
+      "name": "AvgQAdjMA",
+      "type": "double"
+    },
+    {
+      "name": "GageIDMA",
+      "type": "string"
+    },
+    {
+      "name": "GageQMA",
+      "type": "double"
+    },
+    {
+      "name": "VPUID",
+      "type": "string",
+      "description": "The vector processing unit this EROM row was computed in, matching a wbd-hu4 HUC4 code."
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-eromma/table/metadata/v1.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "semantic-model": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group",
+      "roles": [
+        "osi",
+        "semantic-model"
+      ]
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "osi-semantic-model",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+      "type": "application/yaml",
+      "title": "Apache Ossie semantic model for the group"
+    },
+    {
+      "rel": "related",
+      "href": "../nhd-flowline/collection.json",
+      "type": "application/json",
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California)"
+    },
+    {
+      "rel": "related",
+      "href": "../wbd-hu4/collection.json",
+      "type": "application/json",
+      "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)"
+    }
+  ],
+  "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",
+  "osi:version": "0.3.0.dev0",
+  "osi:semantic_model_href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
+  "table:primary_key": [
+    "NHDPlusID"
+  ]
+}

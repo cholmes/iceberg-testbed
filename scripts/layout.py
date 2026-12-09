@@ -56,6 +56,48 @@ def group_of(name: str, cfg: dict | None = None) -> str:
     return entry(name, cfg)["group"]
 
 
+def group_names(cfg: dict | None = None) -> list[str]:
+    """The keys of ``config()["groups"]``, in file order."""
+    cfg = cfg or config()
+    return list(cfg["groups"].keys())
+
+
+def tables_in_group(group: str, cfg: dict | None = None) -> list[str]:
+    cfg = cfg or config()
+    return [n for n in table_names(cfg) if group_of(n, cfg) == group]
+
+
+def namespace_of(name: str, cfg: dict | None = None) -> str:
+    cfg = cfg or config()
+    group = group_of(name, cfg)
+    namespace = cfg["groups"][group].get("namespace")
+    if not namespace:
+        raise SystemExit(f"group {group!r} has no namespace")
+    return namespace
+
+
+def table_id(name: str, cfg: dict | None = None) -> str:
+    cfg = cfg or config()
+    return f"{namespace_of(name, cfg)}.{name.replace('-', '_')}"
+
+
+def is_spatial(name: str, cfg: dict | None = None) -> bool:
+    cfg = cfg or config()
+    return not entry(name, cfg).get("no_geometry", False)
+
+
+def geometry_column(name: str, cfg: dict | None = None) -> str | None:
+    cfg = cfg or config()
+    if not is_spatial(name, cfg):
+        return None
+    return entry(name, cfg).get("geometry_column", "geometry")
+
+
+def has_rest_catalog(group: str, cfg: dict | None = None) -> bool:
+    cfg = cfg or config()
+    return bool(cfg["groups"][group].get("iceberg_rest"))
+
+
 def published_root(cfg: dict | None = None) -> str:
     cfg = cfg or config()
     return cfg["root"]
@@ -86,6 +128,65 @@ def collection_path(name: str, cfg: dict | None = None) -> str:
 
 def build_dir(name: str) -> Path:
     return REPO / "build" / "tables" / name
+
+
+def catalog_base(group: str, *, root: str | None = None, cfg: dict | None = None) -> str:
+    cfg = cfg or config()
+    if not has_rest_catalog(group, cfg):
+        raise SystemExit(f"group {group!r} has no REST catalog")
+    return f"{root or published_root(cfg)}/{group}/iceberg-rest"
+
+
+def catalog_prefix(group: str, cfg: dict | None = None) -> str:
+    cfg = cfg or config()
+    if not has_rest_catalog(group, cfg):
+        raise SystemExit(f"group {group!r} has no REST catalog")
+    return f"{s3_root(cfg)}/{group}/iceberg-rest"
+
+
+def catalog_build_dir(group: str) -> Path:
+    return REPO / "build" / "catalog" / group
+
+
+def semantic_model_path(group: str, cfg: dict | None = None) -> str:
+    cfg = cfg or config()
+    semantic_model = cfg["groups"][group].get("semantic_model")
+    if not semantic_model:
+        raise SystemExit(f"group {group!r} has no semantic model")
+    return f"{group}/{semantic_model}"
+
+
+def semantic_model_url(group: str, cfg: dict | None = None) -> str:
+    cfg = cfg or config()
+    return f"{published_root(cfg)}/{semantic_model_path(group, cfg)}"
+
+
+def collection_dir(name: str, cfg: dict | None = None) -> str:
+    cfg = cfg or config()
+    return f"{group_of(name, cfg)}/{name}"
+
+
+def tiles_path(name: str, kind: str, cfg: dict | None = None) -> str:
+    cfg = cfg or config()
+    base = collection_dir(name, cfg)
+    if kind == "pmtiles":
+        return f"{base}/{name}.pmtiles"
+    if kind == "style":
+        return f"{base}/styles/default.json"
+    if kind == "thumbnail":
+        return f"{base}/{name}.thumb.jpg"
+    raise SystemExit(f"no such tiles kind: {kind!r}")
+
+
+def relations_path() -> Path:
+    return REPO / "scripts" / "relations.json"
+
+
+def read_relations() -> dict:
+    path = relations_path()
+    if not path.exists():
+        raise SystemExit(f"missing relations file: {path}")
+    return json.loads(path.read_text())
 
 
 def is_versioned(name: str, cfg: dict | None = None) -> bool:
@@ -157,6 +258,15 @@ def main() -> int:
     ap.add_argument("--collection", metavar="NAME", help="print the table's collection.json path")
     ap.add_argument("--names", action="store_true", help="print every table name")
     ap.add_argument("--versioned-names", action="store_true", help="print every versioned table's name")
+    ap.add_argument("--namespace", metavar="NAME", help="print the table's namespace")
+    ap.add_argument("--table-id", metavar="NAME", help="print the table's iceberg:table_id")
+    ap.add_argument("--catalog-base", metavar="GROUP", help="print the group's REST catalog base URL")
+    ap.add_argument("--catalog-prefix", metavar="GROUP", help="print the group's REST catalog S3 prefix")
+    ap.add_argument("--semantic-model", metavar="GROUP", help="print the group's semantic model URL")
+    ap.add_argument("--group-names", action="store_true", help="print every group name")
+    ap.add_argument("--group-tables", metavar="GROUP", help="print every table name in the group")
+    ap.add_argument("--spatial-names", action="store_true", help="print every table name that carries geometry")
+    ap.add_argument("--tiles", metavar="NAME:KIND", help="print the tiles path for NAME and KIND")
     args = ap.parse_args()
 
     if args.location:
@@ -167,10 +277,33 @@ def main() -> int:
         _print_each([collection_path(args.collection)])
     elif args.names:
         _print_each(table_names())
+    elif args.namespace:
+        _print_each([namespace_of(args.namespace)])
+    elif args.table_id:
+        _print_each([table_id(args.table_id)])
+    elif args.catalog_base:
+        _print_each([catalog_base(args.catalog_base)])
+    elif args.catalog_prefix:
+        _print_each([catalog_prefix(args.catalog_prefix)])
+    elif args.semantic_model:
+        _print_each([semantic_model_url(args.semantic_model)])
+    elif args.group_names:
+        _print_each(group_names())
+    elif args.group_tables:
+        _print_each(tables_in_group(args.group_tables))
+    elif args.spatial_names:
+        _print_each(n for n in table_names() if is_spatial(n))
+    elif args.tiles:
+        name, _, kind = args.tiles.partition(":")
+        _print_each([tiles_path(name, kind)])
     elif args.versioned_names:
         _print_each(n for n in table_names() if is_versioned(n))
     else:
-        ap.error("pass one of --location, --prefix, --collection, --names or --versioned-names")
+        ap.error(
+            "pass one of --location, --prefix, --collection, --names, --versioned-names, "
+            "--namespace, --table-id, --catalog-base, --catalog-prefix, --semantic-model, "
+            "--group-names, --group-tables, --spatial-names or --tiles"
+        )
     return 0
 
 
