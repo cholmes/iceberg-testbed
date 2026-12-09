@@ -29,37 +29,39 @@ Returns 3 rows; the first is id = 1b966072-1b2e-32e6-8762-0bd4b0db2490, osm_type
 
 29 columns. The geometry is in `geometry`, `proj:code` `OGC:CRS84`.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `id` | `string` | Overture feature id. Not yet stable across releases for base-theme features; prefer osm_type + osm_id. | [table:columns.id](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `osm_type` | `string` | Derived. node, way or relation, from Overture's sources[1].record_id. | [table:columns.osm_type](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `osm_id` | `long` | Derived. OpenStreetMap element id. | [table:columns.osm_id](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `osm_version` | `int` | Derived. OpenStreetMap element version Overture read. | [table:columns.osm_version](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `osm_url` | `string` | Derived. Link to the element on openstreetmap.org. | [table:columns.osm_url](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `osm_updated` | `timestamp` | When the element was last edited in OSM (Overture sources[1].update_time). | [table:columns.osm_updated](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `class` | `string` | Overture class: `runway`: [aeroway=runway](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Drunway): the strip aircraft take off from and land on; a line along the centreline, or an area. `stopway`: [aeroway=stopway](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dstopway): the area beyond a runway end for an aborted take-off. `taxiway`: [aeroway=taxiway](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dtaxiway): the path between runways and aprons. `taxilane`: [aeroway=taxilane](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dtaxilane): a taxi path inside an apron, leading to stands. `apron`: [aeroway=apron](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dapron): where aircraft park, load and refuel. `helipad`: [aeroway=helipad](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dhelipad): a landing area for helicopters. `airport_gate`: [aeroway=gate](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dgate): a boarding gate, usually a point. `launchpad`: A launch pad; Overture classifies these under airport infrastructure (OSM aeroway=launchpad or similar). | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `aeroway` | `string` | The OSM aeroway tag. [Key:aeroway](https://wiki.openstreetmap.org/wiki/Key:aeroway). | [table:columns.aeroway](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `name` | `string` | Overture names.primary (OSM name). | [table:columns.name](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `ref` | `string` | OSM `ref`: for a runway, its designator such as `09L/27R`; for a taxiway its letter; for a gate its number. | [table:columns.ref](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `surface` | `string` | Overture `surface`, else the OSM `surface` tag. [Key:surface](https://wiki.openstreetmap.org/wiki/Key:surface). | [table:columns.surface](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `width` | `string` | OSM `width` tag, metres by OSM convention; free text. | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `length` | `string` | OSM `length` tag, where mapped; free text. | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `ele` | `string` | OSM `ele` tag. | [table:columns.ele](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `operator` | `string` | OSM `operator` tag. | [table:columns.operator](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `level` | `int` | Overture `level`: relative vertical order (bridges, roofs). | [table:columns.level](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `source_tags` | `map` | OSM tags Overture passed through, as a key-value map. | [table:columns.source_tags](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `surface_class` | `string` | Derived. paved, unpaved, water, other or 'not tagged', grouping OSM surface values as the [Key:surface](https://wiki.openstreetmap.org/wiki/Key:surface) page does into paved and unpaved: paved = asphalt, concrete, paved, concrete_plates, paving_stones, bitumen, sett, metal, chipseal and similar; unpaved = grass, unpaved, ground, dirt, gravel, compacted, sand, earth, fine_gravel, mud, salt, ice, snow, clay, laterite, coral and similar. | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `geometry_kind` | `string` | Derived. 'line', 'area' or 'point'. | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `length_m` | `double` | Derived. Length of a line on the WGS84 ellipsoid (ST_Length_Spheroid), metres. Null for areas and points. | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `area_m2` | `double` | Derived. Area of an area feature on the WGS84 ellipsoid, m². Null otherwise. | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `edit_year` | `int` | Derived. Year of osm_updated. | [table:columns.edit_year](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `aerodrome_osm_type` | `string` | Derived. osm_type of the OSM aerodrome outline (from osm-aerodromes) this feature intersects; when it intersects several, the smallest. | [table:columns.aerodrome_osm_type](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `aerodrome_osm_id` | `long` | Derived. osm_id of that aerodrome. | [table:columns.aerodrome_osm_id](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `aerodrome_name` | `string` | Derived. Name of that aerodrome. | [table:columns.aerodrome_name](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `ourairports_id` | `long` | Derived. The aerodrome's OurAirports id, carried over from osm-aerodromes. | [table:columns.ourairports_id](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `class_rank` | `int` | Derived. Drawing order: runway 8, stopway 7, apron 6, taxiway 5, helipad 4, taxilane 3, airport_gate 2, launchpad 1. | [table:columns.class_rank](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `geometry` | `geometry(OGC:CRS84)` | The OSM element's geometry as Overture publishes it (OGC:CRS84). | [table:columns.geometry](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
-| `bbox` | `struct` | Derived. GeoParquet 1.1 bounding-box covering column. | [table:columns.bbox](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json) |
+Every description below was read from [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `id` | `string` | Overture feature id. Not yet stable across releases for base-theme features; prefer osm_type + osm_id. |
+| `osm_type` | `string` | Derived. node, way or relation, from Overture's sources[1].record_id. |
+| `osm_id` | `long` | Derived. OpenStreetMap element id. |
+| `osm_version` | `int` | Derived. OpenStreetMap element version Overture read. |
+| `osm_url` | `string` | Derived. Link to the element on openstreetmap.org. |
+| `osm_updated` | `timestamp` | When the element was last edited in OSM (Overture sources[1].update_time). |
+| `class` | `string` | Overture class: `runway`: [aeroway=runway](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Drunway): the strip aircraft take off from and land on; a line along the centreline, or an area. `stopway`: [aeroway=stopway](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dstopway): the area beyond a runway end for an aborted take-off. `taxiway`: [aeroway=taxiway](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dtaxiway): the path between runways and aprons. `taxilane`: [aeroway=taxilane](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dtaxilane): a taxi path inside an apron, leading to stands. `apron`: [aeroway=apron](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dapron): where aircraft park, load and refuel. `helipad`: [aeroway=helipad](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dhelipad): a landing area for helicopters. `airport_gate`: [aeroway=gate](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dgate): a boarding gate, usually a point. `launchpad`: A launch pad; Overture classifies these under airport infrastructure (OSM aeroway=launchpad or similar). |
+| `aeroway` | `string` | The OSM aeroway tag. [Key:aeroway](https://wiki.openstreetmap.org/wiki/Key:aeroway). |
+| `name` | `string` | Overture names.primary (OSM name). |
+| `ref` | `string` | OSM `ref`: for a runway, its designator such as `09L/27R`; for a taxiway its letter; for a gate its number. |
+| `surface` | `string` | Overture `surface`, else the OSM `surface` tag. [Key:surface](https://wiki.openstreetmap.org/wiki/Key:surface). |
+| `width` | `string` | OSM `width` tag, metres by OSM convention; free text. |
+| `length` | `string` | OSM `length` tag, where mapped; free text. |
+| `ele` | `string` | OSM `ele` tag. |
+| `operator` | `string` | OSM `operator` tag. |
+| `level` | `int` | Overture `level`: relative vertical order (bridges, roofs). |
+| `source_tags` | `map` | OSM tags Overture passed through, as a key-value map. |
+| `surface_class` | `string` | Derived. paved, unpaved, water, other or 'not tagged', grouping OSM surface values as the [Key:surface](https://wiki.openstreetmap.org/wiki/Key:surface) page does into paved and unpaved: paved = asphalt, concrete, paved, concrete_plates, paving_stones, bitumen, sett, metal, chipseal and similar; unpaved = grass, unpaved, ground, dirt, gravel, compacted, sand, earth, fine_gravel, mud, salt, ice, snow, clay, laterite, coral and similar. |
+| `geometry_kind` | `string` | Derived. 'line', 'area' or 'point'. |
+| `length_m` | `double` | Derived. Length of a line on the WGS84 ellipsoid (ST_Length_Spheroid), metres. Null for areas and points. |
+| `area_m2` | `double` | Derived. Area of an area feature on the WGS84 ellipsoid, m². Null otherwise. |
+| `edit_year` | `int` | Derived. Year of osm_updated. |
+| `aerodrome_osm_type` | `string` | Derived. osm_type of the OSM aerodrome outline (from osm-aerodromes) this feature intersects; when it intersects several, the smallest. |
+| `aerodrome_osm_id` | `long` | Derived. osm_id of that aerodrome. |
+| `aerodrome_name` | `string` | Derived. Name of that aerodrome. |
+| `ourairports_id` | `long` | Derived. The aerodrome's OurAirports id, carried over from osm-aerodromes. |
+| `class_rank` | `int` | Derived. Drawing order: runway 8, stopway 7, apron 6, taxiway 5, helipad 4, taxilane 3, airport_gate 2, launchpad 1. |
+| `geometry` | `geometry(OGC:CRS84)` | The OSM element's geometry as Overture publishes it (OGC:CRS84). |
+| `bbox` | `struct` | Derived. GeoParquet 1.1 bounding-box covering column. |
 
 ### Coded columns
 

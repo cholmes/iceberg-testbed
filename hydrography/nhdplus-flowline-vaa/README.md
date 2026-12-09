@@ -45,50 +45,54 @@ Returns 5 rows; the first is StreamOrde = 10, flowlines = 127.
 
 42 columns and no geometry column: this table is mapped by joining it to one that has geometry.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `NHDPlusID` | `long` | The flowline this row of value-added attributes describes; joins one-to-one to nhd-flowline. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `StreamLeve` | `int` | Stream level: a measure of a flowline's position in the drainage hierarchy, with lower numbers for trunk streams. May be a temporary value; see Thinner/StreamOrde note. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `StreamOrde` | `int` | The modified Strahler stream order of this flowline (how many tributary confluences lie upstream). | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `StreamCalc` | `int` | A further modification of StreamOrde used for display and some calculations: StreamCalc differs from StreamOrde on minor paths of a divergence, where StreamOrde is held at the value of the divergence while StreamCalc is set lower. Not confirmed: 2,576 flowlines (StreamLeve=0, all other VPU-boundary attributes placeholder) carry temporary values here: the User's Guide explains that when a VPU is processed before its downstream VPU exists, several VAA fields are given temporary values pending a later national-release update; this release has not had that update applied. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `FromNode` | `long` | The NHDPlusID of the node at the upstream end of this flowline. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `ToNode` | `long` | The NHDPlusID of the node at the downstream end of this flowline. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `HydroSeq` | `long` | The hydrologic sequence number that places this flowline in hydrologic order: processing flowlines in ascending HydroSeq order moves from downstream to upstream, and descending moves upstream to downstream. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `LevelPathI` | `long` | The level-path identifier for this flowline: the HydroSeq of the most downstream flowline in the same level path (the unbranched trunk this flowline belongs to). May be a temporary value; see note. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `PathLength` | `double` | The distance downstream from this flowline to the end of its network, in kilometers. May be a temporary value; see note. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `TerminalPa` | `long` | The terminal-path identifier for this flowline: the HydroSeq of the terminal flowline of its drainage path. May be a temporary value; see note. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `ArbolateSu` | `double` | The arbolate sum: the total length of all digitized flowlines upstream from the downstream end of this flowline, in kilometers. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `Divergence` | `int` | Whether this flowline is on a divergence (a place where flow splits into more than one downstream path), and if so which path it is. | [Table 31 (Divergence domain)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `StartFlag` | `int` | Whether this flowline starts a headwater (has no flowline upstream of it). | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `TerminalFl` | `int` | Whether this flowline is the end of its network (has no flowline downstream of it). Matches exactly the 37,644 (of 37,674) rows where DnLevel=-1. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `UpLevelPat` | `long` | The level-path identifier of the main path immediately upstream of this flowline. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `UpHydroSeq` | `long` | The HydroSeq of the main-path flowline immediately upstream of this flowline. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `DnLevel` | `int` | The stream level of the flowline immediately downstream of this one on the main path. DnLevel=-1 marks a network end (there is no downstream flowline): confirmed here, 37,644 of the 37,674 rows with TerminalFl=1 are DnLevel=-1. May otherwise be a temporary value; see note. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `DnLevelPat` | `long` | The level-path identifier of the main-path flowline immediately downstream of this one. May be a temporary value; see note. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `DnHydroSeq` | `long` | The HydroSeq of the main-path flowline immediately downstream of this one. May be a temporary value; see note. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `DnMinorHyd` | `long` | The HydroSeq of a minor-path flowline immediately downstream of this one (at a divergence), when one exists. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `DnDrainCou` | `int` | The count of flowlines immediately downstream of this one (more than one at a divergence). May be a temporary value; see note. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `FromMeas` | `double` | The measure, as a percentage along the ReachCode's route (0 at the downstream end), at the upstream end of this flowline. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `ToMeas` | `double` | The measure, as a percentage along the ReachCode's route, at the downstream end of this flowline. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `ReachCode` | `string` | The 14-digit reach identifier of the flowline this VAA row belongs to, carried here as well as on nhd-flowline. | [NHD Data Dictionary — Feature Classes, ReachCode](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `RtnDiv` | `int` | Whether one or more upstream divergences rejoin the network at the top of this flowline. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `Thinner` | `int` | A code reserved for thinning the flow network. Documented in the Guide as 'not in use'; the only non-null values here (-9, 2,576 rows) are the same VPU-boundary placeholder rows noted elsewhere in this table, and 1,868,951 rows are null. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VPUIn` | `int` | Whether one or more flowlines from another VPU flow into this flowline. Almost always 0 within a single hydrologic region; only 2 of 1,871,527 rows here are 1, at the edges of region 18. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VPUOut` | `int` | Whether this flowline flows out to another VPU. Almost always 0 within a single hydrologic region; only 4 of 1,871,527 rows here are 1. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `AreaSqKm` | `double` | The area of this flowline's own catchment, in square kilometers (the same value as nhdplus-catchment.AreaSqKm for its catchment, copied here for convenience). | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `TotDASqKm` | `double` | The total cumulative drainage area upstream of this flowline's downstream end, in square kilometers (Total Upstream Accumulation, not divergence-routed). | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `DivDASqKm` | `double` | The cumulative drainage area upstream of this flowline, in square kilometers, apportioned at divergences by the Divergence-Routed Accumulation method (so minor divergence paths that have not rejoined the network get a smaller share than TotDASqKm). | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `MaxElevRaw` | `double` | The unsmoothed elevation at the upstream end of this flowline, in centimeters. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `MinElevRaw` | `double` | The unsmoothed elevation at the downstream end of this flowline, in centimeters. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `MaxElevSmo` | `double` | The smoothed (hydrologically-conditioned, monotonically non-increasing downstream) elevation at the upstream end of this flowline, in centimeters. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `MinElevSmo` | `double` | The smoothed elevation at the downstream end of this flowline, in centimeters. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `Slope` | `double` | The slope of this flowline, computed from the smoothed elevations over SlopeLenKm; unitless (rise over run, not a percentage or degrees). | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `SlopeLenKm` | `double` | The flowline length actually used to calculate Slope, in kilometers; less than nhd-flowline.LengthKM when the flowline was trimmed during hydro-enforcement. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `ElevFixed` | `int` | Whether this flowline's downstream elevation was held fixed (not changed) during elevation smoothing. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `HWType` | `int` | For headwater flowlines (StartFlag=1) only, whether the headwater is real or an artifact of how the network was built; null for the 1,052,392 non-headwater rows, matching StartFlag=0 exactly. | [Table 31 (HeadwaterType domain)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `HWNodeSqKm` | `double` | The drainage area contributing to the headwater node of this flowline, in square kilometers. | [Table 16 (NHDPlusFlowlineVAA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `StatusFlag` | `string` | A flag reserved for the NHDPlus HR production process. Every one of the 1,871,527 rows here is StatusFlag=A. | [Table 31 (StatusFlag domain)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). | [NHD Data Dictionary — Feature Classes, VPUID](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
+Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `NHDPlusID` | `long` | The flowline this row of value-added attributes describes; joins one-to-one to nhd-flowline. |
+| `StreamLeve` | `int` | Stream level: a measure of a flowline's position in the drainage hierarchy, with lower numbers for trunk streams. May be a temporary value; see Thinner/StreamOrde note. |
+| `StreamOrde` | `int` | The modified Strahler stream order of this flowline (how many tributary confluences lie upstream). |
+| `StreamCalc` | `int` | A further modification of StreamOrde used for display and some calculations: StreamCalc differs from StreamOrde on minor paths of a divergence, where StreamOrde is held at the value of the divergence while StreamCalc is set lower. Not confirmed: 2,576 flowlines (StreamLeve=0, all other VPU-boundary attributes placeholder) carry temporary values here: the User's Guide explains that when a VPU is processed before its downstream VPU exists, several VAA fields are given temporary values pending a later national-release update; this release has not had that update applied. |
+| `FromNode` | `long` | The NHDPlusID of the node at the upstream end of this flowline. |
+| `ToNode` | `long` | The NHDPlusID of the node at the downstream end of this flowline. |
+| `HydroSeq` | `long` | The hydrologic sequence number that places this flowline in hydrologic order: processing flowlines in ascending HydroSeq order moves from downstream to upstream, and descending moves upstream to downstream. |
+| `LevelPathI` | `long` | The level-path identifier for this flowline: the HydroSeq of the most downstream flowline in the same level path (the unbranched trunk this flowline belongs to). May be a temporary value; see note. |
+| `PathLength` | `double` | The distance downstream from this flowline to the end of its network, in kilometers. May be a temporary value; see note. |
+| `TerminalPa` | `long` | The terminal-path identifier for this flowline: the HydroSeq of the terminal flowline of its drainage path. May be a temporary value; see note. |
+| `ArbolateSu` | `double` | The arbolate sum: the total length of all digitized flowlines upstream from the downstream end of this flowline, in kilometers. |
+| `Divergence` | `int` | Whether this flowline is on a divergence (a place where flow splits into more than one downstream path), and if so which path it is. |
+| `StartFlag` | `int` | Whether this flowline starts a headwater (has no flowline upstream of it). |
+| `TerminalFl` | `int` | Whether this flowline is the end of its network (has no flowline downstream of it). Matches exactly the 37,644 (of 37,674) rows where DnLevel=-1. |
+| `UpLevelPat` | `long` | The level-path identifier of the main path immediately upstream of this flowline. |
+| `UpHydroSeq` | `long` | The HydroSeq of the main-path flowline immediately upstream of this flowline. |
+| `DnLevel` | `int` | The stream level of the flowline immediately downstream of this one on the main path. DnLevel=-1 marks a network end (there is no downstream flowline): confirmed here, 37,644 of the 37,674 rows with TerminalFl=1 are DnLevel=-1. May otherwise be a temporary value; see note. |
+| `DnLevelPat` | `long` | The level-path identifier of the main-path flowline immediately downstream of this one. May be a temporary value; see note. |
+| `DnHydroSeq` | `long` | The HydroSeq of the main-path flowline immediately downstream of this one. May be a temporary value; see note. |
+| `DnMinorHyd` | `long` | The HydroSeq of a minor-path flowline immediately downstream of this one (at a divergence), when one exists. |
+| `DnDrainCou` | `int` | The count of flowlines immediately downstream of this one (more than one at a divergence). May be a temporary value; see note. |
+| `FromMeas` | `double` | The measure, as a percentage along the ReachCode's route (0 at the downstream end), at the upstream end of this flowline. |
+| `ToMeas` | `double` | The measure, as a percentage along the ReachCode's route, at the downstream end of this flowline. |
+| `ReachCode` | `string` | The 14-digit reach identifier of the flowline this VAA row belongs to, carried here as well as on nhd-flowline. |
+| `RtnDiv` | `int` | Whether one or more upstream divergences rejoin the network at the top of this flowline. |
+| `Thinner` | `int` | A code reserved for thinning the flow network. Documented in the Guide as 'not in use'; the only non-null values here (-9, 2,576 rows) are the same VPU-boundary placeholder rows noted elsewhere in this table, and 1,868,951 rows are null. |
+| `VPUIn` | `int` | Whether one or more flowlines from another VPU flow into this flowline. Almost always 0 within a single hydrologic region; only 2 of 1,871,527 rows here are 1, at the edges of region 18. |
+| `VPUOut` | `int` | Whether this flowline flows out to another VPU. Almost always 0 within a single hydrologic region; only 4 of 1,871,527 rows here are 1. |
+| `AreaSqKm` | `double` | The area of this flowline's own catchment, in square kilometers (the same value as nhdplus-catchment.AreaSqKm for its catchment, copied here for convenience). |
+| `TotDASqKm` | `double` | The total cumulative drainage area upstream of this flowline's downstream end, in square kilometers (Total Upstream Accumulation, not divergence-routed). |
+| `DivDASqKm` | `double` | The cumulative drainage area upstream of this flowline, in square kilometers, apportioned at divergences by the Divergence-Routed Accumulation method (so minor divergence paths that have not rejoined the network get a smaller share than TotDASqKm). |
+| `MaxElevRaw` | `double` | The unsmoothed elevation at the upstream end of this flowline, in centimeters. |
+| `MinElevRaw` | `double` | The unsmoothed elevation at the downstream end of this flowline, in centimeters. |
+| `MaxElevSmo` | `double` | The smoothed (hydrologically-conditioned, monotonically non-increasing downstream) elevation at the upstream end of this flowline, in centimeters. |
+| `MinElevSmo` | `double` | The smoothed elevation at the downstream end of this flowline, in centimeters. |
+| `Slope` | `double` | The slope of this flowline, computed from the smoothed elevations over SlopeLenKm; unitless (rise over run, not a percentage or degrees). |
+| `SlopeLenKm` | `double` | The flowline length actually used to calculate Slope, in kilometers; less than nhd-flowline.LengthKM when the flowline was trimmed during hydro-enforcement. |
+| `ElevFixed` | `int` | Whether this flowline's downstream elevation was held fixed (not changed) during elevation smoothing. |
+| `HWType` | `int` | For headwater flowlines (StartFlag=1) only, whether the headwater is real or an artifact of how the network was built; null for the 1,052,392 non-headwater rows, matching StartFlag=0 exactly. |
+| `HWNodeSqKm` | `double` | The drainage area contributing to the headwater node of this flowline, in square kilometers. |
+| `StatusFlag` | `string` | A flag reserved for the NHDPlus HR production process. Every one of the 1,871,527 rows here is StatusFlag=A. |
+| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). |
+
+`ReachCode`, `VPUID`: read from [www.usgs.gov: national-hydrography-dataset-nhd-data-dictionary-feature-classes](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes).
 
 ### Coded columns
 

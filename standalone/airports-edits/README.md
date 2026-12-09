@@ -29,24 +29,28 @@ Returns 3 rows; the first is id = 0939a18a-c856-38bf-8805-c36326b4e6a8, osm_id =
 
 16 columns. The geometry is in `geometry`, `proj:code` `OGC:CRS84`.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `id` | `string` | Overture feature id (a GERS-format UUID). Overture does not yet register base-theme features in GERS, so do not rely on it staying the same across releases; prefer `osm_type` + `osm_id`. Source: [Overture schema](https://docs.overturemaps.org/schema/reference/base/infrastructure). | [table:columns.id](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `osm_id` | `long` | Derived. The OpenStreetMap element id, from `sources[1].record_id`. | [table:columns.osm_id](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `name` | `string` | Overture `names.primary`, normally the OSM `name` tag. | [table:columns.name](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `icao` | `string` | OSM `icao` tag: the ICAO location indicator. [Key:icao](https://wiki.openstreetmap.org/wiki/Key:icao). | [table:columns.icao](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `iata` | `string` | OSM `iata` tag. [Key:iata](https://wiki.openstreetmap.org/wiki/Key:iata). | [table:columns.iata](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `local_code` | `string` | OSM local_ref tag (a national or local aerodrome code, used in several countries): OSM `local_ref` tag: a national or local code (used in several countries for aerodrome codes). | [table:columns.local_ref](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `class` | `string` | Overture's classification: international_airport, regional_airport, municipal_airport, airport, private_airport, military_airport, seaplane_airport, airstrip, heliport. Overture says only that the class is derived from OSM tags and publishes no mapping table ([infrastructure class list](https://docs.overturemaps.org/schema/reference/base/types/infrastructure_class/)). This catalog's research dossier has a cross-tabulation of class against the aeroway, aerodrome:type, aerodrome and military tags; it is not a simple function of aerodrome:type. | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `military` | `string` | OSM `military` tag (for example airfield). [Key:military](https://wiki.openstreetmap.org/wiki/Key:military). | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `surface` | `string` | Overture `surface`, else the OSM `surface` tag. | [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `osm_updated` | `timestamp` | When the OpenStreetMap element was last edited, as Overture records it in `sources[1].update_time`. | [table:columns.osm_updated](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `area_km2` | `double` | Derived. Area of the outline on the WGS84 ellipsoid (ST_Area_Spheroid), km². Null for points. | [table:columns.area_km2](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `source_tags` | `map` | Every OSM tag Overture passed through for this feature, as a key-value map. Overture passes a selection, not all tags. | [table:columns.source_tags](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `region` | `string` | Which of three hand-picked geographic windows this row's centroid falls in when the edit-history table was built: 'nordics' (Scandinavia, Finland, Iceland), 'iberia' (Spain, Portugal) or 'alps'. Not a source column -- added by this repository's own build script to stage the append-by-region snapshots. | [github.com: build_airports_edits.py](https://github.com/cholmes/iceberg-testbed/blob/main/scripts/build_airports_edits.py) |
-| `geometry` | `geometry(OGC:CRS84)` | The OSM element's geometry as Overture publishes it: Polygon/MultiPolygon for an outline, Point for a node (OGC:CRS84). | [table:columns.geometry](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json) |
-| `review_note` | `string` | Free-text review annotation added by this table's 5th snapshot (schema evolution) and filled by its 6th snapshot's UPDATE, which stamps 'checked against ICAO code' on Nordic-region rows that carry an ICAO code. Not a source column -- a column this repository's own build script added to demonstrate schema evolution plus an UPDATE. | [github.com: build_airports_edits.py](https://github.com/cholmes/iceberg-testbed/blob/main/scripts/build_airports_edits.py) |
-| `reviewed_on` | `date` | Date paired with review_note; stamped 2026-12-01 on the same rows review_note is filled for, null elsewhere. Not a source column -- added by this repository's own build script. | [github.com: build_airports_edits.py](https://github.com/cholmes/iceberg-testbed/blob/main/scripts/build_airports_edits.py) |
+Every description below was read from [data.source.coop: openstreetmap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `id` | `string` | Overture feature id (a GERS-format UUID). Overture does not yet register base-theme features in GERS, so do not rely on it staying the same across releases; prefer `osm_type` + `osm_id`. Source: [Overture schema](https://docs.overturemaps.org/schema/reference/base/infrastructure). |
+| `osm_id` | `long` | Derived. The OpenStreetMap element id, from `sources[1].record_id`. |
+| `name` | `string` | Overture `names.primary`, normally the OSM `name` tag. |
+| `icao` | `string` | OSM `icao` tag: the ICAO location indicator. [Key:icao](https://wiki.openstreetmap.org/wiki/Key:icao). |
+| `iata` | `string` | OSM `iata` tag. [Key:iata](https://wiki.openstreetmap.org/wiki/Key:iata). |
+| `local_code` | `string` | OSM local_ref tag (a national or local aerodrome code, used in several countries): OSM `local_ref` tag: a national or local code (used in several countries for aerodrome codes). |
+| `class` | `string` | Overture's classification: international_airport, regional_airport, municipal_airport, airport, private_airport, military_airport, seaplane_airport, airstrip, heliport. Overture says only that the class is derived from OSM tags and publishes no mapping table ([infrastructure class list](https://docs.overturemaps.org/schema/reference/base/types/infrastructure_class/)). This catalog's research dossier has a cross-tabulation of class against the aeroway, aerodrome:type, aerodrome and military tags; it is not a simple function of aerodrome:type. |
+| `military` | `string` | OSM `military` tag (for example airfield). [Key:military](https://wiki.openstreetmap.org/wiki/Key:military). |
+| `surface` | `string` | Overture `surface`, else the OSM `surface` tag. |
+| `osm_updated` | `timestamp` | When the OpenStreetMap element was last edited, as Overture records it in `sources[1].update_time`. |
+| `area_km2` | `double` | Derived. Area of the outline on the WGS84 ellipsoid (ST_Area_Spheroid), km². Null for points. |
+| `source_tags` | `map` | Every OSM tag Overture passed through for this feature, as a key-value map. Overture passes a selection, not all tags. |
+| `region` | `string` | Which of three hand-picked geographic windows this row's centroid falls in when the edit-history table was built: 'nordics' (Scandinavia, Finland, Iceland), 'iberia' (Spain, Portugal) or 'alps'. Not a source column -- added by this repository's own build script to stage the append-by-region snapshots. |
+| `geometry` | `geometry(OGC:CRS84)` | The OSM element's geometry as Overture publishes it: Polygon/MultiPolygon for an outline, Point for a node (OGC:CRS84). |
+| `review_note` | `string` | Free-text review annotation added by this table's 5th snapshot (schema evolution) and filled by its 6th snapshot's UPDATE, which stamps 'checked against ICAO code' on Nordic-region rows that carry an ICAO code. Not a source column -- a column this repository's own build script added to demonstrate schema evolution plus an UPDATE. |
+| `reviewed_on` | `date` | Date paired with review_note; stamped 2026-12-01 on the same rows review_note is filled for, null elsewhere. Not a source column -- added by this repository's own build script. |
+
+`region`, `review_note`, `reviewed_on`: read from [github.com: build_airports_edits.py](https://github.com/cholmes/iceberg-testbed/blob/main/scripts/build_airports_edits.py).
 
 ### Coded columns
 

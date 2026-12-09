@@ -45,23 +45,29 @@ Returns 5 rows; the first is Description = Wash, features = 6232.
 
 15 columns. The geometry is in `geometry`, `proj:code` `EPSG:4269`.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `Permanent_Identifier` | `string` | USGS's 40-character globally-unique identifier for this areal water feature; not unique here because features split across a VPU boundary share one identifier. | [NHD Data Dictionary — Feature Classes, Permanent_Identifier](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `FDate` | `timestamp` | The date USGS last modified this feature's attribution. | [NHD Data Dictionary — Feature Classes, FDate](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `Resolution` | `int` | The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product. | [NHD Data Dictionary — Feature Domains, Resolution domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `GNIS_ID` | `string` | The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name. | [NHD Data Dictionary — Feature Classes, GNIS_ID](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `GNIS_Name` | `string` | The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name. | [NHD Data Dictionary — Feature Classes, GNIS_Name](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `AreaSqKm` | `double` | The area feature's area, in square kilometers, based on an Albers Equal Area projection (not the geometry as delivered here). | [NHD Data Dictionary — Feature Classes, AreaSqKm](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `Elevation` | `double` | The feature's elevation, relative to the vertical datum used for the source DEM, null when not surveyed. Only 1 of 13,245 rows here is non-null (the single AreaToBeSubmerged feature). Not confirmed: Unit not stated on the domain page; not confirmed in a source opened for this column. | [NHD Data Dictionary — Feature Domains, ElevationRange domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `FType` | `int` | The 3-digit feature-type group this area feature's FCode belongs to. | [NHD Data Dictionary — Feature Domains, FType groups](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `FCode` | `int` | The 5-digit feature code classifying this area feature (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table. | [NHD Data Dictionary — Feature Classes, FCode](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `VisibilityFilter` | `int` | The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 11,797 of 13,245 area features here are VisibilityFilter=0 (not evaluated). | [NHD Data Dictionary — Feature Domains, VisibilityFilter domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `Shape_Length` | `double` | The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres). | [NHD Data Dictionary — Feature Classes, Shape_Length](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `Shape_Area` | `double` | The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres). | [NHD Data Dictionary — Feature Classes, Shape_Area](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `NHDPlusID` | `long` | The identifier shared with this area feature's NHDPlus HR record. | [NHD Data Dictionary — Feature Classes, NHDPlusID](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). | [NHD Data Dictionary — Feature Classes, VPUID](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `geometry` | `geometry(EPSG:4269)` | The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group. | measured, see below |
+Every description below was read from [www.usgs.gov: national-hydrography-dataset-nhd-data-dictionary-feature-classes](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `Permanent_Identifier` | `string` | USGS's 40-character globally-unique identifier for this areal water feature; not unique here because features split across a VPU boundary share one identifier. |
+| `FDate` | `timestamp` | The date USGS last modified this feature's attribution. |
+| `Resolution` | `int` | The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product. |
+| `GNIS_ID` | `string` | The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name. |
+| `GNIS_Name` | `string` | The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name. |
+| `AreaSqKm` | `double` | The area feature's area, in square kilometers, based on an Albers Equal Area projection (not the geometry as delivered here). |
+| `Elevation` | `double` | The feature's elevation, relative to the vertical datum used for the source DEM, null when not surveyed. Only 1 of 13,245 rows here is non-null (the single AreaToBeSubmerged feature). Not confirmed: Unit not stated on the domain page; not confirmed in a source opened for this column. |
+| `FType` | `int` | The 3-digit feature-type group this area feature's FCode belongs to. |
+| `FCode` | `int` | The 5-digit feature code classifying this area feature (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table. |
+| `VisibilityFilter` | `int` | The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 11,797 of 13,245 area features here are VisibilityFilter=0 (not evaluated). |
+| `Shape_Length` | `double` | The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres). |
+| `Shape_Area` | `double` | The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres). |
+| `NHDPlusID` | `long` | The identifier shared with this area feature's NHDPlus HR record. |
+| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). |
+| `geometry` | `geometry(EPSG:4269)` | The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group. |
+
+`Resolution`, `Elevation`, `FType`, `VisibilityFilter`: read from [www.usgs.gov: national-hydrography-dataset-nhd-data-dictionary-feature-domains](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains).
+
+`geometry`: read from the data, and the query is below.
 
 ### Coded columns
 

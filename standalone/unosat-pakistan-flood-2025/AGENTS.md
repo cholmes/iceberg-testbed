@@ -10,6 +10,10 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Why this table is in the catalog
+
+It was converted to exercise `single-snapshot`, `polygons`, `huge-geometries`, `timestamptz`, `few-rows`. A client that reads it reads those; a client that fails on it fails on one of them.
+
 ## Published beside the table
 
 | Asset | Roles | What it is | Size |

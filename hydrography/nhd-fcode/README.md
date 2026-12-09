@@ -43,20 +43,24 @@ Returns 5 rows; the first is FCode = 30700, Description = Area to be Submerged, 
 
 12 columns and no geometry column: this table is mapped by joining it to one that has geometry.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `FCode` | `int` | The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group (122 codes used across the group's spatial tables, all present here). | [NHD Data Dictionary — Feature Classes, FCode](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `Description` | `string` | The full plain-text name of this feature code (for example 'StreamRiver: Hydrographic Category = Perennial'), combining the base feature type with the sub-attributes that distinguish this particular code within it. | [NHD Data Dictionary — Feature Domains, FCode domain descriptions](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `CanalDitchType` | `string` | For CanalDitch codes (FType 336), which kind of canal or ditch this is; a single space ' ' (not a true null) marks codes where this attribute does not apply, distinct from the 25 rows that are genuinely null. | [NHD Data Dictionary — Feature Domains, CanalDitchType domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `ConstructionMaterial` | `string` | For DamWeir and some Reservoir codes, the predominant material of construction. | [NHD Data Dictionary — Feature Domains, ConstructionMaterial domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `HydrographicCategory` | `string` | For StreamRiver and LakePond codes, how much of the year the feature holds water. | [NHD Data Dictionary — Feature Domains, HydrographicCategory domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `InundationControlStatus` | `string` | For InundationArea codes, whether flooding at the feature is controlled. | [NHD Data Dictionary — Feature Domains, InundationControlStatus domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `OperationalStatus` | `string` | For Pipeline and similar codes, the feature's operational status. In this release every non-null value is the ' ' not-applicable sentinel (95 rows); no code here actually has a decoded operational status, and 27 rows are null. Not confirmed: The domain's real value set (for example In Use / Not in Use / Under Construction / Abandoned) was not confirmed in the pages opened, because no row in this data has a non-sentinel, non-null value to check against it. | [NHD Data Dictionary — Feature Domains, OperationalStatus domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `PipelineType` | `string` | For Pipeline codes (FType 428), what the pipeline is used for. | [NHD Data Dictionary — Feature Domains, PipelineType domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `PositionalAccuracy` | `string` | For UndergroundConduit codes, how confidently the feature's location is known. | [NHD Data Dictionary — Feature Domains, PositionalAccuracy domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `RelationshipToSurface` | `string` | For Pipeline codes, how the pipeline relates to the ground surface. | [NHD Data Dictionary — Feature Domains, RelationshipToSurface domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `ReservoirType` | `string` | For Reservoir codes (FType 436), what the reservoir is used for. | [NHD Data Dictionary — Feature Domains, ReservoirType domain](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
-| `Stage` | `string` | For LakePond codes, what water-level condition the feature's mapped extent represents. | [NHD Data Dictionary — Feature Domains, Stage domain (inferred from LakePond FCode descriptions)](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains) |
+Every description below was read from [www.usgs.gov: national-hydrography-dataset-nhd-data-dictionary-feature-domains](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `FCode` | `int` | The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group (122 codes used across the group's spatial tables, all present here). |
+| `Description` | `string` | The full plain-text name of this feature code (for example 'StreamRiver: Hydrographic Category = Perennial'), combining the base feature type with the sub-attributes that distinguish this particular code within it. |
+| `CanalDitchType` | `string` | For CanalDitch codes (FType 336), which kind of canal or ditch this is; a single space ' ' (not a true null) marks codes where this attribute does not apply, distinct from the 25 rows that are genuinely null. |
+| `ConstructionMaterial` | `string` | For DamWeir and some Reservoir codes, the predominant material of construction. |
+| `HydrographicCategory` | `string` | For StreamRiver and LakePond codes, how much of the year the feature holds water. |
+| `InundationControlStatus` | `string` | For InundationArea codes, whether flooding at the feature is controlled. |
+| `OperationalStatus` | `string` | For Pipeline and similar codes, the feature's operational status. In this release every non-null value is the ' ' not-applicable sentinel (95 rows); no code here actually has a decoded operational status, and 27 rows are null. Not confirmed: The domain's real value set (for example In Use / Not in Use / Under Construction / Abandoned) was not confirmed in the pages opened, because no row in this data has a non-sentinel, non-null value to check against it. |
+| `PipelineType` | `string` | For Pipeline codes (FType 428), what the pipeline is used for. |
+| `PositionalAccuracy` | `string` | For UndergroundConduit codes, how confidently the feature's location is known. |
+| `RelationshipToSurface` | `string` | For Pipeline codes, how the pipeline relates to the ground surface. |
+| `ReservoirType` | `string` | For Reservoir codes (FType 436), what the reservoir is used for. |
+| `Stage` | `string` | For LakePond codes, what water-level condition the feature's mapped extent represents. |
+
+`FCode`: read from [www.usgs.gov: national-hydrography-dataset-nhd-data-dictionary-feature-classes](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes).
 
 ### Coded columns
 

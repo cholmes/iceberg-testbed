@@ -60,6 +60,10 @@ LIMIT 5;
 
 Returns 5 rows; the first is subbasin = Middle San Joaquin-Lower Chowchilla, waterbodies = 3869.
 
+## Why this table is in the catalog
+
+It was converted to exercise `single-snapshot`, `polygons`, `small`, `watershed-boundary`, `california`. A client that reads it reads those; a client that fails on it fails on one of them.
+
 ## Published beside the table
 
 | Asset | Roles | What it is | Size |

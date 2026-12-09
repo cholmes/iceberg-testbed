@@ -44,19 +44,25 @@ Returns 5 rows; the first is PurpCode = SE, sinks = 27302.
 
 11 columns. The geometry is in `geometry`, `proj:code` `EPSG:4269`.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `NHDPlusID` | `long` | The identifier shared with the catchment the sink drains into, when one exists; not unique because a few sinks were assigned a duplicate NHDPlusID. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `GridCode` | `int` | A compacted numeric identifier of the sink's catchment, unique within its VPU (not nationally unique). | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `PurpCode` | `string` | A 2-letter code describing why this point was created as a sink. | [Table 30 (Purpose code domains)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `FeatureID` | `double` | The identifier of the related feature named by SourceFC (for example a flowline's or waterbody's own identifier); stored as a double because it is copied directly from that feature's identifier field. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `SourceFC` | `string` | Which feature class FeatureID refers into. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `RPUID` | `string` | The raster-processing unit (a subdivision of the VPU used for the DEM/hydro-enforcement rasters) this sink was processed in. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `StatusFlag` | `string` | A flag reserved for the NHDPlus HR production process. Every one of the 29,270 sinks here is StatusFlag=N. | [Table 31 (StatusFlag domain)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `Catchment` | `int` | Whether this sink feature receives its own catchment polygon. Every one of the 29,270 sinks here is Catchment=1. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `Burn` | `int` | Whether this sink feature was hydro-enforced (burned into the DEM used to derive flow direction). Every one of the 29,270 sinks here is Burn=1. | [Table 8 (NHDPlusSink)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). | [NHD Data Dictionary — Feature Classes, VPUID](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `geometry` | `geometry(EPSG:4269)` | The feature's point geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group. | measured, see below |
+Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `NHDPlusID` | `long` | The identifier shared with the catchment the sink drains into, when one exists; not unique because a few sinks were assigned a duplicate NHDPlusID. |
+| `GridCode` | `int` | A compacted numeric identifier of the sink's catchment, unique within its VPU (not nationally unique). |
+| `PurpCode` | `string` | A 2-letter code describing why this point was created as a sink. |
+| `FeatureID` | `double` | The identifier of the related feature named by SourceFC (for example a flowline's or waterbody's own identifier); stored as a double because it is copied directly from that feature's identifier field. |
+| `SourceFC` | `string` | Which feature class FeatureID refers into. |
+| `RPUID` | `string` | The raster-processing unit (a subdivision of the VPU used for the DEM/hydro-enforcement rasters) this sink was processed in. |
+| `StatusFlag` | `string` | A flag reserved for the NHDPlus HR production process. Every one of the 29,270 sinks here is StatusFlag=N. |
+| `Catchment` | `int` | Whether this sink feature receives its own catchment polygon. Every one of the 29,270 sinks here is Catchment=1. |
+| `Burn` | `int` | Whether this sink feature was hydro-enforced (burned into the DEM used to derive flow direction). Every one of the 29,270 sinks here is Burn=1. |
+| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). |
+| `geometry` | `geometry(EPSG:4269)` | The feature's point geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group. |
+
+`VPUID`: read from [www.usgs.gov: national-hydrography-dataset-nhd-data-dictionary-feature-classes](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes).
+
+`geometry`: read from the data, and the query is below.
 
 ### Coded columns
 

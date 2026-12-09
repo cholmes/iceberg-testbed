@@ -29,13 +29,17 @@ Returns 3 rows; the first is cntry_iso3 = TON, cntry_name = Tonga, cntry_id = 13
 
 5 columns. The geometry is in `geom`, `proj:code` `EPSG:4326`.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `cntry_iso3` | `string` | ISO 3166-1 alpha-3 code of the country the polygon falls in, plus four producer codes: ATF_EI (Europa Island), ATF_GI (Glorioso Islands), MUS_CA (Chagos Archipelago), and BES_B (Bonaire). | [table:columns.cntry_iso3](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/collection.json) |
-| `cntry_name` | `string` | English name of the country or territory. | [table:columns.cntry_name](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/collection.json) |
-| `cntry_id` | `int` | Producer's numeric country id. The producer does not document it. Join on cntry_iso3 instead. Not confirmed: The producer does not document this numeric id (stated directly in the source's own column description); join on cntry_iso3 instead. | [data.source.coop: annual-extent](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/collection.json) |
-| `year` | `int` | Which annual release (1985-2025) the row's geometry belongs to. Not a column of the source GeoParquet, where the year is instead a Hive partition key (year=YYYY/ in the file path); added as a real column here because this Iceberg table holds the releases as overwrite snapshots (one per year) rather than as separate partitioned files, so the year has to be stored to tell the current snapshot's rows apart if ever queried without time-travel. | [github.com: build_mangrove_annual.py](https://github.com/cholmes/iceberg-testbed/blob/main/scripts/build_mangrove_annual.py) |
-| `geom` | `geometry(EPSG:4326)` | Mangrove polygon in EPSG:4326 (WGS 84 longitude and latitude), stored as a native Parquet GEOMETRY column. | [table:columns.geom](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/collection.json) |
+Every description below was read from [data.source.coop: annual-extent](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/collection.json), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `cntry_iso3` | `string` | ISO 3166-1 alpha-3 code of the country the polygon falls in, plus four producer codes: ATF_EI (Europa Island), ATF_GI (Glorioso Islands), MUS_CA (Chagos Archipelago), and BES_B (Bonaire). |
+| `cntry_name` | `string` | English name of the country or territory. |
+| `cntry_id` | `int` | Producer's numeric country id. The producer does not document it. Join on cntry_iso3 instead. Not confirmed: The producer does not document this numeric id (stated directly in the source's own column description); join on cntry_iso3 instead. |
+| `year` | `int` | Which annual release (1985-2025) the row's geometry belongs to. Not a column of the source GeoParquet, where the year is instead a Hive partition key (year=YYYY/ in the file path); added as a real column here because this Iceberg table holds the releases as overwrite snapshots (one per year) rather than as separate partitioned files, so the year has to be stored to tell the current snapshot's rows apart if ever queried without time-travel. |
+| `geom` | `geometry(EPSG:4326)` | Mangrove polygon in EPSG:4326 (WGS 84 longitude and latitude), stored as a native Parquet GEOMETRY column. |
+
+`year`: read from [github.com: build_mangrove_annual.py](https://github.com/cholmes/iceberg-testbed/blob/main/scripts/build_mangrove_annual.py).
 
 ## What this table exercises
 

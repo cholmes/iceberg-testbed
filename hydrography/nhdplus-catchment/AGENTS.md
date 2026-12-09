@@ -61,6 +61,10 @@ ORDER BY area_sq_km DESC;
 
 Returns 3 rows; the first is GNIS_Name = Cache Creek, SourceFC = NHDPlusBurnLineEvent, area_sq_km = 0.0781.
 
+## Why this table is in the catalog
+
+It was converted to exercise `single-snapshot`, `polygons`, `large`, `california`. A client that reads it reads those; a client that fails on it fails on one of them.
+
 ## Published beside the table
 
 | Asset | Roles | What it is | Size |

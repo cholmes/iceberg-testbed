@@ -29,6 +29,7 @@ ran.
 from __future__ import annotations
 
 import argparse
+import collections
 import json
 import re
 import sys
@@ -454,24 +455,59 @@ def schema_section(name: str, doc: dict) -> list[str]:
             "is mapped by joining it to one that has geometry."
         )
     out += [head, ""]
+
+    # When every column was read from the same page, naming it once is
+    # shorter and says the same thing: a column of 84 identical links is
+    # the repetition the concision area penalises.
+    pages = collections.Counter(
+        column_docs.source(name, c["name"])[0]
+        for c in doc["table:columns"]
+        if column_docs.source(name, c["name"])[0] not in (None, column_docs.MEASURED)
+    )
+    one_page = None
+    if pages:
+        candidate, hits = pages.most_common(1)[0]
+        if hits >= 3 and hits >= len(doc["table:columns"]) / 2:
+            one_page = candidate
+    if one_page:
+        out += [
+            "Every description below was read from "
+            + link(source_label(one_page), one_page)
+            + ", except where it says otherwise.",
+            "",
+        ]
+
     rows = []
+    elsewhere: dict[str, list[str]] = {}
     for column in doc["table:columns"]:
         where, section = column_docs.source(name, column["name"])
-        if where == column_docs.MEASURED:
-            source = "measured, see below"
+        row = [
+            f"`{column['name']}`",
+            f"`{column['type']}`",
+            cell(column.get("description")),
+        ]
+        if one_page:
+            if where and where != one_page:
+                elsewhere.setdefault(where, []).append(column["name"])
+        elif where == column_docs.MEASURED:
+            row.append("measured, see below")
         elif where:
-            source = link(section or source_label(where), where)
+            row.append(cell(link(section or source_label(where), where)))
         else:
-            source = ""
-        rows.append(
-            [
-                f"`{column['name']}`",
-                f"`{column['type']}`",
-                cell(column.get("description")),
-                cell(source),
-            ]
-        )
-    out += table(["Column", "Type", "What it holds", "Read from"], rows)
+            row.append("")
+        rows.append(row)
+
+    if one_page:
+        out += table(["Column", "Type", "What it holds"], rows)
+        for where, names in elsewhere.items():
+            held = ", ".join(f"`{n}`" for n in names)
+            if where == column_docs.MEASURED:
+                out += ["", f"{held}: read from the data, and the query is below."]
+            else:
+                out += ["", f"{held}: read from "
+                        + link(source_label(where), where) + "."]
+    else:
+        out += table(["Column", "Type", "What it holds", "Read from"], rows)
 
     coded = [
         (c["name"], column_docs.codes(name, c["name"]))
@@ -806,6 +842,18 @@ def collection_agents(name: str) -> str:
 
     for note in text.get("readme_notes", []) or []:
         out += [f"## {note['title']}", "", note["text"].strip(), ""]
+
+    words = [k for k in doc.get("keywords", []) if k not in layout.group_names()]
+    if words:
+        out += [
+            "## Why this table is in the catalog",
+            "",
+            "It was converted to exercise "
+            + ", ".join(f"`{w}`" for w in words)
+            + ". A client that reads it reads those; a client that fails on it "
+            "fails on one of them.",
+            "",
+        ]
 
     assets = assets_section(doc)
     if assets:

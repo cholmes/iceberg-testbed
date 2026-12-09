@@ -43,16 +43,22 @@ Returns 2 rows; the first is SourceFC = NHDPlusBurnLineEvent, catchments = 18273
 
 8 columns. The geometry is in `geometry`, `proj:code` `EPSG:4269`.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `NHDPlusID` | `long` | The identifier shared with the NHDFlowline (SourceFC=NHDPlusBurnLineEvent) or NHDPlusSink (SourceFC=NHDPlusSink) feature this catchment drains to; not unique here because a few catchments were split after it was assigned. | [Table 4 (NHDPlusCatchment)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `SourceFC` | `string` | Which kind of feature this catchment was generated from. | [Table 4 (NHDPlusCatchment)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `GridCode` | `int` | A numeric identifier for this catchment, compacted and unique only within its VPU (not nationally unique); matches the GridCode of the NHDPlusSink or flowline it was generated from, and the cat.tif raster's pixel values. | [Table 4 (NHDPlusCatchment)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `AreaSqKm` | `double` | The catchment's area, in square kilometers. | [Table 4 (NHDPlusCatchment)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). | [NHD Data Dictionary — Feature Classes, VPUID](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `SHAPE_Length` | `double` | The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres). | [NHD Data Dictionary — Feature Classes, Shape_Length](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `SHAPE_Area` | `double` | The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres). | [NHD Data Dictionary — Feature Classes, Shape_Area](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
-| `geometry` | `geometry(EPSG:4269)` | The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group. | measured, see below |
+Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `NHDPlusID` | `long` | The identifier shared with the NHDFlowline (SourceFC=NHDPlusBurnLineEvent) or NHDPlusSink (SourceFC=NHDPlusSink) feature this catchment drains to; not unique here because a few catchments were split after it was assigned. |
+| `SourceFC` | `string` | Which kind of feature this catchment was generated from. |
+| `GridCode` | `int` | A numeric identifier for this catchment, compacted and unique only within its VPU (not nationally unique); matches the GridCode of the NHDPlusSink or flowline it was generated from, and the cat.tif raster's pixel values. |
+| `AreaSqKm` | `double` | The catchment's area, in square kilometers. |
+| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). |
+| `SHAPE_Length` | `double` | The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres). |
+| `SHAPE_Area` | `double` | The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres). |
+| `geometry` | `geometry(EPSG:4269)` | The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group. |
+
+`VPUID`, `SHAPE_Length`, `SHAPE_Area`: read from [www.usgs.gov: national-hydrography-dataset-nhd-data-dictionary-feature-classes](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes).
+
+`geometry`: read from the data, and the query is below.
 
 ### Coded columns
 

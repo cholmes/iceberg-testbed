@@ -57,6 +57,10 @@ ORDER BY mean_annual_cfs DESC;
 
 Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 8, mean_annual_cfs = 8610.1.
 
+## Why this table is in the catalog
+
+It was converted to exercise `single-snapshot`, `no-geometry`, `large`, `attribute-table`, `california`. A client that reads it reads those; a client that fails on it fails on one of them.
+
 ## Published beside the table
 
 | Asset | Roles | What it is | Size |

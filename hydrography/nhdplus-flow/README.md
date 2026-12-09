@@ -43,19 +43,21 @@ Returns 1 row; the first is headwater_edges = 819166, outlet_edges = 35489, edge
 
 11 columns and no geometry column: this table is mapped by joining it to one that has geometry.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `FromNHDPID` | `long` | The NHDPlusID of the upstream flowline for this edge of the flow network; 0 marks a headwater with no upstream flowline. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `ToNHDPID` | `long` | The NHDPlusID of the downstream flowline for this edge of the flow network; 0 marks an outlet with no downstream flowline. The Guide notes ToNHDPID/ToVPUID/ToPermID values may be missing or temporary pending the National Release. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `NodeNumber` | `double` | The identifier of the network node between the FromNHDPID and ToNHDPID flowlines. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `DeltaLevel` | `int` | The numeric difference in stream level between the upstream and downstream flowlines, documented as 'not reliable in divergences'. Every one of the 2,726,386 rows here is DeltaLevel=0. Not confirmed: All-0 confirmed by querying the live table; it is not clear from the Guide whether 0 here reflects genuine equal stream levels or an unpopulated field for this release. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `Direction` | `int` | The kind of connection this flow-network edge represents. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `GapDistKm` | `double` | The distance between the two flowlines, in kilometers, when a geometric gap exists between them; null or 0 when they connect directly. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `HasGeo` | `int` | Whether this connection is a plain geometric one or a 'nongeometric connection' (a tabular patch used to repair network connectivity where the geometry does not actually touch; see the Guide's figure 4). Every one of the 2,726,386 rows here is HasGeo=1, meaning no nongeometric-connection repairs are recorded for region 18 in this release. Not confirmed: The alias name IsGeometricConnection and the all-1 result in this region both support reading 1=geometric/no-gap; the Guide's own column comment ('Flag if a gap exists, 0=no, 1=yes') is worded ambiguously and could be read either way. Flagged for caution rather than treated as fully resolved. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `FromVPUID` | `string` | The VPUID of the upstream flowline. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `ToVPUID` | `string` | The VPUID of the downstream flowline; may be missing or temporary, per the Guide's note on ToNHDPID. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `FromPermID` | `string` | The Permanent_Identifier of the upstream flowline. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `ToPermID` | `string` | The Permanent_Identifier of the downstream flowline; may be missing or temporary, per the Guide's note on ToNHDPID. | [Table 13 (NHDPlusFlow)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
+Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `FromNHDPID` | `long` | The NHDPlusID of the upstream flowline for this edge of the flow network; 0 marks a headwater with no upstream flowline. |
+| `ToNHDPID` | `long` | The NHDPlusID of the downstream flowline for this edge of the flow network; 0 marks an outlet with no downstream flowline. The Guide notes ToNHDPID/ToVPUID/ToPermID values may be missing or temporary pending the National Release. |
+| `NodeNumber` | `double` | The identifier of the network node between the FromNHDPID and ToNHDPID flowlines. |
+| `DeltaLevel` | `int` | The numeric difference in stream level between the upstream and downstream flowlines, documented as 'not reliable in divergences'. Every one of the 2,726,386 rows here is DeltaLevel=0. Not confirmed: All-0 confirmed by querying the live table; it is not clear from the Guide whether 0 here reflects genuine equal stream levels or an unpopulated field for this release. |
+| `Direction` | `int` | The kind of connection this flow-network edge represents. |
+| `GapDistKm` | `double` | The distance between the two flowlines, in kilometers, when a geometric gap exists between them; null or 0 when they connect directly. |
+| `HasGeo` | `int` | Whether this connection is a plain geometric one or a 'nongeometric connection' (a tabular patch used to repair network connectivity where the geometry does not actually touch; see the Guide's figure 4). Every one of the 2,726,386 rows here is HasGeo=1, meaning no nongeometric-connection repairs are recorded for region 18 in this release. Not confirmed: The alias name IsGeometricConnection and the all-1 result in this region both support reading 1=geometric/no-gap; the Guide's own column comment ('Flag if a gap exists, 0=no, 1=yes') is worded ambiguously and could be read either way. Flagged for caution rather than treated as fully resolved. |
+| `FromVPUID` | `string` | The VPUID of the upstream flowline. |
+| `ToVPUID` | `string` | The VPUID of the downstream flowline; may be missing or temporary, per the Guide's note on ToNHDPID. |
+| `FromPermID` | `string` | The Permanent_Identifier of the upstream flowline. |
+| `ToPermID` | `string` | The Permanent_Identifier of the downstream flowline; may be missing or temporary, per the Guide's note on ToNHDPID. |
 
 ### Coded columns
 

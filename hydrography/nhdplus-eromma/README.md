@@ -43,36 +43,40 @@ Returns 5 rows; the first is NHDPlusID = 50000900133268, mean_annual_cfs = 38838
 
 28 columns and no geometry column: this table is mapped by joining it to one that has geometry.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `NHDPlusID` | `long` | The flowline this row of modeled runoff and streamflow estimates (EROM) describes; joins one-to-one to nhd-flowline. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QAMA` | `double` | Mean annual flow estimated from catchment runoff alone (EROM step 1, before any adjustment). | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VAMA` | `double` | Mean annual flow velocity corresponding to QAMA, from the Jobson (1996) method. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QIncrAMA` | `double` | The incremental (this catchment's own) contribution to QAMA, before accumulation downstream. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QBMA` | `double` | Mean annual flow after subtracting estimated losses to excess evapotranspiration from QAMA (EROM step 2). | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VBMA` | `double` | Mean annual flow velocity corresponding to QBMA. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QIncrBMA` | `double` | The incremental contribution to QBMA from excess evapotranspiration losses in this catchment. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QCMA` | `double` | Mean annual flow after a reference-gage regression adjustment applied to QBMA (EROM step 3). | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VCMA` | `double` | Mean annual flow velocity corresponding to QCMA. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QIncrCMA` | `double` | The incremental adjustment to QCMA made by subtracting the upstream QCMA value. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QDMA` | `double` | Mean annual flow after applying the NHDPlusAdditionRemoval table of transfers, withdrawals and augmentations to QCMA (EROM step 4). As of this release that table is empty nationwide, so QDMA equals QCMA everywhere. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VDMA` | `double` | Mean annual flow velocity corresponding to QDMA. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QIncrDMA` | `double` | The incremental contribution to QDMA from the (currently empty) addition/removal step. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QEMA` | `double` | Mean annual flow after gage adjustment applied to QDMA (EROM step 5); the recommended 'best' NHDPlus HR mean annual flow estimate for most uses. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VEMA` | `double` | Mean annual flow velocity corresponding to QEMA; the recommended 'best' NHDPlus HR mean annual velocity estimate. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QIncrEMA` | `double` | The incremental contribution to QEMA from gage adjustment. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QFMA` | `double` | Mean annual flow from the gage-sequestration step (EROM step 6), in which about 20 percent of gages are randomly withheld from gage adjustment to estimate the accuracy of QEMA; included for quality assurance only. The Guide explicitly says QFMA should not be used in applications. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QIncrFMA` | `double` | The incremental contribution to QFMA from the gage-sequestration step. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `ArQNavMA` | `double` | The portion of NHDPlusFlowAR (addition/removal) mean annual flow not available for this flowline. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `PETMA` | `double` | Potential evapotranspiration for mean annual conditions, averaged over this flowline's catchment. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QLossMA` | `double` | Mean annual flow lost to excess evapotranspiration within this flowline's catchment. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QGAdjMA` | `double` | Flow adjusted to match an appropriate streamgage's measured flow. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `QGNavMA` | `double` | The mean annual flow adjustment not available for the relevant gage on this flowline. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `GageAdjMA` | `int` | Whether this flowline's mean annual flow estimates are gage-adjusted. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `AvgQAdjMA` | `double` | The gage-adjusted flow, pro-rated to the downstream end (bottom) of this flowline. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `GageIDMA` | `string` | The NWIS identifier of the streamgage used for gage adjustment on this flowline; null when none was used. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `GageQMA` | `double` | The mean annual flow calculated directly from the gage's measured flows at this flowline, when a gage is on it. | [Table 17 (NHDPlusEROMMA)](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf) |
-| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). | [NHD Data Dictionary — Feature Classes, VPUID](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes) |
+Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `NHDPlusID` | `long` | The flowline this row of modeled runoff and streamflow estimates (EROM) describes; joins one-to-one to nhd-flowline. |
+| `QAMA` | `double` | Mean annual flow estimated from catchment runoff alone (EROM step 1, before any adjustment). |
+| `VAMA` | `double` | Mean annual flow velocity corresponding to QAMA, from the Jobson (1996) method. |
+| `QIncrAMA` | `double` | The incremental (this catchment's own) contribution to QAMA, before accumulation downstream. |
+| `QBMA` | `double` | Mean annual flow after subtracting estimated losses to excess evapotranspiration from QAMA (EROM step 2). |
+| `VBMA` | `double` | Mean annual flow velocity corresponding to QBMA. |
+| `QIncrBMA` | `double` | The incremental contribution to QBMA from excess evapotranspiration losses in this catchment. |
+| `QCMA` | `double` | Mean annual flow after a reference-gage regression adjustment applied to QBMA (EROM step 3). |
+| `VCMA` | `double` | Mean annual flow velocity corresponding to QCMA. |
+| `QIncrCMA` | `double` | The incremental adjustment to QCMA made by subtracting the upstream QCMA value. |
+| `QDMA` | `double` | Mean annual flow after applying the NHDPlusAdditionRemoval table of transfers, withdrawals and augmentations to QCMA (EROM step 4). As of this release that table is empty nationwide, so QDMA equals QCMA everywhere. |
+| `VDMA` | `double` | Mean annual flow velocity corresponding to QDMA. |
+| `QIncrDMA` | `double` | The incremental contribution to QDMA from the (currently empty) addition/removal step. |
+| `QEMA` | `double` | Mean annual flow after gage adjustment applied to QDMA (EROM step 5); the recommended 'best' NHDPlus HR mean annual flow estimate for most uses. |
+| `VEMA` | `double` | Mean annual flow velocity corresponding to QEMA; the recommended 'best' NHDPlus HR mean annual velocity estimate. |
+| `QIncrEMA` | `double` | The incremental contribution to QEMA from gage adjustment. |
+| `QFMA` | `double` | Mean annual flow from the gage-sequestration step (EROM step 6), in which about 20 percent of gages are randomly withheld from gage adjustment to estimate the accuracy of QEMA; included for quality assurance only. The Guide explicitly says QFMA should not be used in applications. |
+| `QIncrFMA` | `double` | The incremental contribution to QFMA from the gage-sequestration step. |
+| `ArQNavMA` | `double` | The portion of NHDPlusFlowAR (addition/removal) mean annual flow not available for this flowline. |
+| `PETMA` | `double` | Potential evapotranspiration for mean annual conditions, averaged over this flowline's catchment. |
+| `QLossMA` | `double` | Mean annual flow lost to excess evapotranspiration within this flowline's catchment. |
+| `QGAdjMA` | `double` | Flow adjusted to match an appropriate streamgage's measured flow. |
+| `QGNavMA` | `double` | The mean annual flow adjustment not available for the relevant gage on this flowline. |
+| `GageAdjMA` | `int` | Whether this flowline's mean annual flow estimates are gage-adjusted. |
+| `AvgQAdjMA` | `double` | The gage-adjusted flow, pro-rated to the downstream end (bottom) of this flowline. |
+| `GageIDMA` | `string` | The NWIS identifier of the streamgage used for gage adjustment on this flowline; null when none was used. |
+| `GageQMA` | `double` | The mean annual flow calculated directly from the gage's measured flows at this flowline, when a gage is on it. |
+| `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). |
+
+`VPUID`: read from [www.usgs.gov: national-hydrography-dataset-nhd-data-dictionary-feature-classes](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes).
 
 ### Coded columns
 

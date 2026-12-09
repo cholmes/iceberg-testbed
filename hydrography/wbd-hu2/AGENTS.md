@@ -52,6 +52,10 @@ ORDER BY subregions DESC;
 
 Returns 3 rows; the first is region = California Region, subregions = 10.
 
+## Why this table is in the catalog
+
+It was converted to exercise `single-snapshot`, `polygons`, `tiny`, `watershed-boundary`, `california`. A client that reads it reads those; a client that fails on it fails on one of them.
+
 ## Published beside the table
 
 | Asset | Roles | What it is | Size |

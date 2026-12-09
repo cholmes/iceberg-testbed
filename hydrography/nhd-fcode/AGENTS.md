@@ -51,6 +51,10 @@ FROM hydro.nhdplus_hr.nhd_fcode;
 
 Returns 1 row; the first is nulls = 25, blank_markers = 95, real_values = 2.
 
+## Why this table is in the catalog
+
+It was converted to exercise `single-snapshot`, `no-geometry`, `tiny`, `attribute-table`, `lookup-table`. A client that reads it reads those; a client that fails on it fails on one of them.
+
 ## Published beside the table
 
 | Asset | Roles | What it is | Size |

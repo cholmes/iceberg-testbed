@@ -58,6 +58,10 @@ ORDER BY drainage_sq_km DESC;
 
 Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 10, drainage_sq_km = 61063.0.
 
+## Why this table is in the catalog
+
+It was converted to exercise `single-snapshot`, `no-geometry`, `large`, `attribute-table`, `california`. A client that reads it reads those; a client that fails on it fails on one of them.
+
 ## Published beside the table
 
 | Asset | Roles | What it is | Size |

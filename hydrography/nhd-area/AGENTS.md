@@ -54,6 +54,10 @@ LIMIT 5;
 
 Returns 5 rows; the first is GNIS_Name = Pacific Ocean, area_sq_km = 3738.454, FCode = 44500.
 
+## Why this table is in the catalog
+
+It was converted to exercise `single-snapshot`, `polygons`, `medium`, `california`. A client that reads it reads those; a client that fails on it fails on one of them.
+
 ## Published beside the table
 
 | Asset | Roles | What it is | Size |

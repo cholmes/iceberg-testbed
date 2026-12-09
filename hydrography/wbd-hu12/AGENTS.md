@@ -57,6 +57,10 @@ LIMIT 5;
 
 Returns 5 rows; the first is HUC12 = 180200010500, Name = Goose Lake, PurpCode = SH.
 
+## Why this table is in the catalog
+
+It was converted to exercise `single-snapshot`, `polygons`, `medium`, `watershed-boundary`, `california`. A client that reads it reads those; a client that fails on it fails on one of them.
+
 ## Published beside the table
 
 | Asset | Roles | What it is | Size |

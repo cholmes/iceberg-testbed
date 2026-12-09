@@ -29,16 +29,18 @@ Returns 3 rows; the first is OBJECTID = 1729, FLD_ZONE = VE, SFHA_TF = T.
 
 8 columns. The geometry is in `geometry`, `proj:code` `EPSG:2263`.
 
-| Column | Type | What it holds | Read from |
-| --- | --- | --- | --- |
-| `OBJECTID` | `long` | ArcGIS object ID in the source layer. Not confirmed: Standard Esri ArcGIS internal row identifier; not confirmed as stable across republications of this specific layer. | [table:columns.OBJECTID](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json) |
-| `FLD_ZONE` | `string` | Flood zone. A, AE, AO, V, and VE are Special Flood Hazard Areas, the 1-percent-annual-chance flood. V and VE also carry wave action. "0.2 PCT ANNUAL CHANCE FLOOD HAZARD" lies between the 1-percent and 0.2-percent-annual-chance floods. See the FEMA flood zone glossary. | [data.source.coop: fema-dfirm-2009](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json) |
-| `SFHA_TF` | `string` | T when the zone is a Special Flood Hazard Area, F otherwise. | [table:columns.SFHA_TF](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json) |
-| `STATIC_BFE` | `double` | Base flood elevation. -9999 means no value. | [table:columns.STATIC_BFE](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json) |
-| `V_DATUM` | `string` | Vertical datum of STATIC_BFE, NAVD88 or a single space. | [table:columns.V_DATUM](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json) |
-| `LEN_UNIT` | `string` | Unit of STATIC_BFE, FEET or a single space. | [table:columns.LEN_UNIT](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json) |
-| `bbox` | `struct` | Bounding box of the geometry, for spatial filters. | [table:columns.bbox](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json) |
-| `geometry` | `geometry(EPSG:2263)` | Feature geometry in EPSG:2263 (US survey feet). | [table:columns.geometry](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json) |
+Every description below was read from [data.source.coop: fema-dfirm-2009](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json), except where it says otherwise.
+
+| Column | Type | What it holds |
+| --- | --- | --- |
+| `OBJECTID` | `long` | ArcGIS object ID in the source layer. Not confirmed: Standard Esri ArcGIS internal row identifier; not confirmed as stable across republications of this specific layer. |
+| `FLD_ZONE` | `string` | Flood zone. A, AE, AO, V, and VE are Special Flood Hazard Areas, the 1-percent-annual-chance flood. V and VE also carry wave action. "0.2 PCT ANNUAL CHANCE FLOOD HAZARD" lies between the 1-percent and 0.2-percent-annual-chance floods. See the FEMA flood zone glossary. |
+| `SFHA_TF` | `string` | T when the zone is a Special Flood Hazard Area, F otherwise. |
+| `STATIC_BFE` | `double` | Base flood elevation. -9999 means no value. |
+| `V_DATUM` | `string` | Vertical datum of STATIC_BFE, NAVD88 or a single space. |
+| `LEN_UNIT` | `string` | Unit of STATIC_BFE, FEET or a single space. |
+| `bbox` | `struct` | Bounding box of the geometry, for spatial filters. |
+| `geometry` | `geometry(EPSG:2263)` | Feature geometry in EPSG:2263 (US survey feet). |
 
 ### Coded columns
 
