@@ -1763,3 +1763,107 @@ def test_a_live_collection_that_borrowed_would_keep_borrowing():
     )
     assert build_catalog._is_visual_asset({"roles": ["thumbnail"]})
     assert not build_catalog._is_visual_asset(committed["assets"]["iceberg"])
+
+
+# --- the licence link, and the temporal extent measured from the table ------
+
+
+def test_a_table_may_link_its_own_licence_page_when_the_source_links_none():
+    """Both FIRMS collections had no `rel: license` link at all.
+
+    Their source collection links no licence text and `standalone` has no
+    group page, so the terms are named on the table in tables.json.
+    """
+    entry = {"license_page": "https://example.org/terms"}
+    links = build_catalog.license_links(
+        {"id": "t", "license": "CC0-1.0"}, {}, {"links": []}, None, entry
+    )
+    assert [(link["rel"], link["href"]) for link in links] == [
+        ("license", "https://example.org/terms")
+    ]
+
+
+def test_the_sources_own_licence_link_wins_over_a_configured_page():
+    source = {"links": [{"rel": "license", "href": "LICENSE.md", "type": "text/markdown"}]}
+    links = build_catalog.license_links(
+        {"id": "t", "license": "other"},
+        {"license_page": "https://example.org/group"},
+        source,
+        "https://example.org/a/collection.json",
+        {"license_page": "https://example.org/table"},
+    )
+    assert [link["href"] for link in links] == ["https://example.org/a/LICENSE.md"]
+
+
+def test_a_collection_with_no_licence_text_anywhere_is_an_error():
+    """Not only a licence of `other`: a mapped SPDX identifier states a
+    mapping somebody made, so the publisher's own words are required too."""
+    with pytest.raises(SystemExit, match="licence text"):
+        build_catalog.license_links({"id": "t", "license": "CC0-1.0"}, {}, None, None, {})
+
+
+def test_every_committed_collection_links_the_publishers_terms():
+    """What the root document says, checked over the committed JSON."""
+    for name in layout.table_names():
+        doc = json.loads((layout.REPO / layout.collection_path(name)).read_text())
+        assert [l for l in doc["links"] if l["rel"] == "license"], name
+
+
+def test_a_date_bound_is_days_and_a_timestamp_bound_is_microseconds():
+    """Reading one width as the other is 50,000 years out, so the type picks it."""
+    import struct
+
+    day = struct.pack("<i", 20_000)  # 2024-10-04
+    assert build_catalog.micros_rfc3339(build_catalog.time_micros(day, "date")) == (
+        "2024-10-04T00:00:00Z"
+    )
+    stamp = struct.pack("<q", 1_700_000_000_000_000)
+    assert build_catalog.micros_rfc3339(build_catalog.time_micros(stamp, "timestamp")) == (
+        "2023-11-14T22:13:20Z"
+    )
+
+
+def test_a_declared_extent_the_tables_own_dates_escape_fails_the_build():
+    doc = {"extent": {"temporal": {"interval": [["2025-07-03T00:00:00Z", "2025-08-01T23:59:59Z"]]}}}
+    facts = {"time_columns": {"Sensor_Date": ["2025-06-01T00:00:00Z", "2025-08-31T00:00:00Z"]}}
+    with pytest.raises(SystemExit, match="does not contain column 'Sensor_Date'"):
+        build_catalog.temporal_extent_holds("t", doc, facts)
+
+
+def test_a_record_maintenance_column_may_fall_outside_the_extent():
+    """`FDate` is 2001 to 2019 under a 2025 release, with the reason in tables.json."""
+    doc = {"extent": {"temporal": {"interval": [["2025-02-01T00:00:00Z", None]]}}}
+    facts = {"time_columns": {"FDate": ["2001-10-02T00:00:00Z", "2019-06-03T00:00:00Z"]}}
+    build_catalog.temporal_extent_holds("nhd-flowline", doc, facts)
+    assert set(layout.config()["record_time_columns"]) >= {"FDate", "LoadDate"}
+
+
+def test_an_open_ended_extent_contains_everything_after_its_start():
+    doc = {"extent": {"temporal": {"interval": [["2025-02-01T00:00:00Z", None]]}}}
+    facts = {"time_columns": {"x": ["2025-02-01T00:00:00Z", "2099-01-01T00:00:00Z"]}}
+    build_catalog.temporal_extent_holds("t", doc, facts)
+
+
+@needs_tables
+def test_the_firms_year_table_states_its_own_year_not_the_whole_archive():
+    doc, _ = build_catalog.build_collection(layout.entry("firms-detections-2025"))
+    first, last = doc["extent"]["temporal"]["interval"][0]
+    assert first.startswith("2025-01-01"), first
+    assert last.startswith("2025-12-31"), last
+
+
+@needs_tables
+def test_a_time_column_that_is_not_a_date_column_is_an_error():
+    entry = {**layout.entry("firms-detections-2025"), "time_column": "satellite"}
+    with pytest.raises(SystemExit, match="not a date or timestamp column"):
+        build_catalog.table_facts("firms-detections-2025", entry)
+
+
+@needs_tables
+def test_every_date_column_of_every_table_sits_inside_its_declared_extent():
+    """The check of follow-up (b), run over all 28 rather than one."""
+    for name in layout.table_names():
+        entry = layout.entry(name)
+        facts = build_catalog.table_facts(name, entry)
+        doc = json.loads((layout.REPO / layout.collection_path(name)).read_text())
+        build_catalog.temporal_extent_holds(name, doc, facts)

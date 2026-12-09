@@ -6,10 +6,12 @@ lede: >
   extent are different every time somebody looks.
 
 licence_note: >
-  `CC0-1.0` is a practical mapping rather than a quote. NASA's Earth Science
-  Data and Information System states that data from NASA-led missions carries
-  no restrictions on use or redistribution, which is a policy statement
-  rather than a CC0 dedication.
+  NASA's own words, on the Earthdata data use and citation guidance the
+  collection's `rel: license` link points at: "Unless the content is marked
+  with a use restriction or license, data provided from a NASA-led mission
+  are licensed as Creative Commons Zero (CC0)." The same page asks that data
+  users cite what they used, which it calls strongly urged rather than
+  required.
 
 world: >
   One row is one satellite pixel flagged as anomalously hot, the same unit as
@@ -161,9 +163,11 @@ inappropriate_uses:
 sources:
   - title: "NASA FIRMS"
     url: https://firms.modaps.eosdis.nasa.gov/
-  - title: "NASA ESDIS data use policy"
-    url: https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-policy
-    note: The policy the CC0-1.0 field maps, as the source catalog's README states.
+  - title: "NASA Earthdata data use and citation guidance"
+    url: https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance
+    note: >
+      Where the `CC0-1.0` field comes from, in NASA's own words, and the
+      page this collection links as its licence.
   - title: "The source collection this table was converted from"
     url: https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json
     note: >

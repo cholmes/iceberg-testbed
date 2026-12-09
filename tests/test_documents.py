@@ -406,20 +406,41 @@ def test_the_tables_with_no_geometry_are_counted_per_group():
         assert counts[f"{group}_no_geometry"] == str(len(expected)), group
 
 
-def test_the_borrowed_visuals_that_differ_are_counted_not_typed():
-    """The root and the group both said "four of them"; five standalone
-    collections disclose that their borrowed tiles show other data. The
-    count is read from the asset descriptions that disclose it.
+def test_the_two_kinds_of_standalone_visual_are_counted_not_typed():
+    """The root and the group both said "four of them", and then "five", of
+    the collections whose borrowed tiles showed other data. Every one of
+    those was given tiles of its own, so what the two documents now
+    distinguish is the two kinds, counted from `own_visuals`.
     """
-    differing = documents.standalone_assets_differing()
-    assert differing == [
+    own = documents.standalone_own_visuals()
+    borrowed = documents.standalone_borrowed_visuals()
+    assert own == [
         "airports-edits",
         "census-blocks-ca",
         "firms-detections-2025",
         "firms-detections-live",
         "mangrove-extent-annual",
+        "osm-airfield-features",
     ]
-    assert documents.counts_for("root")["borrowed_visuals_differing"] == str(len(differing))
+    assert set(own).isdisjoint(borrowed)
+    assert len(own) + len(borrowed) == len(layout.tables_in_group("standalone"))
+    counts = documents.counts_for("root")
+    assert counts["own_visuals_n"] == str(len(own))
+    assert counts["borrowed_visuals_n"] == str(len(borrowed))
+
+
+def test_a_collection_with_its_own_tiles_borrows_none():
+    """The count only means something while the two kinds do not overlap."""
+    for name in documents.standalone_own_visuals():
+        for key, asset in documents.collection(name).get("assets", {}).items():
+            if key == "iceberg" or key.startswith(("style", "styles/")):
+                continue
+            assert "referenced in place" not in (asset.get("description") or ""), (name, key)
+
+
+def test_the_root_states_how_many_collections_link_their_terms():
+    counts = documents.counts_for("root")
+    assert counts["licence_linked"] == counts["collections"]
 
 
 def test_the_column_sources_reach_the_documents(rendered):

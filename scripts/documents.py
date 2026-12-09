@@ -79,31 +79,25 @@ def authored(stem: str) -> dict:
     return fill_counts(loaded, stem)
 
 
-#: The sentence that every borrowed tiles or thumbnail asset carries when it
-#: shows exactly what its table holds. A standalone collection whose borrowed
-#: visuals show other data says so instead, and that is how they are counted.
-SAME_FEATURES = "same features as this table"
+def standalone_own_visuals() -> list[str]:
+    """The standalone collections whose tiles, style and thumbnail are ours.
 
-
-def standalone_assets_differing() -> list[str]:
-    """The standalone collections whose borrowed visuals show other data.
-
-    The root and the group both stated this count by hand, as "four", and
-    disagreed with the five collections that actually disclose a mismatch.
-    It is read here from the asset descriptions the sentence points at: a
-    tiles or thumbnail asset that shows the table says so in the words of
-    `SAME_FEATURES`, so an asset that does not is one that differs.
+    Both the root and the group used to count the collections whose BORROWED
+    visuals showed other data, by reading the asset descriptions for the
+    sentence that disclosed a mismatch. Every collection that had one was
+    then given tiles of its own, cut from the table itself, so that count is
+    now zero and the sentence it fed says nothing. What the two documents
+    have to distinguish instead is the two kinds of visual, which is
+    `own_visuals` in `scripts/tables.json` -- the same switch that decides
+    which assets the build writes, so the prose cannot drift from the JSON.
     """
-    out = []
-    for name in layout.tables_in_group("standalone"):
-        descriptions = [
-            asset.get("description") or ""
-            for key, asset in collection(name).get("assets", {}).items()
-            if key != "iceberg" and not key.startswith(("style", "styles/"))
-        ]
-        if descriptions and any(SAME_FEATURES not in d for d in descriptions):
-            out.append(name)
-    return sorted(out)
+    return sorted(layout.own_visual_names("standalone"))
+
+
+def standalone_borrowed_visuals() -> list[str]:
+    """The standalone collections that reference the source catalog's visuals."""
+    own = set(standalone_own_visuals())
+    return [n for n in layout.tables_in_group("standalone") if n not in own]
 
 
 @cache
@@ -133,7 +127,11 @@ def catalog_measures() -> dict[str, str]:
         out[f"fewest_{label}"] = render(measure[fewest])
         out[f"most_{label}_table"] = most
         out[f"most_{label}"] = render(measure[most])
-    out["borrowed_visuals_differing"] = str(len(standalone_assets_differing()))
+    out["own_visuals_n"] = str(len(standalone_own_visuals()))
+    out["borrowed_visuals_n"] = str(len(standalone_borrowed_visuals()))
+    out["licence_linked"] = str(
+        sum(1 for n in layout.table_names() if rel_href(collection(n), "license"))
+    )
     for group in layout.group_names():
         out[f"{group}_no_geometry"] = str(
             sum(

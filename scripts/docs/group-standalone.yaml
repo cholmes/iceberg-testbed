@@ -50,13 +50,17 @@ quirks:
       changes with it; reading the table's directory instead follows
       `version-hint.text` and does not go stale. Previously published files
       are never rewritten, so an old snapshot stays readable.
-  - title: The visuals are borrowed
+  - title: The visuals come two ways
     text: >
-      Every collection here references the PMTiles, styles and thumbnail of
-      the collection it was converted from, in place on the source catalog
-      rather than copied. {borrowed_visuals_differing} of them cover more or
-      different data than the table does, and each of those says so in the
-      asset's own description.
+      {own_visuals_n} of the {collections} collections here carry PMTiles, a
+      style and a thumbnail cut from the table itself with tippecanoe and
+      published in this bucket beside the table. The other
+      {borrowed_visuals_n} reference the PMTiles, styles and thumbnail of the
+      collection they were converted from, in place on the source catalog
+      rather than copied. Either way the asset's own description says what it
+      shows and how it was made, and a borrowed file's stated size is the
+      size it served when the catalog was built rather than one this
+      repository controls.
 
 quickstart:
   - id: the-widest-table
@@ -124,3 +128,16 @@ limitations:
     releases as overwrites rather than the full timeseries, and
     `firms-detections-live` accumulates whatever its schedule caught. Each
     collection's own README says so.
+
+sources:
+  - title: "Esri World Light Gray Canvas"
+    url: https://www.esri.com/en-us/legal/terms/data-attributions
+    note: >
+      The pale street basemap under the {own_visuals_n} thumbnails this
+      catalog draws for itself. Those thumbnails are drawn over the Esri
+      World Light Gray basemap: Esri, HERE, Garmin, (c) OpenStreetMap
+      contributors, and the GIS user community. Nothing published here is
+      derived from it; it is context behind the data. The remaining
+      {borrowed_visuals_n} collections show their publisher's own image
+      instead, which this credit does not cover and which carries whatever
+      basemap that publisher chose.

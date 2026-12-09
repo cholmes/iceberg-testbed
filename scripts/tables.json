@@ -5,11 +5,17 @@
   "repo": "https://github.com/cholmes/iceberg-testbed",
   "hosting_page": "https://source.coop/portolan-mirrors/iceberg-testbed",
   "browser_prefix": "https://browser.portolan-sdi.org/#/external/",
+  "record_time_columns": {
+    "FDate": "NHD's own date for the feature record, 2001 to 2019, not when the water was observed: the hydrography extent is the NHDPlus HR release this catalog converted.",
+    "LoadDate": "When the polygon was loaded into the Watershed Boundary Dataset, 2012 to 2018, not when the watershed was delineated or surveyed.",
+    "last_updated": "The date Global Energy Monitor last edited the record, which runs past the June 2026 release the extent states.",
+    "reviewed_on": "This repository's own review date, written by scripts/build_airports_edits.py so the edit history has a column a later snapshot changes; it is not part of the OpenStreetMap history the extent describes."
+  },
   "groups": {
     "standalone": {
       "title": "Standalone tables",
       "namespace": "testbed",
-      "description": "Independent tables, each exercising one reader case. Ten were converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY; three were written by DuckDB through a small local REST catalog so they could gain a snapshot history. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and {proj_codes} distinct `proj:code` values. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it every day, without rewriting any file it has already published."
+      "description": "Independent tables, each exercising one reader case. Ten were converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY; three were written by DuckDB through a small local REST catalog so they could gain a snapshot history. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and {proj_codes} distinct `proj:code` values. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it whenever it runs, without rewriting any file it has already published."
     },
     "hydrography": {
       "title": "Hydrography: NHDPlus HR for California",
@@ -137,6 +143,7 @@
     {
       "name": "unosat-pakistan-flood-2025",
       "group": "standalone",
+      "time_column": "Sensor_Date",
       "source": "unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
       "keywords": [
         "polygons",
@@ -151,6 +158,8 @@
       "group": "standalone",
       "own_visuals": true,
       "title": "Active Fire Detections, 2025 (MODIS and VIIRS)",
+      "license_page": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance",
+      "time_column": "acq_datetime",
       "source": "firms-catalog/detections/collection.json",
       "source_note": "One partition of the source collection: the year 2025.",
       "keywords": [
@@ -198,7 +207,8 @@
       "name": "firms-detections-live",
       "group": "standalone",
       "own_visuals": true,
-      "title": "Active Fire Detections, snapshots appended daily (MODIS and VIIRS)",
+      "title": "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS)",
+      "license_page": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance",
       "versioned": true,
       "source": "firms-catalog/detections/collection.json",
       "source_note": "Read from the mirror's rolling 7-day window file (year=<YYYY>/live.parquet), not the 938 MB year archive.",

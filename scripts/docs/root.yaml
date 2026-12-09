@@ -102,14 +102,19 @@ limitations:
     linear referencing on the NHD flowlines, which is stated on the
     collections that lost it.
   - >
-    The `standalone` tiles, styles and thumbnails are the source catalogs',
-    referenced in place rather than cut from these tables.
-    {borrowed_visuals_differing} of the {standalone_collections} show data
-    this catalog does not hold, and each says so in its asset description.
+    The `standalone` group's visuals come two ways.
+    {own_visuals_n} of its {standalone_collections} collections carry PMTiles,
+    a style and a thumbnail cut from the table itself and published here; the
+    other {borrowed_visuals_n} reference the source catalog's own files in
+    place rather than copying them. Either way each asset's description says
+    what it shows and where it came from, which is where to look before
+    reading a picture as the table.
   - >
     Each table keeps the licence of its source. They range from CC0 through
     CC-BY-4.0 and ODbL to `other`, and `other` means no SPDX identifier
-    fits, not that the data is unrestricted. Most collections link the publisher's own terms as well.
+    fits, not that the data is unrestricted. All {licence_linked} collections
+    link the publisher's own terms as well, and the build fails if one of
+    them does not.
   - >
     This is a testbed. The tables are real published data and were not
     repaired, so some of them carry invalid geometries, sentinel values and

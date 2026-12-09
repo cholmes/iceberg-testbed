@@ -361,6 +361,33 @@ def read_avro(path: Path) -> list[dict]:
         return list(fastavro.reader(handle))
 
 
+#: The Iceberg primitive types that carry a time, and so can be compared with
+#: a collection's declared temporal extent.
+TIME_TYPES = ("date", "timestamp", "timestamptz")
+
+#: Columns whose values are when the record was maintained rather than when
+#: the data was observed, so the declared extent is not expected to contain
+#: them. Each needs a reason, in `record_time_columns` in tables.json.
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def time_micros(raw: bytes, kind: str) -> int:
+    """One Iceberg single-value bound, as microseconds since the epoch.
+
+    A `date` bound is a 4-byte day count and a `timestamp`/`timestamptz` bound
+    is an 8-byte microsecond count, both little-endian and both signed. Mixing
+    the two up reads a date in 1970 as a timestamp 50,000 years out, so the
+    field's declared type picks the width.
+    """
+    if kind == "date":
+        return struct.unpack("<i", raw[:4])[0] * 86_400_000_000
+    return struct.unpack("<q", raw[:8])[0]
+
+
+def micros_rfc3339(value: int) -> str:
+    return (EPOCH + timedelta(microseconds=value)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def table_facts(name: str, entry: dict | None = None) -> dict:
     table_dir = layout.build_dir(name)
     metadata_name, metadata = current_metadata(table_dir)
@@ -371,17 +398,30 @@ def table_facts(name: str, entry: dict | None = None) -> dict:
     geom = geoms[0] if geoms else None
     snapshot = next(s for s in metadata["snapshots"] if s["snapshot-id"] == metadata["current-snapshot-id"])
 
-    # A live table's own temporal extent, read from the same manifest bounds.
+    # The table's own temporal extent, read from the same manifest bounds.
     # The source collection's extent spans the whole archive (FIRMS starts in
-    # 2000), which would be wildly wrong for a table holding a recent window.
-    time_column = ((entry or {}).get("live") or {}).get("time_column")
-    time_field = (
-        next((f["id"] for f in schema["fields"] if f["name"] == time_column), None)
-        if time_column
-        else None
-    )
+    # 2000), which is wildly wrong for a table holding one year of it, so a
+    # table that carries the time its rows describe names that column as
+    # `time_column` in tables.json and the extent is measured rather than
+    # inherited. A live table names it under `live`, where the append job
+    # reads it too.
+    time_column = (entry or {}).get("time_column") or ((entry or {}).get("live") or {}).get("time_column")
+    # Every date or timestamp column, so `temporal_extent_holds()` can check
+    # the declared interval against each of them rather than against one.
+    time_fields = {
+        f["id"]: (f["name"], f["type"])
+        for f in schema["fields"]
+        if f["type"] in TIME_TYPES
+    }
+    time_field = next((i for i, (n, _) in time_fields.items() if n == time_column), None)
+    if time_column and time_field is None:
+        raise SystemExit(
+            f"{name}: tables.json names time_column {time_column!r}, which is not a "
+            f"date or timestamp column of the table (it has {sorted(n for n, _ in time_fields.values())})"
+        )
     time_lo: int | None = None
     time_hi: int | None = None
+    measured: dict[str, list[int]] = {}
 
     data_files, delete_files, bounds = [], 0, []
     for manifest in read_avro(local_path(table_dir, name, snapshot["manifest-list"])):
@@ -399,12 +439,20 @@ def table_facts(name: str, entry: dict | None = None) -> dict:
                 lo = struct.unpack("<2d", lower[geom["id"]][:16])
                 hi = struct.unpack("<2d", upper[geom["id"]][:16])
                 bounds.append((lo[0], lo[1], hi[0], hi[1]))
-            if time_field is not None and time_field in lower and time_field in upper:
-                # An Iceberg timestamp bound is int64 microseconds since epoch.
-                one = struct.unpack("<q", lower[time_field][:8])[0]
-                two = struct.unpack("<q", upper[time_field][:8])[0]
-                time_lo = one if time_lo is None else min(time_lo, one)
-                time_hi = two if time_hi is None else max(time_hi, two)
+            for field_id, (column, kind) in time_fields.items():
+                if field_id not in lower or field_id not in upper:
+                    # A column added by a later schema has no bound in the
+                    # files written before it existed.
+                    continue
+                one = time_micros(lower[field_id], kind)
+                two = time_micros(upper[field_id], kind)
+                was = measured.get(column)
+                measured[column] = (
+                    [one, two] if was is None else [min(was[0], one), max(was[1], two)]
+                )
+                if field_id == time_field:
+                    time_lo = one if time_lo is None else min(time_lo, one)
+                    time_hi = two if time_hi is None else max(time_hi, two)
 
     paths = [str(local_path(table_dir, name, f["file_path"])) for f in data_files]
     con = duckdb.connect()
@@ -443,14 +491,11 @@ def table_facts(name: str, entry: dict | None = None) -> dict:
         "geometry_types": geo_types or [],
         "files_with_bounds": len(bounds),
         "time_extent": (
-            [
-                (datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=v))
-                .strftime("%Y-%m-%dT%H:%M:%SZ")
-                for v in (time_lo, time_hi)
-            ]
+            [micros_rfc3339(v) for v in (time_lo, time_hi)]
             if time_lo is not None and time_hi is not None
             else None
         ),
+        "time_columns": {c: [micros_rfc3339(v) for v in pair] for c, pair in sorted(measured.items())},
         "native_bounds": (
             [min(b[0] for b in bounds), min(b[1] for b in bounds), max(b[2] for b in bounds), max(b[3] for b in bounds)]
             if bounds
@@ -1019,11 +1064,15 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
                     else group_bbox(group)
                 ]
             },
-            # A live table holds a recent window, not the source's whole
-            # archive, so its own manifest time bounds are the honest extent.
+            # A table that holds a window of its source's archive, or one that
+            # grows, states the window: the source collection's extent covers
+            # everything the source ever published. Its own manifest time
+            # bounds are the honest answer, and `temporal_extent_holds()`
+            # checks every other collection's declared extent against the
+            # table's time columns rather than trusting the source.
             "temporal": (
                 {"interval": [facts["time_extent"]]}
-                if entry.get("live") and facts["time_extent"]
+                if facts["time_extent"]
                 else source["extent"]["temporal"] if source
                 # NHDPlus HR's last release, open-ended: the data is frozen and
                 # carries no per-feature date.
@@ -1119,7 +1168,8 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         collection["stac_extensions"].append(WEB_MAP_LINKS_EXT)
     if any("file:size" in a for a in collection["assets"].values()):
         collection["stac_extensions"].append(FILE_EXT)
-    collection["links"].extend(license_links(collection, group_config, source, source_url))
+    collection["links"].extend(license_links(collection, group_config, source, source_url, entry))
+    temporal_extent_holds(name, collection, facts)
     summary = {
         "name": name,
         "group": layout.group_of(name),
@@ -1328,27 +1378,27 @@ def provenance_links(
 
 
 def license_links(
-    collection: dict, group_config: dict, source: dict | None, source_url: str | None
+    collection: dict,
+    group_config: dict,
+    source: dict | None,
+    source_url: str | None,
+    entry: dict | None = None,
 ) -> list[dict]:
-    """A `rel:"license"` link, absolute, for a collection that needs one.
+    """A `rel:"license"` link, absolute, for every collection.
 
-    `license: "other"` says the licence is not an SPDX identifier, so the
-    licence text has to be linked or the declaration says nothing. The source
-    collection's own licence link is the text; a relative one is resolved
-    against the source so it still leads somewhere from here. A group with no
-    source collection states its own `license_page`.
+    The source collection's own licence link is the licence text; a relative
+    one is resolved against the source so it still leads somewhere from here.
+    Where the source links nothing -- which is every hydrography table, and
+    was both FIRMS tables -- the terms are linked from `license_page`, on the
+    table in `tables.json` or on its group.
+
+    A declaration with nothing to read is the failure this guards: `license:
+    "other"` says outright that no SPDX identifier fits, and even a licence
+    that does name one (`CC0-1.0` on the FIRMS tables) states a mapping
+    somebody made rather than the publisher's own words. So the link is
+    required of every collection, which is what lets the root say so.
     """
     links = []
-    page = group_config.get("license_page")
-    if source is None and page:
-        links.append(
-            {
-                "rel": "license",
-                "href": page,
-                "type": "text/html",
-                "title": "The publisher's statement of the terms this data is under",
-            }
-        )
     for link in (source or {}).get("links", []):
         if link.get("rel") != "license":
             continue
@@ -1358,12 +1408,51 @@ def license_links(
         copied = {**link, "href": urljoin(source_url, href) if source_url else href}
         copied.setdefault("title", "The licence this data is published under")
         links.append(copied)
-    if collection["license"] == "other" and not links:
+    page = (entry or {}).get("license_page") or group_config.get("license_page")
+    if not links and page:
+        links.append(
+            {
+                "rel": "license",
+                "href": page,
+                "type": "text/html",
+                "title": "The publisher's statement of the terms this data is under",
+            }
+        )
+    if not links:
         raise SystemExit(
-            f"{collection['id']}: license is 'other' and neither this catalog nor the source "
-            "collection links the licence text; add a rel:'license' link"
+            f"{collection['id']}: neither this catalog nor the source collection links the "
+            "licence text; give the table or its group a `license_page` in scripts/tables.json"
         )
     return links
+
+
+def temporal_extent_holds(name: str, collection: dict, facts: dict) -> None:
+    """Fail the build on a declared temporal extent the table's own data escapes.
+
+    `firms-detections-2025` declared 2000-11-01 to 2026-11-26, inherited from
+    a source collection that mirrors the whole FIRMS archive, while the table
+    holds the year 2025. A `time_column` in tables.json fixes that one at the
+    cause; this is the check that finds the next one, over every date and
+    timestamp column of every table.
+
+    A column that records when the record was last maintained rather than
+    when the data was observed is expected to fall outside: NHD's `FDate` is
+    2001 to 2019 under a 2025 release, and the catalog says so once, in
+    `record_time_columns` in tables.json, with the reason.
+    """
+    interval = collection["extent"]["temporal"]["interval"][0]
+    exempt = layout.config().get("record_time_columns", {})
+    lo, hi = interval[0], interval[1]
+    for column, (first, last) in facts["time_columns"].items():
+        if column in exempt:
+            continue
+        if (lo is not None and first < lo) or (hi is not None and last > hi):
+            raise SystemExit(
+                f"{name}: the declared temporal extent {lo} to {hi} does not contain column "
+                f"{column!r}, which runs {first} to {last}. Either name it as the table's "
+                f"`time_column` in scripts/tables.json so the extent is measured from it, or "
+                f"record it in `record_time_columns` with the reason it is not an observation time."
+            )
 
 
 def _source_pmtiles_layers(source: dict, source_url: str, href: str) -> list[str]:
@@ -1531,7 +1620,7 @@ def relocate_live_collection(doc: dict, name: str) -> dict:
         *navigation_links(layout.collection_path(name)),
         *provenance_links(entry, group_config, source, source_url),
         *pmtiles_links(out),
-        *license_links(out, group_config, source, source_url),
+        *license_links(out, group_config, source, source_url, entry),
     ]
 
     extensions = [PORTOLAN_EXT, *(e for e in doc.get("stac_extensions", []) if e != PORTOLAN_EXT)]
