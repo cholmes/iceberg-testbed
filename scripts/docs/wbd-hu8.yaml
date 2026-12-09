@@ -57,7 +57,7 @@ quickstart:
 
       SELECT "HUC8", "Name", round("AreaSqKm") AS area_sq_km
       FROM hydro.nhdplus_hr.wbd_hu8
-      ORDER BY area_sq_km DESC
+      ORDER BY area_sq_km DESC, "HUC8"
       LIMIT 5;
 
 recipes:
@@ -77,7 +77,7 @@ recipes:
       FROM hydro.nhdplus_hr.nhd_waterbody w
       JOIN hydro.nhdplus_hr.wbd_hu8 b ON SUBSTRING(w."ReachCode", 1, 8) = b."HUC8"
       GROUP BY 1
-      ORDER BY waterbodies DESC
+      ORDER BY waterbodies DESC, 1
       LIMIT 5;
 
 claims:

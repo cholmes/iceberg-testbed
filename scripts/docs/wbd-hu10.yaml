@@ -61,7 +61,7 @@ quickstart:
       SELECT "HUType", count(*) AS watersheds
       FROM hydro.nhdplus_hr.wbd_hu10
       GROUP BY 1
-      ORDER BY watersheds DESC
+      ORDER BY watersheds DESC, 1
       LIMIT 5;
 
 recipes:
@@ -85,7 +85,7 @@ recipes:
         WHERE "HUMod" IS NOT NULL
       )
       GROUP BY 1
-      ORDER BY watersheds DESC
+      ORDER BY watersheds DESC, 1
       LIMIT 5;
 
 suggested_uses:

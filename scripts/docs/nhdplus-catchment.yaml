@@ -76,7 +76,7 @@ quickstart:
       SELECT "SourceFC", count(*) AS catchments
       FROM hydro.nhdplus_hr.nhdplus_catchment
       GROUP BY 1
-      ORDER BY catchments DESC;
+      ORDER BY catchments DESC, 1;
 
 recipes:
   - id: catchment-of-a-reach
@@ -96,12 +96,13 @@ recipes:
         SELECT "NHDPlusID", "GNIS_Name"
         FROM hydro.nhdplus_hr.nhd_flowline
         WHERE "GNIS_Name" = 'Cache Creek'
+        ORDER BY "NHDPlusID"
         LIMIT 3
       )
       SELECT r."GNIS_Name", c."SourceFC", round(c."AreaSqKm", 4) AS area_sq_km
       FROM reach r
       JOIN hydro.nhdplus_hr.nhdplus_catchment c ON c."NHDPlusID" = r."NHDPlusID"
-      ORDER BY area_sq_km DESC;
+      ORDER BY area_sq_km DESC, c."NHDPlusID", c."SourceFC", c."GridCode";
 
 suggested_uses:
   - >

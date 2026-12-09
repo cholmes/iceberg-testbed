@@ -71,7 +71,7 @@ quickstart:
              count(*) AS subwatersheds
       FROM hydro.nhdplus_hr.wbd_hu12
       GROUP BY 1
-      ORDER BY subwatersheds DESC;
+      ORDER BY subwatersheds DESC, 1;
 
 recipes:
   - id: hu12-sinks
@@ -90,7 +90,7 @@ recipes:
       SELECT w."HUC12", w."Name", s."PurpCode"
       FROM hydro.nhdplus_hr.wbd_hu12 w
       JOIN hydro.nhdplus_hr.nhdplus_sink s ON s."NHDPlusID" = w."NHDPlusID"
-      ORDER BY w."HUC12"
+      ORDER BY w."HUC12", s."NHDPlusID", s."GridCode"
       LIMIT 5;
 
 claims:

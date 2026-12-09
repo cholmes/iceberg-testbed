@@ -124,7 +124,7 @@ recipes:
         ON SUBSTRING(f."ReachCode", 1, 8) = w."HUC8"
       WHERE v."StreamOrde" >= 5
       GROUP BY 1
-      ORDER BY km_of_stream DESC
+      ORDER BY km_of_stream DESC, 1
       LIMIT 5;
 
 quickstart:
@@ -143,7 +143,7 @@ quickstart:
 
       SELECT "Name", "HUC2", round("AreaSqKm") AS area_sq_km, typeof(geometry) AS geometry_type
       FROM hydro.nhdplus_hr.wbd_hu2
-      ORDER BY area_sq_km DESC;
+      ORDER BY area_sq_km DESC, "HUC2";
 
 limitations:
   - >
@@ -246,6 +246,13 @@ sources:
     note: >
       The licence statement: "USGS-authored or produced data and information
       are considered to be in the U.S. Public Domain."
+  - title: "Esri World Light Gray Canvas"
+    url: https://www.esri.com/en-us/legal/terms/data-attributions
+    note: >
+      The pale street basemap under every thumbnail in this group. Credit:
+      Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user
+      community. Nothing published here is derived from it; it is context
+      behind the water.
 
 claims:
   - about: >

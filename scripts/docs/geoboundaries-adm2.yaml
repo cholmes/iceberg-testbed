@@ -84,7 +84,7 @@ recipes:
       SELECT "shapeType", count(*) AS rows, count(*) FILTER (WHERE "shapeName" IS NULL) AS unnamed
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
       GROUP BY 1
-      ORDER BY 2 DESC
+      ORDER BY 2 DESC, 1
       LIMIT 5;
   - id: units-per-country
     title: The countries with the most second-level units
@@ -98,7 +98,7 @@ recipes:
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
       WHERE "shapeType" = 'ADM2'
       GROUP BY 1
-      ORDER BY 2 DESC
+      ORDER BY 2 DESC, 1
       LIMIT 5;
   - id: unnamed-units
     title: Where the unnamed units are
@@ -112,7 +112,7 @@ recipes:
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
       WHERE "shapeName" IS NULL
       GROUP BY 1
-      ORDER BY 2 DESC
+      ORDER BY 2 DESC, 1
       LIMIT 5;
 
 suggested_uses:

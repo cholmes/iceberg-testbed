@@ -99,7 +99,7 @@ recipes:
              count(surface) AS surface_known
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table')
       GROUP BY 1
-      ORDER BY 2 DESC
+      ORDER BY 2 DESC, 1
       LIMIT 5;
   - id: military-before-and-after
     title: The military flag as the current snapshot has it
@@ -112,7 +112,7 @@ recipes:
       SELECT coalesce(military, 'not tagged') AS military, count(*) AS rows
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table')
       GROUP BY 1
-      ORDER BY 2 DESC
+      ORDER BY 2 DESC, 1
       LIMIT 5;
   - id: the-same-flag-earlier
     title: The same flag two snapshots earlier
@@ -126,7 +126,7 @@ recipes:
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table',
                         snapshot_from_id => 2604579925901461413)
       GROUP BY 1
-      ORDER BY 2 DESC
+      ORDER BY 2 DESC, 1
       LIMIT 5;
   - id: the-added-columns
     title: The columns snapshot 5 added and snapshot 6 filled
@@ -141,7 +141,7 @@ recipes:
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table')
       WHERE review_note IS NOT NULL
       GROUP BY 1
-      ORDER BY 2 DESC
+      ORDER BY 2 DESC, 1
       LIMIT 3;
 
 suggested_uses:

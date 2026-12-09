@@ -91,7 +91,7 @@ recipes:
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table')
       WHERE "Property_Type_Simple_Desc" IN ('Multi-Housing', 'Condos', 'Land')
       GROUP BY 1
-      ORDER BY 2 DESC;
+      ORDER BY 2 DESC, 1;
   - id: three-kinds-of-absent
     title: How absence is spelled in one column
     intro: >

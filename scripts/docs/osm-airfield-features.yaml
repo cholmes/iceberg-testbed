@@ -88,7 +88,7 @@ recipes:
       SELECT geometry_kind, count(*) AS features
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
       GROUP BY 1
-      ORDER BY features DESC
+      ORDER BY features DESC, 1
       LIMIT 5;
   - id: surface-coverage
     title: How much of the table carries a surface tag
@@ -101,7 +101,7 @@ recipes:
       SELECT surface_class, count(*) AS features
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
       GROUP BY 1
-      ORDER BY features DESC
+      ORDER BY features DESC, 1
       LIMIT 5;
   - id: tag-keys
     title: The most common keys in the tags map
@@ -118,7 +118,7 @@ recipes:
         FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
       )
       GROUP BY 1
-      ORDER BY features DESC
+      ORDER BY features DESC, 1
       LIMIT 5;
 
 claims:

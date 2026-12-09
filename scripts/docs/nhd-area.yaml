@@ -62,7 +62,7 @@ quickstart:
       FROM hydro.nhdplus_hr.nhd_area a
       JOIN hydro.nhdplus_hr.nhd_fcode c ON c."FCode" = a."FCode"
       GROUP BY 1
-      ORDER BY features DESC
+      ORDER BY features DESC, 1
       LIMIT 5;
 
 recipes:
@@ -82,7 +82,7 @@ recipes:
       SELECT "GNIS_Name", round("AreaSqKm", 3) AS area_sq_km, "FCode"
       FROM hydro.nhdplus_hr.nhd_area
       WHERE "GNIS_Name" IS NOT NULL
-      ORDER BY area_sq_km DESC
+      ORDER BY area_sq_km DESC, "Permanent_Identifier", "NHDPlusID"
       LIMIT 5;
 
 suggested_uses:

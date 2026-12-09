@@ -63,7 +63,7 @@ recipes:
       SELECT s."Name" AS subregion, b."Name" AS basin, round(b."AreaSqKm") AS area_sq_km
       FROM hydro.nhdplus_hr.wbd_hu6 b
       JOIN hydro.nhdplus_hr.wbd_hu4 s ON s."HUC4" = SUBSTRING(b."HUC6", 1, 4)
-      ORDER BY area_sq_km DESC
+      ORDER BY area_sq_km DESC, b."HUC6"
       LIMIT 5;
 
 suggested_uses:

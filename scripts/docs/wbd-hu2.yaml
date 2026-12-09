@@ -75,7 +75,7 @@ recipes:
       FROM hydro.nhdplus_hr.wbd_hu4 s
       JOIN hydro.nhdplus_hr.wbd_hu2 r ON SUBSTRING(s."HUC4", 1, 2) = r."HUC2"
       GROUP BY 1
-      ORDER BY subregions DESC;
+      ORDER BY subregions DESC, 1;
 
 suggested_uses:
   - >

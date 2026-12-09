@@ -68,7 +68,7 @@ quickstart:
 
       SELECT icao, name, round(elevation) AS elevation
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table')
-      ORDER BY elevation DESC NULLS LAST
+      ORDER BY elevation DESC NULLS LAST, icao
       LIMIT 5;
 
 recipes:
@@ -90,7 +90,7 @@ recipes:
 
       SELECT "Name", "HUC2", round("AreaSqKm") AS area_sq_km
       FROM hydro.nhdplus_hr.wbd_hu2
-      ORDER BY area_sq_km DESC;
+      ORDER BY area_sq_km DESC, "HUC2";
 
 limitations:
   - >
