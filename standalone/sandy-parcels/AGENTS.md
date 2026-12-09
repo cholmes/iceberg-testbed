@@ -10,6 +10,17 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 A projected system, so coordinates are in its own linear unit rather than in degrees. A bbox read from the manifest bounds is in that unit too, and reprojecting is the consumer's job: DuckDB's `ST_Transform` with the spatial extension loaded does it.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `tiles` | visual | [Parcels (vector tiles, Web Mercator)](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/parcels.pmtiles) | 10.7 MB |
+| `style-default` | style, default | [Default](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/styles/default.json) | 571 B |
+| `style-property-type` | style | [Property type](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/styles/property-type.json) | 913 B |
+| `style-parcel-size` | style | [Parcel size (acres)](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/styles/parcel-size.json) | 892 B |
+| `style-building-age` | style | [Year built](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/styles/building-age.json) | 925 B |
+| `thumbnail` | thumbnail | [Parcels thumbnail](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/thumbnail.png) | 647.4 kB |
+
 ## Provenance
 
 [Sandy City GIS, the publisher of this layer](https://gis.sandy.utah.gov/WebApplications/gismaps.html).

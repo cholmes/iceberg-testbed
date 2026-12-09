@@ -73,6 +73,10 @@ The values these columns hold, as the publisher's code list defines them.
 - `0`: Gap exists (nongeometric connection)
 - `1`: No gap (ordinary geometric connection)
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `no-geometry`, `large`, `attribute-table`, `network`, `california`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - `HasGeo` is 1 on every one of the 2,726,386 rows, and the Guide's own wording for it reads backwards from its alias. Whichever reading is right, region 18 records no nongeometric-connection repairs, so the column distinguishes nothing here. This catalog publishes the ambiguity rather than picking a reading.

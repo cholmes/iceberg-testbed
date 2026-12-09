@@ -58,6 +58,12 @@ ORDER BY drainage_sq_km DESC;
 
 Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 10, drainage_sq_km = 61063.0.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+
 ## Related collections
 
 - [NHDPlus HR flowlines, hydrologic region 18 (California)](../nhd-flowline/collection.json)

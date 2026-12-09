@@ -10,6 +10,18 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `pmtiles` | visual | [OpenStreetMap airfield features, PMTiles (layer: osm-airfield-features)](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/osm-airfield-features.pmtiles) | 131.5 MB |
+| `style-class` | style, default | [Feature type](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/class.json) | 4.9 kB |
+| `style-surface` | style | [Surface (paved or unpaved)](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/surface.json) | 4.4 kB |
+| `style-runways-surface` | style | [Runways only, by surface](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/runways-surface.json) | 5.0 kB |
+| `style-linked` | style | [Inside a mapped aerodrome outline](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/linked.json) | 4.1 kB |
+| `style-last-edited` | style | [Year last edited in OpenStreetMap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/styles/last-edited.json) | 4.4 kB |
+| `thumbnail` | thumbnail | [Thumbnail rendered from the default style](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/thumbnail.png) | 60.7 kB |
+
 ## Provenance
 
 [Overture Maps base theme, infrastructure type, subtype airport (from OpenStreetMap) (original source)](https://docs.overturemaps.org/guides/base/infrastructure/).

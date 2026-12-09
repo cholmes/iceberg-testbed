@@ -61,6 +61,14 @@ ORDER BY area_sq_km DESC;
 
 Returns 3 rows; the first is GNIS_Name = Cache Creek, SourceFC = NHDPlusBurnLineEvent, area_sq_km = 0.0781.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `nhdplus-catchment-tiles` | visual | [NHDPlus HR catchments, hydrologic region 18 (California): vector tiles](./nhdplus-catchment.pmtiles) | 1,244.8 MB |
+| `styles/default` | style, default | [NHDPlus HR catchments, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 484 B |
+
 ## Related collections
 
 - [NHDPlus HR flowlines, hydrologic region 18 (California)](../nhd-flowline/collection.json)

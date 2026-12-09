@@ -118,6 +118,10 @@ No page opened defines these; the query beside each one is where its description
 SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu10) WHERE column_name = 'geometry'
 ```
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `polygons`, `small`, `watershed-boundary`, `california`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - `HUMod` contains the token `AW`, which is not among the 27 codes in USGS TM 11-A3 first edition, the only edition that could be located. TM 11-A3 warns that earlier versions of the guideline offered a different number of choices, so a later edition plausibly added it. This catalog leaves it undecoded rather than guessing.

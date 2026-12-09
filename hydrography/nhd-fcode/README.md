@@ -129,6 +129,10 @@ The values these columns hold, as the publisher's code list defines them.
 - `Normal Pool`: Mapped at normal pool elevation
 - `Spillway Elevation`: Mapped at spillway elevation
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `no-geometry`, `tiny`, `attribute-table`, `lookup-table`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - This holds the codes used in region 18, not the whole national NHD domain. A code from another region will not resolve here.

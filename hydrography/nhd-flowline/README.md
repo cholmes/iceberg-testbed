@@ -129,6 +129,10 @@ No page opened defines these; the query beside each one is where its description
 SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.nhd_flowline) WHERE column_name = 'geometry'
 ```
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `lines`, `large`, `california`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - The M coordinate is gone. In the source, a flowline's M is the measure along the reach, which is how NHD locates an event (a gauge, a dam, a water-quality sample) on a line. DuckDB 2.0.1 cannot write it, so this table cannot place an event by measure. `FromMeas` and `ToMeas` in the value-added attributes are the reach's own measure endpoints and survive; the per-vertex measures do not.

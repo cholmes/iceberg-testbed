@@ -66,6 +66,15 @@ LIMIT 5;
 
 Returns 5 rows; the first is subregion = Sacramento, flowlines = 474166.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `wbd-hu4-tiles` | visual | [Watershed Boundary Dataset HU4 subregions, region 18 (California): vector tiles](./wbd-hu4.pmtiles) | 2.8 MB |
+| `styles/default` | style, default | [Watershed Boundary Dataset HU4 subregions, region 18 (California): default MapLibre style](./styles/default.json) | 454 B |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU4 subregions, region 18 (California): thumbnail](./wbd-hu4.thumb.jpg) | 14.4 kB |
+
 ## Related collections
 
 - [Watershed Boundary Dataset HU6 basins, region 18 (California)](../wbd-hu6/collection.json)

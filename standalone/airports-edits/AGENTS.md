@@ -10,6 +10,19 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `pmtiles` | visual | [OpenStreetMap aerodromes, PMTiles (layer: osm-aerodromes)](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/osm-aerodromes.pmtiles) | 67.1 MB |
+| `style-class` | style, default | [Overture aerodrome class](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/class.json) | 3.9 kB |
+| `style-codes` | style | [Codes tagged in OpenStreetMap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/codes.json) | 3.3 kB |
+| `style-ourairports-match` | style | [Matched to OurAirports](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/ourairports-match.json) | 3.2 kB |
+| `style-mapped-as` | style | [Mapped as outline or point](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/mapped-as.json) | 2.8 kB |
+| `style-last-edited` | style | [Year last edited in OpenStreetMap](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/last-edited.json) | 3.2 kB |
+| `style-unmatched` | style | [In OpenStreetMap but not in OurAirports](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/unmatched.json) | 4.2 kB |
+| `thumbnail` | thumbnail | [Thumbnail rendered from the default style](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/thumbnail.png) | 185.2 kB |
+
 ## Provenance
 
 [Overture Maps base theme, infrastructure type, subtype airport (from OpenStreetMap) (original source)](https://docs.overturemaps.org/guides/base/infrastructure/).

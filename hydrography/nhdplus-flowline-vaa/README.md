@@ -152,6 +152,10 @@ The values these columns hold, as the publisher's code list defines them.
 - `D`: Delete
 - `N`: Not set
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `no-geometry`, `large`, `attribute-table`, `california`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - 2,576 of the 1,871,527 rows carry placeholder values across several columns at once: `StreamOrde`, `StreamCalc`, `RtnDiv` and `Thinner` are -9 and `StreamLeve` is 0. The User's Guide explains the mechanism (a processing unit finished before its downstream neighbour existed gets temporary values pending a national-release update) without ever stating the literal -9, which was found by querying this table. Filter them out before averaging anything.

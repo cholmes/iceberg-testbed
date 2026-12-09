@@ -10,6 +10,18 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `thumbnail` | thumbnail | [2020 Census Counts — Blocks rendered with the default style](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/thumbnail.png) | 90.0 kB |
+| `blocks-tiles` | visual | [2020 Census Counts — Blocks (PMTiles)](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/blocks.pmtiles) | 7,067.1 MB |
+| `styles/black-share` | style | [Black share](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/black-share.json) | 2.1 kB |
+| `styles/default` | style, default | [Population density](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/default.json) | 1.9 kB |
+| `styles/hispanic-share` | style | [Hispanic or Latino share](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/hispanic-share.json) | 2.2 kB |
+| `styles/vacancy` | style | [Vacant housing units](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/vacancy.json) | 2.2 kB |
+| `styles/white-share` | style | [White, non-Hispanic share](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/styles/white-share.json) | 2.2 kB |
+
 ## Provenance
 
 [data.census.gov — the authoritative source for this data](https://data.census.gov/).

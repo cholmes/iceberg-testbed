@@ -10,6 +10,16 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `style-default` | style, default | [Fire detections, last 7 days (density)](https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/default.json) | 2.4 kB |
+| `style-avg-frp` | style | [Fire radiative power, last 7 days (average)](https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/avg-frp.json) | 2.4 kB |
+| `style-day-night` | style | [Day and night, last 7 days](https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/day-night.json) | 1.8 kB |
+| `pmtiles` | visual, data | [Fire detections, aggregate bands plus raw points](https://data.source.coop/portolan-mirrors/firms-catalog/detections/fire-latest.pmtiles) | 34.2 MB |
+| `thumbnail` | thumbnail | [Global fire detection density, rendered from the default style](https://data.source.coop/portolan-mirrors/firms-catalog/detections/detections.thumb.jpg) | 64.6 kB |
+
 ## Provenance
 
 [NASA FIRMS (upstream source)](https://firms.modaps.eosdis.nasa.gov/).

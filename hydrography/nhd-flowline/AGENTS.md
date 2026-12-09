@@ -67,6 +67,14 @@ LIMIT 5;
 
 Returns 5 rows; the first is GNIS_Name = South Yuba River, FCode = 46000, Description = Stream/River, length_km = 0.005.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `nhd-flowline-tiles` | visual | [NHDPlus HR flowlines, hydrologic region 18 (California): vector tiles](./nhd-flowline.pmtiles) | 617.3 MB |
+| `styles/default` | style, default | [NHDPlus HR flowlines, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 453 B |
+
 ## Related collections
 
 - [NHDPlus HR flowline value-added attributes, hydrologic region 18 (California)](../nhdplus-flowline-vaa/collection.json)

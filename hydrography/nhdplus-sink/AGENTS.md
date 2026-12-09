@@ -54,6 +54,15 @@ LIMIT 5;
 
 Returns 5 rows; the first is PurpCode = SC, StatusFlag = N, catchment_sq_km = 354.93.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `nhdplus-sink-tiles` | visual | [NHDPlus HR sinks, hydrologic region 18 (California): vector tiles](./nhdplus-sink.pmtiles) | 1.0 MB |
+| `styles/default` | style, default | [NHDPlus HR sinks, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 463 B |
+| `thumbnail` | thumbnail | [NHDPlus HR sinks, hydrologic region 18 (California): thumbnail](./nhdplus-sink.thumb.jpg) | 28.4 kB |
+
 ## Related collections
 
 - [NHDPlus HR catchments, hydrologic region 18 (California)](../nhdplus-catchment/collection.json)

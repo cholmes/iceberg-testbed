@@ -127,3 +127,7 @@ The values these columns hold, as the publisher's code list defines them.
 - `medium`: 357
 - `no route`: 370
 - `very high (within meters)`: 176
+
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `lines`, `multilinestring`, `wide-schema`, `date`, `boolean`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.

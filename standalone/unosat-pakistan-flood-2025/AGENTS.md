@@ -10,6 +10,14 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `fl20250630pak-water-extent-tiles` | visual | [Vector tiles (PMTiles)](https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/fl20250630pak-water-extent.pmtiles) | 136.1 MB |
+| `styles/default` | style, default | [Water extent by Water_Class](https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/styles/default.json) | 887 B |
+| `thumbnail` | thumbnail | [Thumbnail](https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/fl20250630pak-water-extent.thumb.jpg) | 129.0 kB |
+
 ## Provenance
 
 [Original source](https://data.humdata.org/dataset/satellite-detected-flood-extent-in-punjab-province-pakistan-10-july-2025).

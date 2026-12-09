@@ -69,6 +69,10 @@ No page opened defines these; the query beside each one is where its description
 SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu4) WHERE column_name = 'geometry'
 ```
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `polygons`, `tiny`, `watershed-boundary`, `california`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - Thirteen rows, ten of which are region 18's own. The other three are the neighbouring subregions the HU4 geodatabases carry across the boundary, and the group does not cover them fully at any level.

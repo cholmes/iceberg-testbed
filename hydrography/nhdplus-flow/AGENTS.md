@@ -57,6 +57,12 @@ LIMIT 5;
 
 Returns 3 rows; the first is reach = Kings River, flows_into = 50001000068767, Direction = 709.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+
 ## Related collections
 
 - [NHDPlus HR flowlines, hydrologic region 18 (California)](../nhd-flowline/collection.json)

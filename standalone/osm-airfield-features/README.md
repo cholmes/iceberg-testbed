@@ -89,3 +89,7 @@ The values these columns hold, as the publisher's code list defines them.
 - `area`: 114971
 - `line`: 380880
 - `point`: 31442
+
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `mixed-geometry`, `map-column`, `timestamp`, `share-alike`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.

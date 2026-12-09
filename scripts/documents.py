@@ -655,6 +655,62 @@ def read_it_section(name: str, doc: dict) -> list[str]:
 # ------------------------------------------------------------- the documents
 
 
+def megabytes(size: int) -> str:
+    """A file size a reader can judge, in the unit that fits it."""
+    if size >= 1_000_000:
+        return f"{size / 1_000_000:,.1f} MB"
+    if size >= 1_000:
+        return f"{size / 1_000:,.1f} kB"
+    return f"{size} B"
+
+
+def exercises_section(doc: dict) -> list[str]:
+    """What this table was put in the catalog to test, from its keywords.
+
+    The keywords were chosen per table to name the reader property it
+    exercises, and they are the one generated statement that differs
+    between two tables with the same schema.
+    """
+    words = [k for k in doc.get("keywords", []) if k not in layout.group_names()]
+    if not words:
+        return []
+    return [
+        "## What this table exercises",
+        "",
+        "The collection's own `keywords`: "
+        + ", ".join(f"`{w}`" for w in words)
+        + ". They name the reader properties this table was chosen for, so a "
+        "client that fails here fails on one of them.",
+    ]
+
+
+def assets_section(doc: dict) -> list[str]:
+    """Everything published beside the table, with its size.
+
+    The tiles, styles and thumbnail are the source catalog's, referenced in
+    place. A reader that wants to draw the data uses these rather than
+    rendering the table.
+    """
+    rows = []
+    for key, asset in doc.get("assets", {}).items():
+        if "data" in (asset.get("roles") or []) and key == "iceberg":
+            continue
+        size = asset.get("file:size")
+        rows.append(
+            [
+                cell(f"`{key}`"),
+                cell(", ".join(asset.get("roles") or []) or "none"),
+                cell(link(asset.get("title") or key, asset["href"])),
+                cell(megabytes(size) if size else ""),
+            ]
+        )
+    if not rows:
+        return []
+    return ["## Published beside the table", ""] + table(
+        ["Asset", "Roles", "What it is", "Size"], rows, align="---r"
+    )
+
+
 def collection_readme(name: str) -> str:
     doc = collection(name)
     text = authored(name)
@@ -693,6 +749,10 @@ def collection_readme(name: str) -> str:
         out += render_example(example) + [""]
 
     out += schema_section(name, doc) + [""]
+
+    exercises = exercises_section(doc)
+    if exercises:
+        out += exercises + [""]
 
     if text.get("limitations"):
         out += ["## Known limitations", ""] + bullets(text["limitations"]) + [""]
@@ -746,6 +806,10 @@ def collection_agents(name: str) -> str:
 
     for note in text.get("readme_notes", []) or []:
         out += [f"## {note['title']}", "", note["text"].strip(), ""]
+
+    assets = assets_section(doc)
+    if assets:
+        out += assets + [""]
 
     related = related_section(doc)
     if related:

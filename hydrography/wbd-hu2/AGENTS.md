@@ -52,6 +52,15 @@ ORDER BY subregions DESC;
 
 Returns 3 rows; the first is region = California Region, subregions = 10.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `wbd-hu2-tiles` | visual | [Watershed Boundary Dataset HU2 regions touching region 18 (California): vector tiles](./wbd-hu2.pmtiles) | 1.5 MB |
+| `styles/default` | style, default | [Watershed Boundary Dataset HU2 regions touching region 18 (California): default MapLibre style](./styles/default.json) | 454 B |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU2 regions touching region 18 (California): thumbnail](./wbd-hu2.thumb.jpg) | 9.9 kB |
+
 ## Related collections
 
 - [Watershed Boundary Dataset HU4 subregions, region 18 (California)](../wbd-hu4/collection.json)

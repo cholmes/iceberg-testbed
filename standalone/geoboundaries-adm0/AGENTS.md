@@ -10,6 +10,17 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `pmtiles` | visual, data | [Country Boundaries, vector tiles to zoom 6](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/adm0.pmtiles) | 7.1 MB |
+| `style-default` | style, default | [Country area](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/default.json) | 1.0 kB |
+| `style-status` | style | [Recognized boundary or disputed area](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/status.json) | 843 B |
+| `style-adm1-units` | style | [First-level units per country](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/adm1-units.json) | 968 B |
+| `style-compactness` | style | [Outline compactness](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/compactness.json) | 966 B |
+| `thumbnail` | thumbnail | [Country Boundaries, rendered from the default style](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/adm0.thumb.png) | 201.2 kB |
+
 ## Provenance
 
 [geoBoundaries CGAZ downloads (upstream source)](https://www.geoboundaries.org/globalDownloads.html).

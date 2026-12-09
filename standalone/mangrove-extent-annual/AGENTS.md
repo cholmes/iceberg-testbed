@@ -10,6 +10,14 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `extent-1985-2025-tiles` | visual | [Vector tiles of the 1985 and 2025 extent](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/extent-1985-2025.pmtiles) | 428.5 MB |
+| `styles/default` | style, default | [Mangroves in 1985 and 2025](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/styles/default.json) | 716 B |
+| `thumbnail` | thumbnail | [Thumbnail](https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/thumbnail.png) | 136.5 kB |
+
 ## Provenance
 
 [Original source](https://zenodo.org/records/21346457).

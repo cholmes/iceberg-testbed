@@ -10,6 +10,17 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `pmtiles` | visual, data | [Second-Level Administrative Boundaries, vector tiles to zoom 9](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/adm2.pmtiles) | 101.4 MB |
+| `style-default` | style, default | [Second-level unit area](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/styles/default.json) | 1.0 kB |
+| `style-units-per-country` | style | [Second-level units in this country](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/styles/units-per-country.json) | 981 B |
+| `style-source-level` | style | [What each polygon really is](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/styles/source-level.json) | 912 B |
+| `style-compactness` | style | [Outline compactness](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/styles/compactness.json) | 966 B |
+| `thumbnail` | thumbnail | [Second-Level Administrative Boundaries, rendered from the default style](https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/adm2.thumb.png) | 684.4 kB |
+
 ## Provenance
 
 [geoBoundaries CGAZ downloads (upstream source)](https://www.geoboundaries.org/globalDownloads.html).

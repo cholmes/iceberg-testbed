@@ -57,6 +57,15 @@ LIMIT 5;
 
 Returns 5 rows; the first is HUC12 = 180200010500, Name = Goose Lake, PurpCode = SH.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `wbd-hu12-tiles` | visual | [Watershed Boundary Dataset HU12 subwatersheds, region 18 (California): vector tiles](./wbd-hu12.pmtiles) | 23.6 MB |
+| `styles/default` | style, default | [Watershed Boundary Dataset HU12 subwatersheds, region 18 (California): default MapLibre style](./styles/default.json) | 457 B |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU12 subwatersheds, region 18 (California): thumbnail](./wbd-hu12.thumb.jpg) | 18.9 kB |
+
 ## Related collections
 
 - [Watershed Boundary Dataset HU10 watersheds, region 18 (California)](../wbd-hu10/collection.json)

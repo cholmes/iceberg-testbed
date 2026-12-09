@@ -10,6 +10,18 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 Longitude and latitude on WGS 84, so a bbox filter is in degrees and a distance in degrees is not a distance in metres: project before measuring.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `pmtiles` | visual | [FOCA aerodromes, PMTiles (layer: ch-foca-aerodromes)](https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/ch-foca-aerodromes.pmtiles) | 83.7 kB |
+| `style-type` | style, default | [Type of aerodrome](https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/styles/type.json) | 2.3 kB |
+| `style-runway-surface` | style | [Runway surface](https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/styles/runway-surface.json) | 1.7 kB |
+| `style-access` | style | [Public, private or military](https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/styles/access.json) | 1.9 kB |
+| `style-elevation` | style | [Elevation (metres, unit undocumented)](https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/styles/elevation.json) | 2.5 kB |
+| `style-ourairports-match` | style | [Match to OurAirports](https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/styles/ourairports-match.json) | 2.4 kB |
+| `thumbnail` | thumbnail | [Thumbnail rendered from the default style](https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/thumbnail.png) | 24.7 kB |
+
 ## Provenance
 
 [FOCA (BAZL) Civil and military aerodromes, geo.admin.ch (original source)](https://opendata.swiss/en/dataset/zivile-und-militarische-flugplatze).

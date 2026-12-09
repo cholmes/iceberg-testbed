@@ -51,6 +51,15 @@ LIMIT 5;
 
 Returns 5 rows; the first is subregion = Northern Mojave-Mono Lake, basin = Northern Mojave, area_sq_km = 61937.0.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `wbd-hu6-tiles` | visual | [Watershed Boundary Dataset HU6 basins, region 18 (California): vector tiles](./wbd-hu6.pmtiles) | 1.8 MB |
+| `styles/default` | style, default | [Watershed Boundary Dataset HU6 basins, region 18 (California): default MapLibre style](./styles/default.json) | 454 B |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU6 basins, region 18 (California): thumbnail](./wbd-hu6.thumb.jpg) | 13.7 kB |
+
 ## Related collections
 
 - [Watershed Boundary Dataset HU8 subbasins, region 18 (California)](../wbd-hu8/collection.json)

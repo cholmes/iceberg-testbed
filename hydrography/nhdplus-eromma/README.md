@@ -83,6 +83,10 @@ The values these columns hold, as the publisher's code list defines them.
 - `0`: Not gage-adjusted (1,858,548 rows here)
 - `1`: Gage-adjusted (12,979 rows here)
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `no-geometry`, `large`, `attribute-table`, `california`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - These are modelled values, not measurements. A reach with no gauge anywhere near it carries the same column as a reach below a gauged dam, and nothing in the row says which. `GageAdjMA` and `GageIDMA` are where a gauge was used.

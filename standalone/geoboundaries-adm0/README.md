@@ -50,3 +50,7 @@ The values these columns hold, as the publisher's code list defines them.
 
 - `ADM0`: 198
 - `DISP`: 20
+
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `polygons`, `huge-geometries`, `few-rows`, `antimeridian`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.

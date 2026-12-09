@@ -70,6 +70,10 @@ No page opened defines these; the query beside each one is where its description
 SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu2) WHERE column_name = 'geometry'
 ```
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `polygons`, `tiny`, `watershed-boundary`, `california`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - The polygons are the whole regions, not the part inside California. The Pacific Northwest polygon in this table is 836,517 square kilometres and almost none of it drains through region 18. An area sum over this table is not the area of anything this catalog covers.

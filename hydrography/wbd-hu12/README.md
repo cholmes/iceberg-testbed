@@ -137,6 +137,10 @@ SELECT count(*) AS hu12_matching_sh_sinks FROM hydro.nhdplus_hr.wbd_hu12 w JOIN 
 SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu12) WHERE column_name = 'geometry'
 ```
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `polygons`, `medium`, `watershed-boundary`, `california`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - `ToHUC` is not always a HUC12. 74 rows carry `OCEAN` and 143 carry `CLOSED BASIN`. TM 11-A3 also documents `CANADA` and `MEXICO`, which do not occur in this California-only region. A join on `ToHUC` has to exclude the sentinels or it silently drops the coast and the closed basins, which is most of what is hydrologically interesting here.

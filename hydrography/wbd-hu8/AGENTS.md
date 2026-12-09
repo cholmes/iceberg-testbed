@@ -60,6 +60,15 @@ LIMIT 5;
 
 Returns 5 rows; the first is subbasin = Middle San Joaquin-Lower Chowchilla, waterbodies = 3869.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `wbd-hu8-tiles` | visual | [Watershed Boundary Dataset HU8 subbasins, region 18 (California): vector tiles](./wbd-hu8.pmtiles) | 4.1 MB |
+| `styles/default` | style, default | [Watershed Boundary Dataset HU8 subbasins, region 18 (California): default MapLibre style](./styles/default.json) | 454 B |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU8 subbasins, region 18 (California): thumbnail](./wbd-hu8.thumb.jpg) | 20.1 kB |
+
 ## Related collections
 
 - [NHDPlus HR flowlines, hydrologic region 18 (California)](../nhd-flowline/collection.json)

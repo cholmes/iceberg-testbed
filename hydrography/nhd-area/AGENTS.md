@@ -54,6 +54,15 @@ LIMIT 5;
 
 Returns 5 rows; the first is GNIS_Name = Pacific Ocean, area_sq_km = 3738.454, FCode = 44500.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `nhd-area-tiles` | visual | [NHD area features, hydrologic region 18 (California): vector tiles](./nhd-area.pmtiles) | 18.1 MB |
+| `styles/default` | style, default | [NHD area features, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 457 B |
+| `thumbnail` | thumbnail | [NHD area features, hydrologic region 18 (California): thumbnail](./nhd-area.thumb.jpg) | 18.5 kB |
+
 ## Related collections
 
 - [NHDPlus HR flowlines, hydrologic region 18 (California)](../nhd-flowline/collection.json)

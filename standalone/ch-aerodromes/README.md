@@ -95,3 +95,7 @@ The values these columns hold, as the publisher's code list defines them.
 - `nearest within 5 km`: 2
 - `null (no match)`: 7
 - `within 150 m`: 3
+
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `points`, `tiny`, `one-row-group`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.

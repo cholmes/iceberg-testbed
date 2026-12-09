@@ -60,6 +60,15 @@ LIMIT 5;
 
 Returns 5 rows; the first is Description = Lake/Pond: Hydrographic Category = Perennial, waterbodies = 51204.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
+| `nhd-waterbody-tiles` | visual | [NHD waterbodies, hydrologic region 18 (California): vector tiles](./nhd-waterbody.pmtiles) | 51.7 MB |
+| `styles/default` | style, default | [NHD waterbodies, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 472 B |
+| `thumbnail` | thumbnail | [NHD waterbodies, hydrologic region 18 (California): thumbnail](./nhd-waterbody.thumb.jpg) | 15.4 kB |
+
 ## Related collections
 
 - [NHDPlus HR flowlines, hydrologic region 18 (California)](../nhd-flowline/collection.json)

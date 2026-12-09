@@ -10,6 +10,15 @@ There is no catalog server over this table. A reader takes [its `metadata.json`]
 A projected system, so coordinates are in its own linear unit rather than in degrees. A bbox read from the manifest bounds is in that unit too, and reprojecting is the consumer's job: DuckDB's `ST_Transform` with the spatial extension loaded does it.
 The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the writer is the reason, and the catalog root's README says what it costs.
 
+## Published beside the table
+
+| Asset | Roles | What it is | Size |
+| --- | --- | --- | ---: |
+| `flood-zones-tiles` | visual, data | [flood-zones (vector tiles)](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/flood-zones.pmtiles) | 5.5 MB |
+| `styles/default` | style, default | [FEMA Flood Zones, 2009 by flood zone](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/styles/default.json) | 1.2 kB |
+| `styles/sfha` | style | [FEMA Flood Zones, 2009: special flood hazard area](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/styles/sfha.json) | 924 B |
+| `thumbnail` | thumbnail | [FEMA Flood Zones, 2009: thumbnail](https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/flood-zones.thumb.jpg) | 78.7 kB |
+
 ## Provenance
 
 [Original source](https://eh-gis.ehamptonny.gov/arcgis/rest/services/MapServiceForOpenGov/MapServer/36).

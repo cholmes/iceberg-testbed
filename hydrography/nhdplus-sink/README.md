@@ -104,6 +104,10 @@ No page opened defines these; the query beside each one is where its description
 SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.nhdplus_sink) WHERE column_name = 'geometry'
 ```
 
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `points`, `medium`, `california`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
+
 ## Known limitations
 
 - A sink's catchment is in `nhdplus-catchment` with `SourceFC = 'NHDPlusSink'`, 1,865 rows. Joining this table to `nhd-flowline` on `NHDPlusID` matches nothing, by design: a sink is where there is no flowline.

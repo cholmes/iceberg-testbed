@@ -68,3 +68,7 @@ The values these columns hold, as the publisher's code list defines them.
 
 - `(blank space)`: 2148
 - `FEET`: 2648
+
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `polygons`, `projected-crs`, `epsg-2263`, `us-survey-foot`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.

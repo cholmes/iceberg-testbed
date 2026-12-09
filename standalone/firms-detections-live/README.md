@@ -84,3 +84,7 @@ The values these columns hold, as the publisher's code list defines them.
 - `2`: other static land source (gas flares, industrial heat)
 - `3`: offshore
 - `null`: not attributed (every near-real-time row)
+
+## What this table exercises
+
+The collection's own `keywords`: `versioned`, `snapshots`, `time-travel`, `append-only`, `points`, `growing`, `scheduled`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.

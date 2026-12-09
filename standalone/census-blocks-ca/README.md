@@ -56,3 +56,7 @@ Returns 3 rows; the first is geoid = 060371392001007, state = CA, pop_total = 99
 | `aland_sqkm` | `double` | Land area in square kilometres, rounded to 3 decimals. `ALAND20 / 1e6` from the TIGER/Line 2024 block file. Land only: water area is excluded, which is what makes it the right denominator for population density. | [data.source.coop: us-census-catalog](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json) |
 | `geometry` | `geometry(OGC:CRS84)` | Boundary polygon (Polygon or MultiPolygon), WKB-encoded, in EPSG:4326 / OGC:CRS84 — the GeoParquet default CRS, written as an omitted `crs` key. TIGER/Line 2024 `TABBLOCK20`, which is **not** shoreline-clipped: a coastal block extends to the 3-mile limit. Generalized for mapping and point-in-polygon work, not for legal-boundary or precise-area work. | [table:columns.geometry](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json) |
 | `bbox` | `struct` | GeoParquet 1.1 covering struct (`xmin`, `ymin`, `xmax`, `ymax`) for the row's geometry, with row-group statistics, so a spatial filter can skip most of the file over the network. Written by geoparquet-io, not by the Census Bureau. | [table:columns.bbox](https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json) |
+
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `polygons`, `large`, `dense`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.

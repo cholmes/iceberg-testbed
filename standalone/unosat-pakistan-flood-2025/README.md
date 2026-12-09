@@ -111,3 +111,7 @@ The values these columns hold, as the publisher's code list defines them.
 - `6`: SPOT5
 - `7`: ALOS Palsar WB1
 - `8`: ASAR APP
+
+## What this table exercises
+
+The collection's own `keywords`: `single-snapshot`, `polygons`, `huge-geometries`, `timestamptz`, `few-rows`. They name the reader properties this table was chosen for, so a client that fails here fails on one of them.
