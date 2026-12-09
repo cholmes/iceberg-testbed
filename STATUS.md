@@ -1,6 +1,6 @@
 # Status
 
-Last checked 2026-12-04, with `node scripts/check-tables.mjs`.
+Last checked 2026-12-08, with `node scripts/check-tables.mjs`.
 
 | Table | metadata.json | CORS | Snapshots | Current snapshot | Range read of the manifest list | Note |
 | ----- | ------------- | ---- | --------: | ---------------- | ------------------------------- | ---- |
