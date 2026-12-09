@@ -2,3 +2,5 @@ build/
 .venv/
 __pycache__/
 .env
+hydrography/*/*.pmtiles
+hydrography/*/*.thumb.jpg
