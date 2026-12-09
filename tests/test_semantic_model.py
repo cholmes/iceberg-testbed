@@ -6,7 +6,18 @@ import yaml
 import layout
 import semantic_model
 
+#: `semantic_model.build()` reads each table's Iceberg metadata out of
+#: `build/`, which is not in git. Every test that builds the document carries
+#: this marker, so the suite is green on a fresh clone and in CI, where the
+#: tables have not been built. Three tests below already guarded themselves
+#: the same way inline; the rest had no guard and failed rather than skipping.
+needs_tables = pytest.mark.skipif(
+    not (layout.build_dir("nhd-flowline") / "metadata").exists(),
+    reason="the hydrography tables are not built in this tree",
+)
 
+
+@needs_tables
 def test_the_document_has_only_the_four_top_level_keys_ossie_requires():
     doc = semantic_model.build("hydrography")
     assert list(doc) == ["version", "name", "description", "datasets", "relationships"]
@@ -14,6 +25,7 @@ def test_the_document_has_only_the_four_top_level_keys_ossie_requires():
     assert doc["name"] == "nhdplus_hr"
 
 
+@needs_tables
 def test_every_table_in_the_group_is_a_dataset_named_with_underscores():
     doc = semantic_model.build("hydrography")
     assert {d["name"] for d in doc["datasets"]} == {
@@ -21,6 +33,7 @@ def test_every_table_in_the_group_is_a_dataset_named_with_underscores():
     assert all(d["source"].startswith("nhdplus_hr.") for d in doc["datasets"])
 
 
+@needs_tables
 def test_a_primary_key_appears_only_where_one_is_declared():
     by_name = {d["name"]: d for d in semantic_model.build("hydrography")["datasets"]}
     assert by_name["nhd_flowline"]["primary_key"] == ["NHDPlusID"]
@@ -44,6 +57,7 @@ def test_no_expression_uses_the_unportable_substr():
             assert not re.search(r"\bSUBSTR\s*\(", f["expression"]["sql"], re.I)
 
 
+@needs_tables
 def test_every_relation_becomes_one_relationship_on_field_names():
     doc = semantic_model.build("hydrography")
     assert len(doc["relationships"]) == 26
@@ -53,6 +67,7 @@ def test_every_relation_becomes_one_relationship_on_field_names():
                  "cardinality": "ManyToOne", "ai_context": r["ai_context"]}
 
 
+@needs_tables
 def test_every_relationship_cardinality_is_one_ossie_allows():
     for r in semantic_model.build("hydrography")["relationships"]:
         assert r["cardinality"] in ("ManyToOne", "OneToOne", "OneToMany")
@@ -74,6 +89,7 @@ def test_a_group_with_no_rest_catalog_is_refused_by_name():
         semantic_model.build("standalone")
 
 
+@needs_tables
 def test_the_written_file_lands_where_layout_says_and_names_the_schema(tmp_path, monkeypatch):
     # Redirect only the write destination to tmp_path; read_relations() and
     # build_dir() still need to resolve to the real repo's scripts/relations.json
