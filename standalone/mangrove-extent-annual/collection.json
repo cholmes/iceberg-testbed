@@ -1,0 +1,171 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+  ],
+  "id": "mangrove-extent-annual",
+  "title": "Annual mangrove extent, vector",
+  "description": "Past releases as snapshots: each year's mangrove extent replaces the last, so time travel shows the 2023, 2024 or 2025 extent.\n\n**Source.** Annual mangrove extent, vector. Mangrove extent polygons for each year from 1985 to 2025, 1.07 to 1.55 million polygons per year, with the country each polygon falls in. The GeoParquet is partitioned by year: `s3://portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/year=*/*.parquet`. Read AGENTS.md before you query.\n\n**The table, as written.** 1,551,714 rows (4,242,368 before deletes) in 25 data files (616.2 MB, 341 row groups, SNAPPY). Geometry column `geom` of type `geometry(EPSG:4326)`, holding polygon. 5 top-level columns. 3 snapshots, 16 delete files in the current one. 25 of 25 data files carry geometry bounds in the manifest.\n\n**Snapshots, oldest first.**\n\n1. `7565244709429661446` (append, 1,336,854 rows): Create the table and load the 2023 global mangrove extent.\n2. `6088198388088520969` (overwrite, 1,353,800 rows): Replace the whole extent with the 2024 release: every prior row retired by a deletion vector, 2024 written fresh.\n3. `3028697894555241263` (overwrite, 1,551,714 rows): Replace the whole extent with the 2025 release: every prior row retired by a deletion vector, 2025 written fresh.",
+  "keywords": [
+    "standalone",
+    "versioned",
+    "snapshots",
+    "time-travel",
+    "overwrite",
+    "polygons",
+    "annual-releases"
+  ],
+  "license": "CC-BY-4.0",
+  "providers": [
+    {
+      "name": "Global Mangrove Watch",
+      "description": "Bunting et al. (Aberystwyth University, Wetlands International, and partners) produced the v4.1.12 timeseries and published it on Zenodo under CC BY 4.0.",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.globalmangrovewatch.org"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "description": "Maintains this Portolan mirror: the COG mosaics, GeoParquet, PMTiles, tidy statistics tables, styles, and documentation.",
+      "roles": [
+        "host"
+      ],
+      "url": "https://source.coop/portolan-mirrors/global-mangrove-watch"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -179.992185,
+          -38.906764,
+          180.0,
+          34.635139
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "1985-01-01T00:00:00Z",
+          "2025-12-31T23:59:59Z"
+        ]
+      ]
+    }
+  },
+  "proj:code": "EPSG:4326",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.mangrove_extent_annual",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table/metadata/v3.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "3028697894555241263",
+  "table:primary_geometry": "geom",
+  "table:row_count": 1551714,
+  "table:columns": [
+    {
+      "name": "cntry_iso3",
+      "type": "string"
+    },
+    {
+      "name": "cntry_name",
+      "type": "string"
+    },
+    {
+      "name": "cntry_id",
+      "type": "int"
+    },
+    {
+      "name": "year",
+      "type": "int"
+    },
+    {
+      "name": "geom",
+      "type": "geometry(EPSG:4326)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table/metadata/v3.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "extent-1985-2025-tiles": {
+      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/extent-1985-2025.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles of the 1985 and 2025 extent",
+      "description": "Vector tiles published with the source collection, referenced in place. They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone.",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 428456876,
+      "file:checksum": "1220e609ba355d13f4b244e9fa0e744230609db830b1eef7d4381018ed9ba423a4eb"
+    },
+    "styles/default": {
+      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Mangroves in 1985 and 2025",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "description": "MapLibre style over the collection's PMTiles. The default style of the data browser.",
+      "file:size": 716,
+      "file:checksum": "1220b381571d31515d099793cb34f1f7e75d5cdb90c08519ec48df0d52e753e77341"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/thumbnail.png",
+      "type": "image/png",
+      "title": "Thumbnail",
+      "roles": [
+        "thumbnail"
+      ],
+      "description": "Preview of Ca Mau, Viet Nam: 1985 (orange) under 2025 (green), rendered from the COGs by tools/make_thumbs.py.",
+      "file:size": 136528,
+      "file:checksum": "1220012c5601dbab9249a77fd6aca8c3c9c90fef128d72b96bf3a696f2a2b051d99e"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Standalone tables"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/",
+      "title": "License"
+    }
+  ]
+}

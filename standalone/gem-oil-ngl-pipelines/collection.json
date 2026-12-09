@@ -1,0 +1,416 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+  ],
+  "id": "gem-oil-ngl-pipelines",
+  "title": "Global Oil Infrastructure Tracker: oil and NGL pipelines (June 2026)",
+  "description": "Lines rather than polygons or points, in a wide table: 54 columns, with DATE and BOOLEAN among them.\n\n**Source.** Global Oil Infrastructure Tracker: oil and NGL pipelines (June 2026). Oil and NGL pipelines, mirrored from [Global Energy Monitor's](https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/) Global Oil Infrastructure Tracker, June 2026 release. GEM's tracker catalogs midstream oil and natural gas liquids transmission pipeline infrastructure, with asset-level data and routes for operating and in-development projects worldwide, in a tracker separate from the gas pipelines, LNG terminals and LNG carriers GEM groups into its Global Gas Infrastructure Tracker. Each row is one pipeline project or segment (1,926 rows); 1,555 have a drawn route and 371 do not, because GEM tracks projects whose route is unavailable. Columns carry status, fuel (oil or NGL), capacity (reported unit and BOE/d), length, diameter, owners and parents, start and end places, and GEM's route accuracy. Use `project_id` to join to GEM's ownership data. Route precision varies from traced alignments to straight lines between endpoints. Open it in the [data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json). Read AGENTS.md before querying: it lists the quirks and tested DuckDB queries. This mirror holds the **June 2026** release of the pipeline data. GEM updates this tracker periodically; check the [tracker page](https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/) for a newer release. The repository's weekly release check opens an issue when one appears.\n\n**The table, as written.** 1,926 rows in 1 data file (18.6 MB, 1 row group, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding multilinestring. 54 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.",
+  "keywords": [
+    "standalone",
+    "single-snapshot",
+    "lines",
+    "multilinestring",
+    "wide-schema",
+    "date",
+    "boolean"
+  ],
+  "license": "CC-BY-4.0",
+  "providers": [
+    {
+      "name": "Global Energy Monitor",
+      "description": "Non-profit research organization that builds the Global Energy Monitor trackers, asset-level databases of energy infrastructure researched from government, company and media sources and checked by regional researchers. Producer and licensor of all data here.",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://globalenergymonitor.org/"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "description": "Republishes the GEM tracker releases as cloud-native GeoParquet and PMTiles with documentation and map styles. Converts formats, builds point geometry from GEM's own coordinates and renames columns to snake_case; adds no records and changes no values.",
+      "roles": [
+        "processor",
+        "host"
+      ],
+      "url": "https://github.com/portolan-mirrors/global-energy-monitor-catalog"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -152.05157,
+          -52.215654,
+          174.361454,
+          73.509934
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2026-06-01T00:00:00Z",
+          "2026-06-01T00:00:00Z"
+        ]
+      ]
+    }
+  },
+  "proj:code": "OGC:CRS84",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.gem_oil_ngl_pipelines",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table/metadata/7df9ffd9-0667-42b3-9b63-50c2cbd7ad72.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "2960612394375857618",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 1926,
+  "table:columns": [
+    {
+      "name": "project_id",
+      "type": "string"
+    },
+    {
+      "name": "fuel",
+      "type": "string"
+    },
+    {
+      "name": "start_state_province",
+      "type": "string"
+    },
+    {
+      "name": "start_prefecture_district",
+      "type": "string"
+    },
+    {
+      "name": "end_state_province",
+      "type": "string"
+    },
+    {
+      "name": "countries_or_areas",
+      "type": "string"
+    },
+    {
+      "name": "wiki",
+      "type": "string"
+    },
+    {
+      "name": "pipeline_name",
+      "type": "string"
+    },
+    {
+      "name": "segment_name",
+      "type": "string"
+    },
+    {
+      "name": "status",
+      "type": "string"
+    },
+    {
+      "name": "owner",
+      "type": "string"
+    },
+    {
+      "name": "parent",
+      "type": "string"
+    },
+    {
+      "name": "owner_entity_ids",
+      "type": "string"
+    },
+    {
+      "name": "proposal_year",
+      "type": "int"
+    },
+    {
+      "name": "construction_year",
+      "type": "int"
+    },
+    {
+      "name": "diameter",
+      "type": "string"
+    },
+    {
+      "name": "diameter_units",
+      "type": "string"
+    },
+    {
+      "name": "start_year1",
+      "type": "int"
+    },
+    {
+      "name": "start_year2",
+      "type": "int"
+    },
+    {
+      "name": "start_year3",
+      "type": "int"
+    },
+    {
+      "name": "cancelled_year",
+      "type": "int"
+    },
+    {
+      "name": "delay_type",
+      "type": "string"
+    },
+    {
+      "name": "stop_year",
+      "type": "int"
+    },
+    {
+      "name": "shelved_year",
+      "type": "int"
+    },
+    {
+      "name": "capacity",
+      "type": "double"
+    },
+    {
+      "name": "capacity_units",
+      "type": "string"
+    },
+    {
+      "name": "capacity_boed",
+      "type": "double"
+    },
+    {
+      "name": "length_known",
+      "type": "double"
+    },
+    {
+      "name": "length_known_units",
+      "type": "string"
+    },
+    {
+      "name": "length_known_km",
+      "type": "double"
+    },
+    {
+      "name": "length_estimate_km",
+      "type": "double"
+    },
+    {
+      "name": "length_merged_km",
+      "type": "double"
+    },
+    {
+      "name": "fuel_source",
+      "type": "string"
+    },
+    {
+      "name": "start_location",
+      "type": "string"
+    },
+    {
+      "name": "start_country_or_area",
+      "type": "string"
+    },
+    {
+      "name": "start_sub_region",
+      "type": "string"
+    },
+    {
+      "name": "start_region",
+      "type": "string"
+    },
+    {
+      "name": "end_location",
+      "type": "string"
+    },
+    {
+      "name": "end_prefecture_district",
+      "type": "string"
+    },
+    {
+      "name": "end_country_or_area",
+      "type": "string"
+    },
+    {
+      "name": "cost_usd",
+      "type": "double"
+    },
+    {
+      "name": "end_region",
+      "type": "string"
+    },
+    {
+      "name": "cost_euro",
+      "type": "double"
+    },
+    {
+      "name": "other_language_primary_pipeline_name",
+      "type": "string"
+    },
+    {
+      "name": "end_sub_region",
+      "type": "string"
+    },
+    {
+      "name": "route_type",
+      "type": "string"
+    },
+    {
+      "name": "route_accuracy",
+      "type": "string"
+    },
+    {
+      "name": "cost",
+      "type": "double"
+    },
+    {
+      "name": "cost_units",
+      "type": "string"
+    },
+    {
+      "name": "last_updated",
+      "type": "date"
+    },
+    {
+      "name": "diameter_max_mm",
+      "type": "double"
+    },
+    {
+      "name": "crosses_border",
+      "type": "boolean"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(OGC:CRS84)"
+    },
+    {
+      "name": "bbox",
+      "type": "struct"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table/metadata/7df9ffd9-0667-42b3-9b63-50c2cbd7ad72.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "pmtiles": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/oil-ngl-pipelines.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Oil and NGL pipelines (PMTiles vector tiles)",
+      "roles": [
+        "visual"
+      ],
+      "file:size": 7582550,
+      "file:checksum": "1220ac8dfa40e0881d3ed0f00161d55ef99aefba47973cbe63d222637e54fb97e593",
+      "pmtiles:layers": [
+        "oil-ngl-pipelines"
+      ],
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+    },
+    "style-pipeline-status": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/pipeline-status.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Pipeline status",
+      "description": "Colour is project status: pale tan cancelled, light peach idle, tan shelved, orange proposed, burnt orange operating, dark orange-brown construction, maroon mothballed, near-black maroon retired; projects under development are drawn on top.",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 4516,
+      "file:checksum": "1220566675b374b30b756aa7a32d74791ec0a20110a8cfd64e67e51a56313bcd3b2e"
+    },
+    "style-fuel": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/fuel.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Fuel: oil or NGL",
+      "description": "Colour is the fuel GEM assigns the pipeline: dark maroon-brown for oil, light peach for natural gas liquids (NGL).",
+      "roles": [
+        "style"
+      ],
+      "file:size": 3719,
+      "file:checksum": "12208f5b0c98867973d21c31af5de4f47f2b4ef4f1581d67b0d3c4e68009ab42fce4"
+    },
+    "style-capacity": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/capacity.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Capacity (barrels of oil equivalent per day)",
+      "description": "Colour is capacity in BOE/d: pale tan under 50,000, then 50,000 to 150,000, 150,000 to 350,000, 350,000 to 750,000, and dark orange-brown 750,000 or more; grey means GEM gives no BOE/d figure.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 4714,
+      "file:checksum": "122053d7359459577654d4c073bb39767792a9b543fc18e9beba3c349ece93555002"
+    },
+    "style-diameter": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/diameter.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Pipe diameter (millimetres)",
+      "description": "Colour is the largest diameter GEM lists, in mm: pale tan under 400, then 400 to 600, 600 to 900, 900 to 1200, and dark orange-brown 1200 or more; grey means no usable diameter.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 4242,
+      "file:checksum": "1220dc165c797762f09e1a77f9b4a306ee0b8f227313ac7f2164a280bebe64f71cb1"
+    },
+    "style-route-accuracy": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/styles/route-accuracy.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "How well is the route known?",
+      "description": "Colour is GEM's route accuracy: maroon and dark orange-brown are traced in GIS or from a reliable source, orange is not a straight line but untraced, and pale tan is a basic point-to-point connection.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 3451,
+      "file:checksum": "122086e9d18aeca7830bacd9f3796289b4891ec3e56107be9e6d4671be1edf6ee91a"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/thumbnail.png",
+      "type": "image/png",
+      "title": "Thumbnail rendered from the default style",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 140329,
+      "file:checksum": "12209f51096df4b5cdc108d17752d5583c46e34bec3ee1a2b8dddf1a3a29679897a2",
+      "description": "Preview image rendered from the default map style."
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Standalone tables"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International"
+    }
+  ]
+}

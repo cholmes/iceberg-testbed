@@ -13,15 +13,9 @@
     },
     {
       "rel": "child",
-      "href": "./single-snapshot/catalog.json",
+      "href": "./standalone/catalog.json",
       "type": "application/json",
-      "title": "Single snapshot"
-    },
-    {
-      "rel": "child",
-      "href": "./versioned/catalog.json",
-      "type": "application/json",
-      "title": "Versioned"
+      "title": "Standalone tables"
     },
     {
       "rel": "child",

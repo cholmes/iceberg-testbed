@@ -1,0 +1,224 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+  ],
+  "id": "geoboundaries-adm0",
+  "title": "CGAZ ADM0 - Country Boundaries",
+  "description": "Few rows, very large geometries: 218 country multipolygons in about 100 MB. Row count says nothing about the cost of a read here.\n\n**Source.** CGAZ ADM0 - Country Boundaries. The 218 country-level polygons of the geoBoundaries CGAZ composite, as GeoParquet 1.1 with bbox covering metadata and spatially sorted into 218 row groups of 1 row -- one country per row group -- so a client pulls one country's geometry in a single range request of about 250 KB instead of downloading 104 MB. A second GeoParquet file, `cgaz_adm0_display.parquet`, carries the same 218 rows in the same order and the same row groups with geometry simplified and buffered outward, 7.5 MB against 104, which brings one country's outline down to about 10 KB. 198 rows are recognized countries and 20 are disputed areas carried as polygons of their own. The outlines come from the US Department of State Large Scale International Boundaries file, dissolved to one polygon per ISO code, and unlike the ADM1 and ADM2 levels they are not simplified: 10.1 million vertices across 218 units. Read the agent guide before querying, and note that CGAZ ADM0 publishes no `shapeID`, so `shapeGroup` is the join key at this level.\n\n**The table, as written.** 218 rows in 3 data files (94.0 MB, 31 row groups, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding multipolygon, polygon. 10 top-level columns. 1 snapshot. 3 of 3 data files carry geometry bounds in the manifest.",
+  "keywords": [
+    "standalone",
+    "single-snapshot",
+    "polygons",
+    "huge-geometries",
+    "few-rows",
+    "antimeridian"
+  ],
+  "license": "CC-BY-4.0",
+  "providers": [
+    {
+      "name": "geoBoundaries, William & Mary geoLab",
+      "description": "The geoBoundaries Global Database of Political Administrative Boundaries, built by the community and William & Mary geoLab. CGAZ composites country submissions against US Department of State international boundaries.",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://www.geoboundaries.org/"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "description": "Republishes the CGAZ release as cloud-native GeoParquet and PMTiles. Adds no boundaries and changes no geometry.",
+      "roles": [
+        "processor",
+        "host"
+      ],
+      "url": "https://github.com/portolan-mirrors/geoboundaries-catalog"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -180.0,
+          -90.0,
+          180.0,
+          83.633392
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2024-04-20T10:23:58Z",
+          "2024-04-20T10:23:58Z"
+        ]
+      ]
+    }
+  },
+  "proj:code": "OGC:CRS84",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.geoboundaries_adm0",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table/metadata/7880e4da-1ebb-40ee-971a-17441ce683d2.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "3506319276217092881",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 218,
+  "table:columns": [
+    {
+      "name": "shapeName",
+      "type": "string"
+    },
+    {
+      "name": "shapeGroup",
+      "type": "string"
+    },
+    {
+      "name": "shapeType",
+      "type": "string"
+    },
+    {
+      "name": "adm1_units",
+      "type": "int"
+    },
+    {
+      "name": "adm2_units",
+      "type": "int"
+    },
+    {
+      "name": "area_km2",
+      "type": "double"
+    },
+    {
+      "name": "perimeter_km",
+      "type": "double"
+    },
+    {
+      "name": "compactness",
+      "type": "double"
+    },
+    {
+      "name": "bbox",
+      "type": "struct"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(OGC:CRS84)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table/metadata/7880e4da-1ebb-40ee-971a-17441ce683d2.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "pmtiles": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/adm0.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Country Boundaries, vector tiles to zoom 6",
+      "roles": [
+        "visual",
+        "data"
+      ],
+      "file:size": 7149725,
+      "file:checksum": "122080b52eeb06a3554bafc79402e99c3e259b5496f215b6726d8bbc6d05c0595dae",
+      "pmtiles:layers": [
+        "adm0"
+      ],
+      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+    },
+    "style-default": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Country area",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 1003,
+      "file:checksum": "122050f15e3aa6ae712ea7ffcd8ee974d3322fd2ea45e16dcd0a204a09fb8680c115"
+    },
+    "style-status": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/status.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Recognized boundary or disputed area",
+      "roles": [
+        "style"
+      ],
+      "file:size": 843,
+      "file:checksum": "122061af4780412849f850763b8810a2253ac21e0320d315c33d9cbcf467aad439d8"
+    },
+    "style-adm1-units": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/adm1-units.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "First-level units per country",
+      "roles": [
+        "style"
+      ],
+      "file:size": 968,
+      "file:checksum": "1220d48058866ae54e9e78494bba8ea0aa122e35be4954c804a312becc2b61567e2e"
+    },
+    "style-compactness": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/styles/compactness.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Outline compactness",
+      "roles": [
+        "style"
+      ],
+      "file:size": 966,
+      "file:checksum": "12206b5e535c4cc56a0cba33c5186e751830173965d160cb6dea04daf236b0bde01f"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/adm0.thumb.png",
+      "type": "image/png",
+      "title": "Country Boundaries, rendered from the default style",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 201219,
+      "file:checksum": "122019f133db0dfa5a5ca4a51be80ecb04362d349e2803f43138a7cd491b7c104023"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Standalone tables"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "license",
+      "href": "https://creativecommons.org/licenses/by/4.0/",
+      "type": "text/html",
+      "title": "Creative Commons Attribution 4.0 International"
+    }
+  ]
+}

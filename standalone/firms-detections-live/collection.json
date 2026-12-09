@@ -1,0 +1,249 @@
+{
+  "type": "Collection",
+  "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
+    "https://stac-extensions.github.io/table/v1.2.0/schema.json",
+    "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
+  ],
+  "id": "firms-detections-live",
+  "title": "Active Fire Detections (MODIS and VIIRS)",
+  "description": "A table that keeps growing: a scheduled workflow appends one snapshot of newer fire detections per run, so the snapshot list is never the same twice.\n\n**Source.** Active Fire Detections (MODIS and VIIRS). Global satellite active fire and thermal anomaly detections from NASA FIRMS, as one year-partitioned GeoParquet 2.0 table of 632,265,577 rows covering 2000 to 2026. Carries MODIS (Terra and Aqua, 1 km) and VIIRS (Suomi-NPP, NOAA-20, NOAA-21, 375 m). Near-real-time rows are appended hourly and replaced by science-quality rows as NASA finalizes them; the `quality` column says which is which. Rows are ordered along a Hilbert curve, so a bounding-box filter prunes row groups; the year in the path is what prunes time. Read from the mirror's rolling 7-day window file (year=<YYYY>/live.parquet), not the 938 MB year archive.\n\n**The table, as written.** 281,201 rows in 1 data file (9.3 MB, 65 row groups, SNAPPY). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding point. 19 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.\n\n**Snapshots, oldest first.**\n\n1. `3062601579892459924` (append, 281,201 rows): Seed the table with the oldest 3 days of the FIRMS rolling 7-day window, Hilbert-ordered.\n\n**Live.** 1 snapshots, 281,201 rows, newest detection 2026-11-21T23:58:00Z, seeded (no append yet).",
+  "keywords": [
+    "standalone",
+    "versioned",
+    "snapshots",
+    "time-travel",
+    "append-only",
+    "points",
+    "growing",
+    "scheduled"
+  ],
+  "license": "CC0-1.0",
+  "providers": [
+    {
+      "name": "NASA LANCE FIRMS",
+      "description": "Fire Information for Resource Management System, part of NASA's Earth Observing System Data and Information System (EOSDIS).",
+      "roles": [
+        "producer",
+        "licensor"
+      ],
+      "url": "https://firms.modaps.eosdis.nasa.gov/"
+    },
+    {
+      "name": "Portolan Mirrors",
+      "roles": [
+        "host"
+      ],
+      "url": "https://github.com/portolan-mirrors/firms-catalog"
+    },
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor"
+      ],
+      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
+      "url": "https://github.com/cholmes/iceberg-testbed"
+    }
+  ],
+  "extent": {
+    "spatial": {
+      "bbox": [
+        [
+          -178.94673,
+          -52.60635,
+          179.94733,
+          71.25701
+        ]
+      ]
+    },
+    "temporal": {
+      "interval": [
+        [
+          "2026-11-19T00:00:00Z",
+          "2026-11-21T23:58:00Z"
+        ]
+      ]
+    }
+  },
+  "proj:code": "OGC:CRS84",
+  "iceberg:catalog_type": "static",
+  "iceberg:authorization_type": "none",
+  "iceberg:table_id": "testbed.firms_detections_live",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table/metadata/v1.metadata.json",
+  "iceberg:format_version": 3,
+  "iceberg:current_snapshot_id": "3062601579892459924",
+  "table:primary_geometry": "geometry",
+  "table:row_count": 281201,
+  "table:columns": [
+    {
+      "name": "acq_datetime",
+      "type": "timestamp"
+    },
+    {
+      "name": "acq_date",
+      "type": "date"
+    },
+    {
+      "name": "sensor",
+      "type": "string"
+    },
+    {
+      "name": "satellite",
+      "type": "string"
+    },
+    {
+      "name": "instrument",
+      "type": "string"
+    },
+    {
+      "name": "quality",
+      "type": "string"
+    },
+    {
+      "name": "version",
+      "type": "string"
+    },
+    {
+      "name": "brightness",
+      "type": "double"
+    },
+    {
+      "name": "bright_t31",
+      "type": "double"
+    },
+    {
+      "name": "bright_ti4",
+      "type": "double"
+    },
+    {
+      "name": "bright_ti5",
+      "type": "double"
+    },
+    {
+      "name": "scan",
+      "type": "double"
+    },
+    {
+      "name": "track",
+      "type": "double"
+    },
+    {
+      "name": "frp",
+      "type": "double"
+    },
+    {
+      "name": "daynight",
+      "type": "string"
+    },
+    {
+      "name": "confidence",
+      "type": "string"
+    },
+    {
+      "name": "confidence_pct",
+      "type": "int"
+    },
+    {
+      "name": "type",
+      "type": "int"
+    },
+    {
+      "name": "geometry",
+      "type": "geometry(OGC:CRS84)"
+    }
+  ],
+  "assets": {
+    "iceberg": {
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table/metadata/v1.metadata.json",
+      "type": "application/vnd.apache.iceberg+json",
+      "title": "Iceberg v3 table metadata",
+      "roles": [
+        "data",
+        "metadata"
+      ]
+    },
+    "style-default": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/default.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Fire detections, last 7 days (density)",
+      "description": "MapLibre style: aggregate cells colored by detection count, with individual detections drawn at high zoom.",
+      "roles": [
+        "style",
+        "default"
+      ],
+      "file:size": 2350,
+      "file:checksum": "122029d42707fe5450bcdfe3e28036178c4f39495f4aa91929caf9d78de4d2a4c618"
+    },
+    "style-avg-frp": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/avg-frp.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Fire radiative power, last 7 days (average)",
+      "description": "MapLibre style: aggregate cells colored by mean fire radiative power in megawatts.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 2353,
+      "file:checksum": "1220fcc009418eef8a3f08066e605ffcf24c2ef47948bd5111dda46bc627c9133e56"
+    },
+    "style-day-night": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/day-night.json",
+      "type": "application/vnd.mapbox.style+json",
+      "title": "Day and night, last 7 days",
+      "description": "MapLibre style: aggregate cells colored by the share of night-time detections, with individual detections colored day or night at high zoom.",
+      "roles": [
+        "style"
+      ],
+      "file:size": 1795,
+      "file:checksum": "12202a66584b597f2b2127d7e2a6efc93122c5184c0b1c7a472c322e5ff0f22c1c69"
+    },
+    "pmtiles": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/fire-latest.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Fire detections, aggregate bands plus raw points",
+      "description": "Vector tiles published with the source collection, referenced in place. They hold the mirror's most recent detections, which overlap this table's window but are not the same rows.",
+      "roles": [
+        "visual",
+        "data"
+      ],
+      "pmtiles:layers": [
+        "aggregate",
+        "features"
+      ],
+      "file:size": 38466202,
+      "file:checksum": "1220d7f3f3c2e5f9c8157c19f1ff8e12408dd4d900e2e7e101981525e19699eded5c"
+    },
+    "thumbnail": {
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/detections.thumb.jpg",
+      "type": "image/jpeg",
+      "title": "Global fire detection density, rendered from the default style",
+      "description": "Render of the default style over the rolling seven-day window.",
+      "roles": [
+        "thumbnail"
+      ],
+      "file:size": 64637,
+      "file:checksum": "1220d7a7dba00968a029dc360e5e41c8924c6caa8d5ae65cfe2c9e6a1b4f585aa490"
+    }
+  },
+  "links": [
+    {
+      "rel": "root",
+      "href": "../../catalog.json",
+      "type": "application/json",
+      "title": "Iceberg testbed"
+    },
+    {
+      "rel": "parent",
+      "href": "../catalog.json",
+      "type": "application/json",
+      "title": "Standalone tables"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
+      "type": "application/json",
+      "title": "The source collection this table was converted from"
+    }
+  ]
+}
