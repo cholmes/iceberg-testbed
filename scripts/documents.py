@@ -91,6 +91,7 @@ def counts_for(stem: str) -> dict[str, str]:
         }
         counts = {f"{group}_collections": str(n) for group, n in per_group.items()}
         counts["collections"] = str(sum(per_group.values()))
+        counts["hydrography_joins"] = str(len(layout.read_relations()["groups"]["hydrography"]["relations"]))
         return counts
     if stem.startswith("group-"):
         group = stem[len("group-"):]

@@ -122,7 +122,7 @@ suggested_uses:
     Testing a catalog client: a static Iceberg REST catalog with no server
     behind it, anonymous, read only.
   - >
-    Testing cross-table work: the hydrography group declares 26 joins and
+    Testing cross-table work: the hydrography group declares {hydrography_joins} joins and
     publishes them in an Apache Ossie semantic model.
 
 inappropriate_uses:
