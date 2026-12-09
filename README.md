@@ -195,16 +195,20 @@ carry geometry bounds.
 
 ### Tiles and styles
 
-Every `standalone` collection also carries the PMTiles, the styles and the
-thumbnail of the collection it came from. They are referenced in place on the
-source catalog, not copied, so the styles keep working: a Portolan style names
-its tiles relative to itself.
+Seven `standalone` collections carry the PMTiles, the styles and the
+thumbnail of the collection they came from. They are referenced in place on
+the source catalog, not copied, so the styles keep working: a Portolan style
+names its tiles relative to itself. Each of the seven holds the same features
+as the tiles it points at, so the tiles are a styled reference to compare an
+Iceberg read against.
 
-This gives each table a styled reference to compare an Iceberg read against.
-For eight tables the tiles show the same features as the table. For five they
-do not, and the PMTiles asset's `description` says how: the census tiles cover
-every state, the FIRMS tiles hold the latest detections, the aerodrome tiles
-are worldwide, and the mangrove tiles hold every year from 1985.
+The other six are conversions of part of a source collection, and the source's
+visuals showed somebody else's rows: the census tiles covered every state
+though the table is California, the aerodrome tiles were worldwide though the
+table is a regional edit history, both FIRMS collections pointed at the same
+tiles and the same thumbnail, and the mangrove tiles held every year from
+1985. These six now have **tiles, a style and a thumbnail of their own**, cut
+from the table they describe — see "Our own tiles" below.
 
 A client that prefers tiles over tables will draw the tiles first. Portolan
 Browser does, in the order tiles, Iceberg, GeoParquet. To test an Iceberg
@@ -217,7 +221,7 @@ Monitor, Global Mangrove Watch, UNOSAT, the US Census, OpenStreetMap
 aerodromes, and the open data of Sandy, Utah and East Hampton, New York.
 
 The `hydrography` tiles are different: there is no source catalog to borrow
-them from, so they were cut from this data. `scripts/hydro_tiles.py` runs
+them from, so they were cut from this data. `scripts/tiles.py` runs
 `portolan add --pmtiles`, which drives tippecanoe 2.31.0, over a copy of each
 spatial table's prepared Parquet. It works on a copy because `portolan add`
 rewrites an input Parquet in place when the file carries no bbox covering
@@ -227,17 +231,18 @@ Only the PMTiles it produces are published. The other two artifacts it writes
 are replaced, because neither says anything true about the table:
 
 * The **style** it writes paints every feature a flat `#3388ff`, identically
-  on all 11 siblings. `scripts/hydro_styles.py` writes each collection's own
+  on all 11 siblings. `scripts/visuals.py` writes each collection's own
   data-driven style instead — flowlines by feature type with the width the
   type implies, water bodies and water-surface areas by feature type,
   catchments by drainage-area quartiles, sinks by purpose code, and the six
-  watershed levels each in their own hue — and `hydro_tiles.install()` calls
-  it rather than copying the placeholder, so a re-cut cannot put the flat
-  colour back. Run `python scripts/hydro_styles.py --check` to see whether any
-  committed style is out of date.
+  watershed levels each in their own hue, from the specifications in
+  `scripts/hydro_styles.py` — and `tiles.install()` calls it rather than
+  copying the placeholder, so a re-cut cannot put the flat colour back. Run
+  `python scripts/visuals.py --check` to see whether any committed style is
+  out of date.
 * The **thumbnail** it draws comes from a leading subset of the rows, which on
   a large Hilbert-sorted table shows a few patches of California rather than
-  the table. `scripts/hydro_thumbs.py` renders instead from the finished
+  the table. `scripts/thumbs.py` renders instead from the finished
   PMTiles archive with chiitiler and MapLibre GL Native — a 3:2 frame, a pale
   Esri World Light Gray basemap, and the blank probe the
   `portolan-thumbnails` skill specifies. chiitiler imports `node:sqlite`, so
@@ -248,7 +253,35 @@ All 11 are published with their PMTiles, from 1.0 MB for `nhdplus-sink` to
 1,244.8 MB for `nhdplus-catchment`, with a `styles/default.json` and with a
 thumbnail.
 
-Each `hydrography` collection's `styles/default.json` is committed to this
+### Our own tiles
+
+The six standalone collections above are cut by the same machinery, with a
+second cutter: `scripts/tile_source.py` exports the rows each collection's
+tiling plan selects as line-delimited GeoJSON, and `scripts/tiles.py` hands
+that to tippecanoe. The plans, the styles and the framing live in
+`scripts/standalone_styles.py`; `scripts/visuals.py` is the registry both
+groups go through.
+
+| collection | zooms | PMTiles | cut from |
+| --- | --- | --- | --- |
+| `osm-airfield-features` | 0–11 | 38.3 MB | every row |
+| `census-blocks-ca` | 0–11 | 47.4 MB | every row |
+| `mangrove-extent-annual` | 0–8 | 25.3 MB | every row of the current snapshot |
+| `firms-detections-2025` | 0–6 | 20.3 MB | a uniform 1-in-20 sample of 58,352,900 |
+| `firms-detections-live` | 0–6 | 6.4 MB | every row of the published table |
+| `airports-edits` | 0–10 | 0.6 MB | every row |
+
+Every archive starts at zoom 0, so the first view a browser draws — the
+collection's full extent — is never blank. `firms-detections-2025` is the
+only sampled one: 58 million points cannot be tiled into anything a reader
+can load, the sample is a hash over six measured columns so it is the same
+sample every run, and both the asset description and the style's legend say
+so. `firms-detections-live` is the only collection cut from the **published**
+table rather than the local build, because a scheduled job appends to it and
+the local build is only the seed.
+
+Each `hydrography` and own-visuals `standalone` collection's
+`styles/default.json` is committed to this
 repository. The PMTiles and the thumbnails are not, ever: they are uploaded to
 the bucket and git-ignored, never committed, like the tables themselves.
 
@@ -626,13 +659,22 @@ uv run --no-project --with "duckdb==2.0.1" python scripts/build_hydro_attribute_
 #    environment put a broken Portolan 1.0.0a0 ahead of the working one here.
 #    The interpreter still needs duckdb importable, because the script imports
 #    prepare_hydro, which imports it.
-python scripts/hydro_tiles.py
+python scripts/tiles.py --group hydrography
 
 # 5b. The thumbnails, rendered from the archives cut above. Needs a chiitiler
-#     server on Node 24.12 or newer; see scripts/hydro_thumbs.py.
+#     server on Node 24.12 or newer; see scripts/thumbs.py.
 CHIITILER_PORT=13681 CHIITILER_PROCESSES=1 CHIITILER_CACHE_METHOD=none \
     npx tsx src/main.ts &        # in a chiitiler checkout
-python scripts/hydro_thumbs.py --port 13681
+python scripts/thumbs.py --group hydrography --port 13681
+
+# 5c. The same two steps for the six standalone collections that have
+#     visuals of their own. These need tippecanoe but not Portolan, and
+#     they read the tables with DuckDB, so a uv run is fine here. Cutting
+#     writes a GeoJSON export per collection under build/standalone/
+#     tile-src/, which runs to about 2.6 GB for all six and can be deleted
+#     afterwards.
+uv run --no-project --with "duckdb==2.0.1" python scripts/tiles.py --group standalone
+uv run --no-project --with "duckdb==2.0.1" python scripts/thumbs.py --group standalone --port 13681
 
 # 6. The semantic model, and the REST catalog tree.
 uv run --no-project --with pyyaml python scripts/semantic_model.py hydrography
