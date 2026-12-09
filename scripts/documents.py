@@ -302,6 +302,16 @@ def claim_checks(stem: str) -> list[str]:
         missing = {"about", "sql"} - set(item)
         if missing:
             raise SystemExit(f"{stem}.yaml claims: an entry is missing {', '.join(sorted(missing))}")
+        # The harvester starts at the FIRST "select" or "with" in the whole
+        # comment, prose included, so either word in the sentence above the
+        # query makes the sentence itself the statement it tries to run.
+        stray = re.search(r"\b(select|with)\b", item["about"], re.I)
+        if stray:
+            raise SystemExit(
+                f"{stem}.yaml claims: the sentence above a check cannot use the word "
+                f"{stray.group(0)!r}; a harvester reads from the first one and would "
+                "run the sentence as the query"
+            )
         body = item["sql"].strip()
         head = body.split(None, 1)[0].upper() if body else ""
         if head not in ("SELECT", "WITH"):

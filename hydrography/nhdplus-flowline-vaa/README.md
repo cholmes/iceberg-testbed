@@ -171,7 +171,7 @@ The collection's own `keywords`: `single-snapshot`, `no-geometry`, `large`, `att
 
 - [Moore and others, 2025, User's Guide for the NHDPlus HR, table 16 (NHDPlusFlowlineVAA)](https://doi.org/10.3133/sir20255031). Defines all 42 columns, and the temporary-value mechanism behind the placeholder rows.
 
-<!-- claim-check: The placeholder rows are exactly the ones this README describes: every row with StreamOrde -9 also has StreamLeve 0.
+<!-- claim-check: The placeholder rows are exactly the ones this README describes: a StreamOrde of -9 always carries a StreamLeve of 0.
 SELECT "NHDPlusID", "StreamOrde", "StreamLeve"
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-flowline-vaa/table')
 WHERE "StreamOrde" = -9 AND "StreamLeve" <> 0

@@ -106,8 +106,8 @@ recipes:
 
 claims:
   - about: >
-      The placeholder rows are exactly the ones this README describes: every
-      row with StreamOrde -9 also has StreamLeve 0.
+      The placeholder rows are exactly the ones this README describes: a
+      StreamOrde of -9 always carries a StreamLeve of 0.
     sql: |
       SELECT "NHDPlusID", "StreamOrde", "StreamLeve"
       FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-flowline-vaa/table')
