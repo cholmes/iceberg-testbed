@@ -1,8 +1,179 @@
 # Authored content for standalone/airports-edits.
-#
-# Only the licence finding so far. The narrative, quirks, limitations,
-# suggested and inappropriate uses, accuracy and biases are still to be
-# written, in the format the hydrography files use.
+
+lede: >
+  A table built to have a history. European aerodrome outlines from
+  OpenStreetMap, loaded region by region and then edited, one kind of edit
+  per snapshot: two appends, a delete, an update, a column addition and a
+  rename-with-drop.
 
 licence_note: >
-  OpenStreetMap data, under the Open Database License 1.0, the same basis as the other OSM-derived table here. The edit history on top of it was built by this repository.
+  OpenStreetMap data, under the Open Database License 1.0, the same basis as
+  the other OSM-derived table here. The edit history on top of it was built
+  by this repository.
+
+world: >
+  One row is one aerodrome, airstrip or heliport outline as OSM mappers drew
+  it, taken from the Overture Maps base theme: its name, its ICAO, IATA and
+  local codes, its class, the OSM element id and edit date, and the area of
+  the drawn polygon.
+
+
+  The rows are real OSM data. The history on top of them is staged. The
+  snapshots were written by this repository to exercise Iceberg v3's write
+  operations in order: Nordic aerodromes first, then Iberian ones appended,
+  then private and seaplane strips and unnamed features retired with a
+  deletion vector, then the military flag normalised as a delete-plus-insert,
+  then two review columns added and Alpine aerodromes appended under the new
+  schema, then `local_ref` renamed to `local_code`, `aeroway` dropped and
+  review notes stamped on the ICAO-coded Nordic entries. Each snapshot's
+  summary in the collection says which is which.
+
+creator: >
+  OpenStreetMap contributors, through the Overture Maps Foundation. The
+  region split, the `region`, `review_note` and `reviewed_on` columns, and
+  all six snapshots were made by this repository's `build_airports_edits.py`.
+
+limitations:
+  - >
+    This is a demonstration of edits, not a mirror of OSM. Rows were deleted
+    and a flag was rewritten for the sake of having a delete and an update
+    snapshot, so the current state is not what OSM says.
+  - >
+    The schema is reduced: `aeroway` was present through snapshot 5 and
+    dropped in snapshot 6. The source OSM aerodromes collection still carries
+    it, so a query written against the source does not run here unchanged.
+  - >
+    `local_code` is the column that was called `local_ref` for the first five
+    snapshots. Reading an early snapshot by column name needs the old name.
+  - >
+    Coverage is three European regions (`nordics`, `iberia`, `alps`), not the
+    world. The source collection has 52,487 aerodromes worldwide.
+  - >
+    `surface` is non-null on 113 rows and `military` on 121. Both
+    gaps are OSM tagging coverage carried through from the source, except for
+    the military values this table's own update rewrote.
+
+quirks:
+  - title: The row count and the file row count disagree
+    text: >
+      The data files hold 3,006 rows and the live table holds fewer, because
+      snapshot 3 retired rows with a v3 deletion vector rather than
+      rewriting files. A reader that sums `record_count` across data files
+      without applying the delete files reports the larger number, and
+      nothing errors. This and `mangrove-extent-annual` are the two tables
+      here where that gap is wide.
+  - title: The update did not reach the rows appended after it
+    text: >
+      Snapshot 4 normalised the military flag to `yes`. Snapshot 5 then
+      appended Alpine aerodromes straight from OSM, so the current table
+      holds 96 rows reading `yes`, 24 reading `airfield` and 1 reading `base`.
+      The normalisation is visible in the history and incomplete in the
+      result, which is what an ordinary table looks like after an ordinary
+      migration.
+  - title: Pin a snapshot id to see a column before it changed
+    text: >
+      `snapshot_from_id` reads the table as it was. Snapshot
+      `3354394847785927796` is the first append and holds 970 rows;
+      `2604579925901461413` is the second and holds the raw OSM military
+      values before snapshot 4 touched them.
+  - title: What separates this from osm-airfield-features
+    text: >
+      Both come from OpenStreetMap through Overture and share the licence.
+      This table holds the aerodrome outline, one row per airfield, for three
+      European regions, and exists for its snapshot history. The other holds
+      what is inside an airfield, 527,293 runways, taxiways and aprons
+      worldwide in one snapshot, and exists for its mixed geometry types and
+      its tag map. Join `aerodrome_osm_id` there to `osm_id` here, and expect
+      most of the world to have no match.
+
+recipes:
+  - id: regions-and-coverage
+    title: The three regions, and how much is tagged
+    intro: >
+      Each append brought one region. `military_flagged` and `surface_known`
+      count the rows that carry those tags, which is a small minority.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT region, count(*) AS rows, count(military) AS military_flagged,
+             count(surface) AS surface_known
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table')
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5;
+  - id: military-before-and-after
+    title: The military flag as the current snapshot has it
+    intro: >
+      Three values survive the normalisation: `yes` from snapshot 4's update,
+      and the raw OSM `airfield` and `base` on rows appended after it.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT coalesce(military, 'not tagged') AS military, count(*) AS rows
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table')
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5;
+  - id: the-same-flag-earlier
+    title: The same flag two snapshots earlier
+    intro: >
+      Pinned to the second append, before the update ran. The values are the
+      raw OSM ones, and nothing reads `yes`.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT coalesce(military, 'not tagged') AS military, count(*) AS rows
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table',
+                        snapshot_from_id => 2604579925901461413)
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5;
+  - id: the-added-columns
+    title: The columns snapshot 5 added and snapshot 6 filled
+    intro: >
+      `review_note` and `reviewed_on` do not exist in the source data or in
+      the first four snapshots. They were added to stage a schema change and
+      then written to.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT region, count(*) AS rows, min(reviewed_on) AS reviewed
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table')
+      WHERE review_note IS NOT NULL
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 3;
+
+suggested_uses:
+  - >
+    Testing snapshot history, time travel, deletion vectors and schema
+    evolution against a table small enough to read whole at any snapshot.
+  - >
+    Checking that a reader applies delete files rather than summing
+    `record_count`.
+  - >
+    Checking that a reader handles a renamed and a dropped column across
+    snapshots, by field id rather than by name.
+
+inappropriate_uses:
+  - >
+    Anything about real aerodromes. Rows were deleted and a flag rewritten to
+    stage the history, and coverage is three regions.
+  - >
+    Aviation use, for the same reasons as the other OSM table here.
+  - >
+    Taking the current schema as the source schema. `aeroway` is gone and
+    `local_ref` is renamed.
+
+sources:
+  - title: "Overture Maps: base theme, infrastructure"
+    url: https://docs.overturemaps.org/guides/base/infrastructure/
+  - title: "OpenStreetMap: copyright and licence"
+    url: https://www.openstreetmap.org/copyright
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json
+    note: >
+      The worldwide aerodromes, 52,487 of them in one snapshot, from which
+      three regions were taken.
+  - title: "Open Database License 1.0"
+    url: https://opendatacommons.org/licenses/odbl/1-0/

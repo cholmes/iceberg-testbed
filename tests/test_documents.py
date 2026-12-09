@@ -202,7 +202,16 @@ def test_every_example_reads_a_published_url():
 
 
 def test_every_example_states_a_measured_result():
+    """Every SQL example states the result `check_docs.py --record` measured.
+
+    A `lang: text` example is the one kind this does not hold for: its
+    answer is not stable, so nothing is recorded for it and `example.stated`
+    is empty rather than invented.
+    """
     for example in documents.all_examples():
+        if example.lang != documents.SQL:
+            assert example.stated == ""
+            continue
         recorded = documents.results()[example.key]
         assert recorded["stated"] == example.stated
         assert recorded["measured"], example.key
@@ -274,11 +283,17 @@ def test_no_document_uses_an_em_dash():
         assert "—" not in path.read_text(), path
 
 
-def test_the_standalone_group_says_what_is_still_to_be_written(rendered):
-    """Honesty about the wave boundary: the 13 standalone collections have
-    generated documents and no narrative yet, and the group says so.
-    """
-    assert "still to be written" in rendered["standalone/README.md"].lower()
+def test_every_standalone_collection_carries_a_narrative(rendered):
+    """The wave-2b boundary: narrative, quirks and uses on all 13."""
+    for name in layout.tables_in_group("standalone"):
+        text = documents.authored(name)
+        assert text.get("world"), name
+        assert text.get("quirks"), name
+        assert text.get("limitations"), name
+        assert text.get("suggested_uses"), name
+        assert text.get("inappropriate_uses"), name
+        assert text.get("recipes"), name
+        assert "still to be written" not in rendered[f"standalone/{name}/README.md"]
 
 
 def test_every_standalone_collection_carries_its_licence_finding(rendered):

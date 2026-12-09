@@ -1,8 +1,158 @@
 # Authored content for standalone/geoboundaries-adm0.
-#
-# Only the licence finding so far. The narrative, quirks, limitations,
-# suggested and inappropriate uses, accuracy and biases are still to be
-# written, in the format the hydrography files use.
+
+lede: >
+  One polygon per country, from the geoBoundaries CGAZ composite: 218
+  outlines holding about 10 million vertices between them, so the row count
+  says nothing about what a read costs.
 
 licence_note: >
   geoBoundaries states that the CGAZ release is licensed CC BY 4.0.
+
+world: >
+  A row is a country or a disputed area, dissolved to a single outline. The
+  outlines come from the US Department of State's Large Scale International
+  Boundaries file, and unlike the CGAZ first and second levels they are not
+  simplified: Canada alone carries 528,021 vertices, Russia 417,837 and the
+  United States 334,663. 198 rows are recognised countries and 20 are
+  disputed areas carried as polygons of their own.
+
+
+  Beside each outline the table holds counts of the first and second level
+  units inside it (`adm1_units`, `adm2_units`) and three measured shape
+  figures (`area_km2`, `perimeter_km`, `compactness`).
+
+creator: >
+  geoBoundaries, William & Mary geoLab, from US Department of State Large
+  Scale International Boundaries. Republished as GeoParquet by the Portolan
+  mirror this table was converted from.
+
+limitations:
+  - >
+    20 of the 218 units are disputed areas, `shapeType = 'DISP'`, and their
+    `shapeGroup` is a sequence number rather than an ISO 3166-1 code:
+    Abyei is `111`, Aksai Chin `112`. A join on `shapeGroup` against an ISO
+    code list silently drops them.
+  - >
+    87 of the 218 upstream geometries were not OGC-valid and were repaired
+    with `ST_MakeValid` and `ST_CollectionExtract` before publication. This
+    copy is valid; the original GeoPackage is not, so an area or a vertex
+    count computed here can differ slightly from one computed on the source.
+  - >
+    Any query that touches `geometry` reads tens of megabytes. Counting
+    vertices across the table takes about half a minute over the network
+    against a few seconds for the same query on the attribute columns.
+  - >
+    Boundaries are a political statement. geoBoundaries composites country
+    submissions against a US State Department file, and carrying a disputed
+    area as a row is itself a choice.
+
+quirks:
+  - title: There is no shapeID at this level
+    text: >
+      CGAZ ADM0 publishes no `shapeID` column at all, so `shapeGroup` is the
+      only join key here. `geoboundaries-adm2` in this catalog does have
+      `shapeID`, which means a query written against one level does not move
+      to the other unchanged.
+  - title: One country per row group
+    text: >
+      The source GeoParquet was sorted and written one country per row group,
+      and the conversion kept that shape: a predicate on `shapeGroup` fetches
+      one country's geometry in a range request of a few hundred kilobytes
+      instead of the whole table. A reader that ignores row-group statistics
+      pays the full 94 MB for the same answer.
+  - title: What separates this from the ADM2 table
+    text: >
+      Same publisher, same release, same ten-ish columns, different read
+      problem. This level is few rows and enormous geometries, with no
+      `shapeID`, and every row is a country or a disputed area. ADM2 is
+      49,349 rows of simplified geometry, has a `shapeID`, and mixes genuine
+      second-level units with stand-ins that have to be filtered out by
+      `shapeType`. Use this one for country outlines and read it with row
+      group pruning; use ADM2 for subnational work and filter it first.
+
+recipes:
+  - id: what-the-rows-are
+    title: Countries and disputed areas
+    intro: >
+      `shapeType` is the only column that separates a recognised country from
+      a disputed area here. Attribute columns only, so this is a cheap read.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT "shapeType", count(*) AS units
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table')
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5;
+  - id: disputed-codes
+    title: The disputed areas and their shapeGroup values
+    intro: >
+      These are the rows whose `shapeGroup` is not an ISO 3166-1 code. A join
+      on that column has to account for them.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT "shapeName", "shapeGroup"
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table')
+      WHERE "shapeType" = 'DISP'
+      ORDER BY "shapeName"
+      LIMIT 5;
+  - id: vertex-count
+    title: How many vertices the largest countries carry
+    intro: >
+      The expensive query on this table, and the point of it: 218 outlines,
+      and reading their geometry takes about thirty seconds over the network
+      because the coordinates are not simplified.
+    code: |
+      INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
+
+      SELECT "shapeName", ST_NPoints(geometry) AS vertices
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table')
+      ORDER BY vertices DESC
+      LIMIT 5;
+
+claims:
+  - about: >
+      shapeGroup is unique across the 198 country rows, so it is usable as a
+      key for them.
+    sql: |
+      SELECT "shapeGroup", count(*) AS units
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table')
+      WHERE "shapeType" = 'ADM0'
+      GROUP BY 1
+      HAVING count(*) > 1;
+
+suggested_uses:
+  - >
+    Testing that a reader uses row-group statistics. 218 units in 94 MB is the
+    case where fetching one row cheaply and fetching the table are visibly
+    different operations.
+  - >
+    Country outlines at full detail, when a simplified boundary would lose
+    the coastline.
+  - >
+    Checking how a client handles very large single geometries, including a
+    multipolygon that crosses the antimeridian.
+
+inappropriate_uses:
+  - >
+    Web mapping at low zoom. These outlines are unsimplified; the source
+    catalog publishes a simplified display file for that, at 7.5 MB against
+    104.
+  - >
+    Treating `shapeGroup` as an ISO 3166-1 code without filtering
+    `shapeType`. 20 rows carry a sequence number instead.
+  - >
+    Any authority about where a border runs. This is one composite of several
+    sources, and the disputed rows exist because the question is open.
+
+sources:
+  - title: "geoBoundaries CGAZ downloads"
+    url: https://www.geoboundaries.org/globalDownloads.html
+  - title: "Creative Commons Attribution 4.0 International"
+    url: https://creativecommons.org/licenses/by/4.0/
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/collection.json
+    note: >
+      Documents the row-group layout, the display file, and that CGAZ ADM0
+      publishes no shapeID.

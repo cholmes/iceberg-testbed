@@ -1,8 +1,144 @@
 # Authored content for standalone/gem-oil-ngl-pipelines.
-#
-# Only the licence finding so far. The narrative, quirks, limitations,
-# suggested and inappropriate uses, accuracy and biases are still to be
-# written, in the format the hydrography files use.
+
+lede: >
+  Global Energy Monitor's oil and natural gas liquids pipeline projects, one
+  row per project or segment, carried here as the second widest
+  table in the catalog: 54 columns, including a DATE and a BOOLEAN beside
+  the routes.
 
 licence_note: >
-  Global Energy Monitor states: "Licensed CC BY 4.0. Attribute Global Energy Monitor."
+  Global Energy Monitor states: "Licensed CC BY 4.0. Attribute Global Energy
+  Monitor."
+
+world: >
+  A row is a pipeline project as GEM's researchers describe it, not a
+  surveyed pipe. It carries a status (operating, proposed, construction,
+  cancelled, retired, idle, mothballed), a fuel, owners and parents, start
+  and end places, a capacity in whatever unit the source reported and again
+  in barrels of oil equivalent per day, and a route where GEM could establish
+  one.
+
+
+  GEM researches from government filings, company reports and press, so the
+  table is a reading of the public record. The `route_accuracy` column is
+  GEM's own statement of how literally the line should be taken: some routes
+  are traced alignments and others are a straight line between two
+  endpoints.
+
+creator: >
+  Global Energy Monitor, Global Oil Infrastructure Tracker. This table holds
+  the June 2026 release; GEM updates the tracker periodically.
+
+limitations:
+  - >
+    371 of the 1,926 projects have no geometry and no bbox. GEM tracks projects
+    whose route it cannot establish, and those rows are complete in every
+    other respect. A spatial query silently drops them.
+  - >
+    `capacity_units` is free text: 9 distinct unit strings occur in the one
+    column, among them `bpd` and `mtpa`. Comparing `capacity` across rows is
+    meaningless; `capacity_boed` is the column GEM normalises for that.
+  - >
+    `diameter` is text and can hold several comma-separated values for a
+    project built in stages. `diameter_max_mm` is the numeric column.
+  - >
+    `fuel_source` is high-cardinality free text, 518 distinct values. It is a
+    note about where the oil comes from, not a code list to group by.
+  - >
+    GEM's `--` placeholder was turned into NULL in every numeric column at
+    conversion time, so an absent number is a real NULL here and not a
+    string.
+
+quirks:
+  - title: A fifth of the projects are not mappable
+    text: >
+      `geometry IS NULL` on 371 rows. Any `ST_` predicate excludes them, and
+      a count of rows after a spatial filter is not a count of projects. Group
+      by `status` and count `geometry` alongside `*` to see how the gap falls:
+      1,533 operating projects, 1,255 of them routed.
+  - title: Capacity needs two columns to read
+    text: >
+      `capacity` is a number in `capacity_units`, which varies row to row.
+      `capacity_boed` is the same figure converted to barrels of oil
+      equivalent per day. Ordering by `capacity` ranks a tonnage against a
+      flow rate; ordering by `capacity_boed` does not.
+  - title: It is the only table here with a BOOLEAN and a DATE
+    text: >
+      `crosses_border` is a real BOOLEAN (139 true, 1,787 false) and
+      `last_updated` is a real DATE. A reader that maps every Parquet logical
+      type to a string passes on the other twelve tables and shows itself
+      here.
+
+recipes:
+  - id: routed-by-status
+    title: Which project statuses have routes
+    intro: >
+      `count(*)` against `count(geometry)` per status. The difference is the
+      371 projects GEM tracks without a route.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT status, count(*) AS projects, count(geometry) AS with_route
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5;
+  - id: largest-by-boed
+    title: The largest projects by normalised capacity
+    intro: >
+      Ordered by `capacity_boed`, printing the raw `capacity` and its unit
+      beside it. The first row reports 250 mtpa and the second 5,000,000 bpd,
+      which is why the raw column cannot be ranked.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT pipeline_name, capacity, capacity_units, round(capacity_boed) AS boe_per_day
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
+      WHERE capacity_boed IS NOT NULL
+      ORDER BY capacity_boed DESC
+      LIMIT 3;
+  - id: boolean-and-date
+    title: The boolean and the date column
+    intro: >
+      Cross-border projects against domestic ones, and the newest edit date
+      GEM recorded in each group.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT crosses_border, count(*) AS projects, max(last_updated) AS newest_update
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 3;
+
+suggested_uses:
+  - >
+    Testing a reader on a wide schema: 54 columns, of which a query should
+    fetch only the ones it names.
+  - >
+    Asking which oil and NGL pipeline projects exist, who owns them and what
+    state they are in, with `project_id` as the key back to GEM's ownership
+    data.
+  - >
+    Checking that a client reads Parquet DATE and BOOLEAN as themselves.
+
+inappropriate_uses:
+  - >
+    Routing, engineering or digging. `route_accuracy` says some lines are
+    straight segments between endpoints, and none of this is a surveyed
+    alignment.
+  - >
+    Counting projects after a spatial filter. 371 projects have no geometry
+    and are dropped without a warning.
+  - >
+    Summing or ranking `capacity` directly. The unit changes between rows.
+
+sources:
+  - title: "Global Oil Infrastructure Tracker, Global Energy Monitor"
+    url: https://globalenergymonitor.org/projects/global-oil-infrastructure-tracker/
+    note: The tracker page and its download form; this table is the June 2026 release.
+  - title: "Creative Commons Attribution 4.0 International"
+    url: https://creativecommons.org/licenses/by/4.0/
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json
+    note: Carries GEM's definition of all 54 columns.

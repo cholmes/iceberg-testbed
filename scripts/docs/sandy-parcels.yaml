@@ -1,8 +1,153 @@
 # Authored content for standalone/sandy-parcels.
-#
-# Only the licence finding so far. The narrative, quirks, limitations,
-# suggested and inappropriate uses, accuracy and biases are still to be
-# written, in the format the hydrography files use.
+
+lede: >
+  Property parcels in and around Sandy City, Utah, as the Salt Lake County
+  Recorder had them in July 2022: 84 columns of ownership, assessment and
+  land-use attributes on each polygon, in Utah Central State Plane feet.
 
 licence_note: >
-  The catalog field is `other` because there is nothing to point at: the source catalog states plainly that "Sandy City publishes no licence for this data."
+  The catalog field is `other` because there is nothing to point at: the
+  source catalog states plainly that "Sandy City publishes no licence for
+  this data."
+
+world: >
+  One row is one parcel: its identifier, the owner's name and mailing
+  address, the property type, the subdivision and lot, the assessed and
+  market values, the year built, the floor area, the tax classes and their
+  rates, and a set of overlay flags (floodplain, sensitive overlay, historic
+  tier, wildland interface). It is the county's tax roll joined to the
+  parcel fabric, published by the city.
+
+
+  The service describes itself as current to July 2022, so it is a snapshot
+  of a register that has moved on. Ownership, values and splits have all
+  changed since.
+
+vintage: >
+  The service states that the recorder data is as of July 2022. The
+  collection declares no temporal extent because the layer carries no
+  publication date of its own.
+
+creator: >
+  Salt Lake County Recorder and Assessor, mirrored and served by Sandy City
+  GIS.
+
+limitations:
+  - >
+    Absence is spelled three ways in this table: SQL NULL, an empty string,
+    and a single space. `exempt_type` is a single space on 99,944 of the
+    106,087 parcels and empty on none of them, so `IS NULL` and `= ''` both
+    find nothing there.
+  - >
+    13 of the 84 columns are described from their values alone, because
+    neither the county nor the city publishes a field dictionary for this
+    layer. The schema table marks each one.
+  - >
+    `lot_use`'s short codes (R, C, MH, I, RE, A) have no published
+    expansion. The readings offered in the schema are marked unconfirmed.
+  - >
+    `OBJECTID` is reassigned when the layer is republished. It is not a
+    stable key; `parcel_id` is.
+  - >
+    `Property_Type_Simple_Desc` has a value the source mirror's own guide
+    does not list: `Multi-Housing`, on 1,457 rows. The guide names five
+    categories and the data holds more.
+  - >
+    `tax_class1`, `tax_class2` and `tax_class3` are opaque codes. The paired
+    `Tax_Class*_Desc` columns carry the county's text for some rows and not
+    others.
+
+quirks:
+  - title: The coordinates are feet on a different state plane
+    text: >
+      `proj:code` is `EPSG:3566`, NAD83(HARN) / Utah Central in US survey
+      feet. The x range of this table runs from about 1,508,891 to 1,572,026
+      and the y from about 7,349,985 to 7,405,666. `east-hampton-flood-zones`
+      is also in feet but on `EPSG:2263`, so the two cannot be compared
+      without projecting both.
+  - title: 84 columns, and a query should touch few
+    text: >
+      This is the widest table in the catalog, and the one where column pruning
+      is most visible: naming three columns reads three column chunks out of
+      48 row groups in a single 21.8 MB file.
+  - title: The simple property type is not the property type
+    text: >
+      `property_type` is the county's code, `Property_Type_Desc` its text,
+      and `Property_Type_Simple_Desc` a rolled-up grouping. The rolled-up
+      column is the one to group by, and it holds a category the upstream
+      guide omits.
+
+recipes:
+  - id: parcels-by-type
+    title: Parcels by rolled-up property type
+    intro: >
+      The three categories a reader is most likely to get wrong: condos and
+      land, and `Multi-Housing`, which the source mirror's guide does not
+      list among its five categories.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT "Property_Type_Simple_Desc" AS kind, count(*) AS parcels
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table')
+      WHERE "Property_Type_Simple_Desc" IN ('Multi-Housing', 'Condos', 'Land')
+      GROUP BY 1
+      ORDER BY 2 DESC;
+  - id: three-kinds-of-absent
+    title: How absence is spelled in one column
+    intro: >
+      `exempt_type` counted three ways. The single space is the common case
+      and neither a null nor an empty string.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT count(*) AS parcels,
+             count(*) FILTER (WHERE exempt_type = ' ') AS single_space,
+             count(*) FILTER (WHERE exempt_type = '') AS empty_string,
+             count(exempt_type) AS not_null
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table');
+  - id: feet-not-degrees
+    title: The coordinate range, which is feet
+    intro: >
+      The extent of the geometry in its own CRS. Read these as longitude and
+      latitude and the parcels land nowhere.
+    code: |
+      INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
+
+      SELECT round(min(ST_XMin(geometry)), 1) AS xmin,
+             round(max(ST_XMax(geometry)), 1) AS xmax,
+             round(min(ST_YMin(geometry)), 1) AS ymin,
+             round(max(ST_YMax(geometry)), 1) AS ymax
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table');
+
+suggested_uses:
+  - >
+    Testing a reader on a second projected CRS in US survey feet, on a table
+    wide enough that column pruning matters.
+  - >
+    Exercising the three-way spelling of absence, which breaks naive null
+    handling in a visible way.
+  - >
+    Looking at how one Utah city's parcel fabric and tax roll were shaped in
+    2022.
+
+inappropriate_uses:
+  - >
+    Any current question about ownership, value, tax or title. This is a
+    July 2022 snapshot of a live register, published with no licence.
+  - >
+    Joining on `OBJECTID`. It is reassigned on republication.
+  - >
+    Expanding `lot_use` or the tax class codes from the schema's readings.
+    They are marked unconfirmed because nobody publishes the dictionary.
+
+sources:
+  - title: "Sandy City GIS, the publisher of this layer"
+    url: https://gis.sandy.utah.gov/WebApplications/gismaps.html
+  - title: "Salt Lake County Recorder"
+    url: https://slco.org/recorder/
+  - title: "The licence statement in the source catalog"
+    url: https://data.source.coop/portolan-mirrors/sandy-utah-catalog/LICENSE.md
+    note: States that Sandy City publishes no licence for this data.
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/collection.json
+    note: Carries all 84 column descriptions and marks the 13 unconfirmed ones.

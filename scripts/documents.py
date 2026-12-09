@@ -240,6 +240,16 @@ class Example:
 
     @property
     def stated(self) -> str:
+        """The measured result line, or none for a block nothing can state one for.
+
+        `lang: text` marks a block whose answer is not stable, such as
+        "the newest rows in a table that grows": `check_docs.py --record`
+        never runs it (PTL contract: a result it recorded today would be
+        stale tomorrow), so there is nothing recorded to read and nothing
+        here claims otherwise.
+        """
+        if self.lang != SQL:
+            return ""
         recorded = results().get(self.key)
         if not recorded:
             raise SystemExit(
@@ -281,7 +291,9 @@ def render_example(example: Example, level: int = 3) -> list[str]:
     out = [f"{'#' * level} {example.title}"]
     if example.intro:
         out += ["", example.intro]
-    out += ["", f"```{example.lang}", example.code, "```", "", example.stated]
+    out += ["", f"```{example.lang}", example.code, "```"]
+    if example.stated:
+        out += ["", example.stated]
     return out
 
 

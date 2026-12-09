@@ -1,8 +1,182 @@
 # Authored content for standalone/unosat-pakistan-flood-2025.
-#
-# Only the licence finding so far. The narrative, quirks, limitations,
-# suggested and inappropriate uses, accuracy and biases are still to be
-# written, in the format the hydrography files use.
+
+lede: >
+  Satellite-detected water extent for the Pakistan floods that began on 30
+  June 2025, as UNOSAT published it: 45 features holding more than 500 MB
+  of multipolygons, which makes it the hardest per-row read in this catalog.
 
 licence_note: >
-  The catalog field is `other`, which is not a valid SPDX identifier. The collection's licence link points at the CC-BY-SA definition and HDX lists these datasets as CC-BY-SA; the HDX pages themselves refuse automated fetches, so this is corroborated through the source catalog's citation rather than from a page opened here.
+  The catalog field is `other`, which is not a valid SPDX identifier. The
+  collection's licence link points at the CC-BY-SA definition and HDX lists
+  these datasets as CC-BY-SA; the HDX pages themselves refuse automated
+  fetches, so this is corroborated through the source catalog's citation
+  rather than from a page opened here.
+
+world: >
+  One row is one water-extent polygon as a UNOSAT analyst delineated it from
+  a Sentinel-1 or Sentinel-2 scene: the flooded area of a province on a
+  given date, or the reference water body that was there before the flood.
+  `source_layer` names the scene and area each row came from, so
+  `S1_20250710_FloodExtent_Punjab` is Punjab from a Sentinel-1 acquisition on
+  10 July 2025 and holds 23 of the 45 features.
+
+
+  The collection states that the 45 features were merged from 23 source
+  layers covering Sindh, Balochistan, Punjab and Khyber Pakhtunkhwa,
+  originally published as separate datasets on the Humanitarian Data
+  Exchange; 11 distinct `source_layer` values actually occur in the rows. The
+  merge is why one table carries columns from several different geodatabase
+  vintages.
+
+vintage: >
+  Event FL20250630PAK. Sensor dates in the table run from June to August
+  2025; the collection's temporal extent states the published span.
+
+creator: >
+  The United Nations Satellite Centre (UNOSAT), UNITAR, published on the
+  Humanitarian Data Exchange.
+
+limitations:
+  - >
+    44 of the 45 geometries fail `ST_IsValid` in DuckDB 2.0.1. The data is
+    published exactly as UNOSAT wrote it; nothing was repaired. A predicate
+    or an overlay over these polygons may error or may return a wrong answer,
+    and `ST_MakeValid` on a 13 MB multipolygon is not cheap.
+  - >
+    Three columns are NULL on all 45 rows: `Confidence_ID`, `Water_StatusID`
+    and `SenorID_old`. Each has a published code domain, quoted in the
+    schema, and none of their codes occurs in this slice. The documentation
+    is real and the data is empty.
+  - >
+    `Sensor_ID` and `StaffID` are VARCHAR columns that hold a code on some
+    rows and a label on others. 42 of the rows carry `Sensor_ID` values `42`
+    or `44`, whose `Sensor_ID_label` reads Sentinel-1 or Sentinel-2; the
+    other 3 carry the string `Sentinel-2` in `Sensor_ID` itself and have no
+    label. `StaffID` is `219` on 42 rows and `SS` on 3. Casting either column
+    to a number fails on part of the table.
+  - >
+    `Field_Validation` is `0` on all 45 rows, which the schema's domain and
+    `Field_Validation_label` both read as "Not yet field validated". Nothing
+    here was checked on the ground.
+  - >
+    `Water_Class` is populated on 42 rows, all of them code 1, "Flood Water".
+    The other 3 rows carry their classification in `Water_Clas`, the
+    ten-character ArcGIS shapefile truncation of the same name, and its value
+    "Reference Water" does not appear in the published `Water_Class` domain at
+    all. That is a schema mismatch inherited from merging layers of different
+    vintages, not a conversion error.
+  - >
+    Six column names are truncated twins of longer ones (`Water_Clas`,
+    `Sensor_Dat`, `Confidence`, `Field_Vali`, `Water_Stat`, `SenorID_ol`).
+    A reader matching columns by prefix will confuse them.
+  - >
+    `Area_m2`, `Area_ha`, `SHAPE_Length` and `SHAPE_Area` were computed
+    upstream in whatever projection the source layer used, not from this
+    table's CRS84 geometry.
+
+quirks:
+  - title: Forty-five features is not a small read
+    text: >
+      The rows average over 10 MB of coordinates each, spread across 13 data
+      files. A `SELECT *` here moves half a gigabyte. Query the attribute
+      columns and the table answers in seconds; touch `geometry` and it does
+      not. Validating all 45 geometries took about a hundred seconds over the
+      network here, which is why no published example on this collection does
+      it.
+  - title: The classification lives in two columns
+    text: >
+      Check `Water_Class` and `Water_Clas` together. No row populates both,
+      so `coalesce` over the pair is the way to read the classification, and
+      the two columns use different vocabularies.
+  - title: Timestamps carry a zone
+    text: >
+      `Sensor_Date` is a `timestamptz`, which is the property this collection's
+      `keywords` name and which no other table in the group claims. The
+      values come back rendered in the session's zone, so two readers in two
+      zones print different strings for the same instant.
+
+recipes:
+  - id: rows-per-layer
+    title: Which source layer each row came from
+    intro: >
+      The merge, visible: one Sentinel-1 Punjab layer contributes 23 of the
+      45 features and the rest arrive in threes. Attribute columns only, so this
+      is a fast query on a slow table.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT source_layer, count(*) AS features, min("Sensor_Date") AS first_sensor_date
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table')
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5;
+  - id: two-class-columns
+    title: The rows whose class is in the truncated twin column
+    intro: >
+      The three rows that carry "Reference Water" in `Water_Clas` while
+      `Water_Class` is NULL. The value is outside the domain the schema
+      publishes for `Water_Class`.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT source_layer, "Water_Clas", "Water_Class"
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table')
+      WHERE "Water_Clas" IS NOT NULL
+      ORDER BY source_layer
+      LIMIT 3;
+  - id: reported-area
+    title: The area UNOSAT reported, without reading a geometry
+    intro: >
+      `Area_ha` was computed upstream. Summing it double-counts, because
+      flood extents for the same area on different dates are separate rows,
+      and it is the cheap way to see the order of magnitude.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT round(sum("Area_ha")) AS hectares, count(*) AS features,
+             count(DISTINCT source_layer) AS layers
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table');
+
+claims:
+  - about: No row populates both Water_Class and its truncated twin Water_Clas.
+    sql: |
+      SELECT "OBJECTID", source_layer
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table')
+      WHERE "Water_Class" IS NOT NULL AND "Water_Clas" IS NOT NULL;
+
+suggested_uses:
+  - >
+    Testing a reader against very few rows holding very large geometries, and
+    against invalid geometry it did not expect.
+  - >
+    Exercising `timestamptz` handling, which no other table here does.
+  - >
+    Looking at what a rapid-mapping product actually contains: merged layers,
+    partly empty code columns, duplicated column names.
+
+inappropriate_uses:
+  - >
+    Humanitarian or operational decisions. This is a mirror of a 2025 rapid
+    mapping product, kept here as a format test; UNOSAT and HDX are where to
+    get it with its own documentation and any corrections.
+  - >
+    Area statistics by summing `Area_ha` or the geometry. The same ground is
+    mapped on several dates and in several layers.
+  - >
+    Spatial overlay without handling invalid geometry. 44 of 45 polygons
+    fail `ST_IsValid`.
+
+sources:
+  - title: "UNOSAT, UNITAR"
+    url: https://unosat.org
+  - title: "The HDX dataset for the Punjab flood extent, 10 July 2025"
+    url: https://data.humdata.org/dataset/satellite-detected-flood-extent-in-punjab-province-pakistan-10-july-2025
+    note: >
+      One of the five HDX datasets merged here. HDX returned HTTP 403 to
+      automated fetches, so the licence was corroborated through the source
+      catalog's own citation rather than from this page.
+  - title: "CC-BY-SA, as the collection's licence link defines it"
+    url: https://opendefinition.org/licenses/cc-by-sa/
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json
+    note: Carries the geodatabase code domains quoted in the schema.

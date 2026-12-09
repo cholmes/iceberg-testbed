@@ -1,8 +1,147 @@
 # Authored content for standalone/geoboundaries-adm2.
-#
-# Only the licence finding so far. The narrative, quirks, limitations,
-# suggested and inappropriate uses, accuracy and biases are still to be
-# written, in the format the hydrography files use.
+
+lede: >
+  Second-level administrative units worldwide from the geoBoundaries CGAZ
+  composite: counties, districts, municipalities and communes, spatially
+  sorted so a regional view reads a fraction of the table.
 
 licence_note: >
   geoBoundaries states that the CGAZ release is licensed CC BY 4.0.
+
+world: >
+  A row is the unit one level below a province or state: a US county, a
+  Brazilian municipality, a French commune. Brazil contributes 5,570 rows,
+  Romania 3,235, the United States 3,231, Mexico 2,457 and China 2,370, which
+  is as much a statement about how each country subdivides itself as about
+  geography.
+
+
+  Beside the geometry each row carries `shapeID`, the parent country's
+  `shapeGroup`, how many units that country has (`country_units`), and
+  measured `area_km2`, `perimeter_km` and `compactness`.
+
+creator: >
+  geoBoundaries, William & Mary geoLab, compositing country submissions
+  against US Department of State international boundaries. Republished as
+  GeoParquet by the Portolan mirror this table was converted from.
+
+limitations:
+  - >
+    334 of the 49,349 units are not second-level units. 312 are first-level
+    units standing in for countries that publish no second-level breakdown,
+    20 are disputed areas and 2 are whole countries. Any query that means
+    "counties and municipalities" has to filter `shapeType = 'ADM2'`, which
+    leaves 49,015 rows.
+  - >
+    37 rows have no `shapeName`: 24 in Japan, 12 in Turkmenistan and 1 in
+    China. They are otherwise real rows with valid geometry.
+  - >
+    `shapeName` is not unique. 32 units in the table are called
+    "Washington". Join on `shapeID`.
+  - >
+    843 of the 49,349 geometries were repaired from upstream invalidity
+    before publication. One repair, Sabaya in Bolivia, changed the measured
+    area by about 10%, because a self-overlapping ring had been cancelling
+    part of the polygon's signed area. The `area_km2` column here is
+    therefore not always the figure the source GeoPackage would give.
+  - >
+    The geometry is the CGAZ simplified composite, so unit boundaries do not
+    close exactly against the unsimplified country outlines in
+    `geoboundaries-adm0`.
+
+quirks:
+  - title: shapeType is the filter, not the row count
+    text: >
+      Reading every row as one of the world's second-level units overcounts by
+      334. The stand-ins exist so that a global map has no holes, and they
+      are first-level units wearing an ADM2 slot.
+  - title: Sorted in space, so a bbox predicate prunes
+    text: >
+      The source was written in 193 row groups of 256 rows in spatial order,
+      and the conversion kept that. A bounding-box filter reads a handful of
+      row groups rather than all 98 MB. A reader that drops the statistics
+      gets the right answer at full cost.
+  - title: What separates this from the ADM0 table
+    text: >
+      Both are geoBoundaries CGAZ, same release, nearly the same columns.
+      This level has a `shapeID` and many rows of simplified geometry, and it
+      needs a `shapeType` filter before the rows mean what their name says.
+      ADM0 has no `shapeID`, 218 rows of unsimplified geometry at about
+      250 kB each, and every row is already a country or a disputed area. Use
+      this one for subnational work; use ADM0 when a country outline has to
+      be detailed.
+
+recipes:
+  - id: what-the-rows-are
+    title: How many rows are really ADM2 units
+    intro: >
+      `shapeType` counted, alongside the unnamed rows in each class. The 312
+      ADM1 rows and the 2 ADM0 rows are stand-ins for countries with no
+      second-level data.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT "shapeType", count(*) AS rows, count(*) FILTER (WHERE "shapeName" IS NULL) AS unnamed
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5;
+  - id: units-per-country
+    title: The countries with the most second-level units
+    intro: >
+      Genuine ADM2 rows only. The ranking reflects how finely each country
+      subdivides itself, not its size.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT "shapeGroup", count(*) AS units
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
+      WHERE "shapeType" = 'ADM2'
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5;
+  - id: unnamed-units
+    title: Where the unnamed units are
+    intro: >
+      The rows with no `shapeName`. They have geometry and a `shapeID`, so
+      they are usable; they just cannot be labelled.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT "shapeGroup", count(*) AS unnamed_units
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
+      WHERE "shapeName" IS NULL
+      GROUP BY 1
+      ORDER BY 2 DESC
+      LIMIT 5;
+
+suggested_uses:
+  - >
+    Testing whether a client prunes row groups on a spatially sorted global
+    table: a regional bbox should read far less than 98 MB.
+  - >
+    Subnational joins and choropleths, on `shapeID`, after filtering
+    `shapeType = 'ADM2'`.
+  - >
+    Comparing how countries subdivide themselves, from `country_units`.
+
+inappropriate_uses:
+  - >
+    Counting the world's second-level units from the row count. 334 rows are
+    something else.
+  - >
+    Joining or labelling on `shapeName`. It repeats and is sometimes absent.
+  - >
+    Area measurement that has to match the upstream file. 843 geometries
+    were repaired here and at least one changed area by about 10%.
+
+sources:
+  - title: "geoBoundaries CGAZ downloads"
+    url: https://www.geoboundaries.org/globalDownloads.html
+  - title: "Creative Commons Attribution 4.0 International"
+    url: https://creativecommons.org/licenses/by/4.0/
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/collection.json
+    note: >
+      Documents the row-group layout, the stand-in rows, the unnamed rows and
+      the geometry repairs.

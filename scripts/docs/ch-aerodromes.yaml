@@ -1,8 +1,148 @@
 # Authored content for standalone/ch-aerodromes.
-#
-# Only the licence finding so far. The narrative, quirks, limitations,
-# suggested and inappropriate uses, accuracy and biases are still to be
-# written, in the format the hydrography files use.
+
+lede: >
+  Every aerodrome and heliport in Switzerland, as the federal civil aviation
+  authority lists them: one point per facility, in the smallest table in this
+  catalog.
 
 licence_note: >
-  The catalog field is `other` because no SPDX identifier fits. opendata.swiss states the terms as "Open use. Source must be provided."
+  The catalog field is `other` because no SPDX identifier fits. opendata.swiss
+  states the terms as "Open use. Source must be provided."
+
+world: >
+  One row is one facility in FOCA's "Civil and military aerodromes" layer:
+  Geneva and Zurich, the grass strips, the military fields, the alpine
+  heliports and one water aerodrome. FOCA classifies each in German, French,
+  Italian and English, and for airfields says whether the runway is paved.
+  The English text is what the derived `type_class`, `runway_surface` and
+  `access` columns were cut out of.
+
+
+  It is a register rather than a survey. A facility is here because FOCA
+  licenses or lists it, so the table says what Switzerland recognises, not
+  what can be landed on. FOCA states that the layer is not an official
+  aeronautical data publication.
+
+creator: >
+  The Federal Office of Civil Aviation (FOCA, BAZL), published through
+  geo.admin.ch and opendata.swiss. The derived class columns and the
+  OurAirports crosswalk were added by the Portolan mirror this table was
+  converted from.
+
+limitations:
+  - >
+    `elevation` has no documented unit anywhere FOCA publishes. The values
+    read as metres above sea level and nothing confirms it. 5 rows have no
+    elevation at all.
+  - >
+    Eight of the 24 columns are marked unconfirmed in the schema, among them
+    the four type columns, `location`, `canton`, `name` and `elevation`.
+    FOCA publishes no data dictionary for this layer, so their meanings are
+    read from the values.
+  - >
+    `ourairports_distance_m` is how far apart the two sources put the same
+    facility. For `LFSB` (Basel-Mulhouse) that is 1,326.6 metres, so a match
+    by ICAO code is not a match of position.
+  - >
+    The whole of Switzerland is 87 facilities, which makes this table useless
+    for anything statistical and ideal for checking that a reader works at
+    all.
+
+quirks:
+  - title: Two coordinate systems in one row, on purpose
+    text: >
+      `geometry` was reprojected to CRS84, and `arp_east` and `arp_north`
+      keep the original Swiss LV95 (EPSG:2056) easting and northing. They
+      agree: reproject the geometry back to EPSG:2056 and the easting matches
+      `arp_east` to the tenth of a metre. Neither column is stale, and a
+      reader that wants metres can use the pair without a projection step.
+  - title: One data file, one row group
+    text: >
+      The whole table is a single 16.8 kB Parquet file holding one row group.
+      There is nothing to prune and no partition to pick: a reader either
+      fetches it or does not. That is what this table is here to test.
+  - title: The type columns are free text in four languages
+    text: >
+      `type_e` is a category, then a semicolon, then a runway surface where
+      one is given, as in `Airfield (private); Paved runway`. The derived
+      `type_class`, `runway_surface` and `access` columns are that string
+      split up, and the schema's coded-column lists give every value and its
+      count. Parse `type_e` only if the derived columns do not already answer
+      the question.
+
+recipes:
+  - id: by-canton
+    title: Aerodromes and heliports per canton
+    intro: >
+      The whole table in one small read, grouped by canton. `with_elevation`
+      counts the rows that carry an elevation, which is not all of them.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT canton, count(*) AS aerodromes, count(elevation) AS with_elevation
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table')
+      GROUP BY 1
+      ORDER BY 2 DESC, 1
+      LIMIT 5;
+  - id: lv95-agrees
+    title: The LV95 columns agree with the reprojected geometry
+    intro: >
+      `arp_east` against the geometry transformed back to EPSG:2056. DuckDB
+      2.0 needs `geometry_always_xy` set before `ST_Transform` will accept a
+      longitude-latitude input.
+    code: |
+      INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
+      SET geometry_always_xy = true;
+
+      SELECT icao,
+             round(arp_east, 1) AS arp_east,
+             round(ST_X(ST_Transform(geometry, 'OGC:CRS84', 'EPSG:2056')), 1) AS east_from_geometry
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table')
+      ORDER BY icao
+      LIMIT 3;
+  - id: code-match-distance
+    title: Where the ICAO code matches but the position does not
+    intro: >
+      Rows matched to OurAirports by code, ordered by how far apart the two
+      sources place them. The largest gap is over a kilometre.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT icao, name, round(ourairports_distance_m, 1) AS metres_apart
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table')
+      WHERE ourairports_match = 'icao code'
+      ORDER BY ourairports_distance_m DESC
+      LIMIT 3;
+
+suggested_uses:
+  - >
+    A first read against this catalog. It is the cheapest table here and the
+    only one a reader can fetch whole without thinking about pruning.
+  - >
+    Checking that a client handles a geometry column declared `OGC:CRS84`
+    alongside plain numeric coordinate columns in another CRS.
+  - >
+    Looking up which Swiss facilities are public, private, military or
+    heliports, from the derived `access` and `type_class` columns.
+
+inappropriate_uses:
+  - >
+    Flight planning or navigation. FOCA states this layer is not an official
+    aeronautical data publication, and nothing here is a current NOTAM,
+    frequency or runway length.
+  - >
+    Arithmetic on `elevation` where the unit matters. No FOCA page states
+    one.
+  - >
+    Benchmarking a reader's scale. One row group measures connection setup,
+    not scan performance.
+
+sources:
+  - title: "FOCA (BAZL) Civil and military aerodromes, on opendata.swiss"
+    url: https://opendata.swiss/en/dataset/zivile-und-militarische-flugplatze
+  - title: "opendata.swiss terms of use"
+    url: https://opendata.swiss/en/terms-of-use/
+    note: '"Open use. Source must be provided." is the term that applies here.'
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/collection.json
+    note: Documents every column and states which ones FOCA does not define.
