@@ -1069,11 +1069,11 @@ def test_an_unreadable_metadata_document_leaves_updated_absent(monkeypatch, caps
 # ------------------------------------------- a group's description is measured
 def test_a_groups_description_counts_its_own_proj_codes():
     summaries = [
-        {"group": "standalone", "crs": "OGC:CRS84"},
-        {"group": "standalone", "crs": "EPSG:4326"},
-        {"group": "standalone", "crs": "EPSG:2263"},
-        {"group": "standalone", "crs": "OGC:CRS84"},
-        {"group": "hydrography", "crs": "EPSG:4269"},
+        {"group": "standalone", "crs": "OGC:CRS84", "name": "ch-aerodromes"},
+        {"group": "standalone", "crs": "EPSG:4326", "name": "geoboundaries-adm0"},
+        {"group": "standalone", "crs": "EPSG:2263", "name": "east-hampton-flood-zones"},
+        {"group": "standalone", "crs": "OGC:CRS84", "name": "airports-edits"},
+        {"group": "hydrography", "crs": "EPSG:4269", "name": "nhd-flowline"},
     ]
     text = build_catalog.group_description(
         "standalone", {"description": "Covers {proj_codes} distinct `proj:code` values."}, summaries
@@ -1082,8 +1082,23 @@ def test_a_groups_description_counts_its_own_proj_codes():
 
 
 def test_a_table_with_no_geometry_is_not_counted_as_a_proj_code():
-    summaries = [{"group": "g", "crs": "EPSG:4269"}, {"group": "g", "crs": None}]
+    summaries = [
+        {"group": "g", "crs": "EPSG:4269", "name": "nhd-flowline"},
+        {"group": "g", "crs": None, "name": "nhd-fcode"},
+    ]
     assert build_catalog.group_description("g", {"description": "{proj_codes}"}, summaries) == "1"
+
+
+def test_a_group_description_counts_the_tables_that_carry_geometry():
+    summaries = [
+        {"group": "g", "crs": "EPSG:4269", "name": "nhd-flowline"},
+        {"group": "g", "crs": "EPSG:4269", "name": "wbd-hu8"},
+        {"group": "g", "crs": None, "name": "nhd-fcode"},
+    ]
+    text = build_catalog.group_description(
+        "g", {"description": "{tables} tables, {spatial} with geometry, {aspatial} without."}, summaries
+    )
+    assert text == "3 tables, 2 with geometry, 1 without."
 
 
 def test_a_count_the_generator_does_not_measure_fails_by_name():
