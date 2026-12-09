@@ -1,10 +1,15 @@
 import json
 import os
+import shutil
 import sys
 import time
 
+import pytest
+
 import finalize
 import layout
+import range_server
+import relocate
 
 
 # ------------------------------------------------------------- current_metadata
@@ -174,3 +179,78 @@ def test_snapshot_expectation_entries_includes_null_geometries_when_nonzero():
     entries = finalize._snapshot_expectation_entries(snapshots, null_counts)
 
     assert entries == [{"snapshot_id": "1", "rows": 1926, "null_geometries": 371}]
+
+
+# --------------------------------------------- a table with no geometry column
+def test_a_table_with_no_geometry_reads_rows_and_no_validity(tmp_path):
+    """``read_every_snapshot`` with ``geom=None`` against a tiny, hand-built,
+    geometry-free table served over real HTTP -- it must count rows without
+    ever interpolating ``None`` into ``ST_IsValid(...)``.
+    """
+    import duckdb
+
+    con = duckdb.connect()
+    for ext in ("iceberg", "httpfs"):
+        con.execute(f"INSTALL {ext}; LOAD {ext};")
+    con.execute("CREATE TABLE t AS SELECT * FROM (VALUES (1, 'a'), (2, 'b'), (3, 'c')) AS v(id, label)")
+
+    table_dir = tmp_path / "t"
+    con.execute(f"COPY t TO '{table_dir}' (FORMAT ICEBERG)")
+
+    port = range_server.free_port()
+    url = f"http://127.0.0.1:{port}/t"
+    relocate.relocate(table_dir, url)
+
+    with range_server.serve(tmp_path, port):
+        snaps = finalize.read_every_snapshot(con, url, None)
+
+    assert snaps[0]["rows"] == 3
+    assert snaps[0]["invalid_geometries"] is None
+    assert snaps[0]["null_geometries"] == 0
+
+
+def test_a_table_with_no_geometry_records_no_null_geometry_expectation():
+    snapshots = [{"snapshot_id": "1", "rows": 3, "invalid_geometries": None, "null_geometries": 0}]
+
+    entries = finalize._snapshot_expectation_entries(snapshots, {"1": 0})
+
+    assert entries == [{"snapshot_id": "1", "rows": 3}]
+
+
+@pytest.mark.skipif(
+    not (layout.build_dir("nhd-fcode") / "metadata").exists(),
+    reason="nhd-fcode is not built until Task 15",
+)
+def test_finalizing_a_table_with_no_geometry_writes_a_null_bbox(tmp_path, monkeypatch):
+    """Runs the real ``finalize()`` against a COPY of ``build/tables/nhd-fcode``
+    under ``tmp_path`` -- never the real table -- with ``layout.expected_path``
+    redirected too, so nothing under the real ``build/tables/`` or the tracked
+    ``scripts/expected.json`` is touched.
+    """
+    real_table_dir = layout.build_dir("nhd-fcode")
+    real_metadata_names = sorted(p.name for p in (real_table_dir / "metadata").iterdir())
+    real_expected_path = layout.expected_path()
+    real_expected_bytes = real_expected_path.read_bytes()
+
+    tables_dir = tmp_path / "tables"
+    shutil.copytree(real_table_dir, tables_dir / "nhd-fcode")
+    shutil.copy(
+        real_table_dir.parent / "nhd-fcode.build.json",
+        tables_dir / "nhd-fcode.build.json",
+    )
+    monkeypatch.setattr(layout, "expected_path", lambda: tmp_path / "expected.json")
+
+    rc = finalize.finalize("nhd-fcode", base=tmp_path)
+
+    doc = json.loads((tables_dir / "nhd-fcode.snapshots.json").read_text())
+    assert rc == 0
+    assert doc["geometry_column"] is None and doc["bbox"] is None and doc["crs"] is None
+
+    # the real table and the tracked expectations file were never touched
+    assert sorted(p.name for p in (real_table_dir / "metadata").iterdir()) == real_metadata_names
+    assert real_expected_path.read_bytes() == real_expected_bytes
+
+
+def test_the_rehearsal_symlink_uses_the_hydrography_group(tmp_path):
+    link = finalize.rehearsal_symlink("nhd-flowline", base=tmp_path)
+    assert link.relative_to(tmp_path).as_posix() == "rehearsal/hydrography/nhd-flowline/table"

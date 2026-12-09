@@ -136,19 +136,32 @@ def geometry_field(schema: dict) -> tuple[str | None, str | None]:
     return None, None
 
 
-def read_every_snapshot(con, url: str, geom: str) -> list[dict]:
-    """Row count + geometry validity at every snapshot, read from `url`."""
+def read_every_snapshot(con, url: str, geom: str | None) -> list[dict]:
+    """Row count + geometry validity at every snapshot, read from `url`.
+
+    With no geometry column (``geom`` is ``None``) only the row count is
+    measured: ``invalid_geometries`` is ``None`` and ``null_geometries`` is
+    the count ``0`` (not ``None``), so callers that read it unconditionally
+    -- ``finalize()`` and ``_snapshot_expectation_entries`` -- keep working
+    without special-casing a geometry-free table.
+    """
     snaps = con.execute(
         f"""SELECT sequence_number, snapshot_id::VARCHAR, timestamp_ms, operation, summary
             FROM iceberg_snapshots('{url}') ORDER BY sequence_number"""
     ).fetchall()
     out = []
     for seq, sid, ts, op, summary in snaps:
-        rows, invalid, null_geometries = con.execute(
-            f"""SELECT count(*), count(*) FILTER (WHERE NOT ST_IsValid({geom})),
-                count(*) FILTER (WHERE {geom} IS NULL)
-                FROM iceberg_scan('{url}', snapshot_from_id => {sid})"""
-        ).fetchone()
+        if geom:
+            rows, invalid, null_geometries = con.execute(
+                f"""SELECT count(*), count(*) FILTER (WHERE NOT ST_IsValid({geom})),
+                    count(*) FILTER (WHERE {geom} IS NULL)
+                    FROM iceberg_scan('{url}', snapshot_from_id => {sid})"""
+            ).fetchone()
+        else:
+            (rows,) = con.execute(
+                f"""SELECT count(*) FROM iceberg_scan('{url}', snapshot_from_id => {sid})"""
+            ).fetchone()
+            invalid, null_geometries = None, 0
         # The column list each snapshot resolves to: on a table whose schema
         # evolved, this is what proves an old snapshot still reads under the
         # schema it was written with (renamed and dropped columns included).
@@ -190,25 +203,30 @@ def _snapshot_expectation_entries(snapshots: list[dict], null_counts: dict[str, 
     return entries
 
 
-def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
-    table_dir = TABLES / name
+def finalize(
+    name: str, descriptions: dict[str, str] | None = None, *, base: Path = BUILD
+) -> int:
+    """``base`` defaults to the real ``build/`` tree; a test can pass a
+    ``tmp_path`` instead so every read and write -- the table dir, the
+    dress-rehearsal symlink and server, the sidecars -- lands under it.
+    """
+    tables_dir = base / "tables"
+    table_dir = tables_dir / name
     if not table_dir.is_dir():
         raise SystemExit(f"no such table dir: {table_dir}")
 
     _, meta = current_metadata(table_dir)
     schema = next(s for s in meta["schemas"] if s["schema-id"] == meta["current-schema-id"])
     geom_col, crs = geometry_field(schema)
-    if not geom_col:
-        raise SystemExit(f"{name}: no geometry column in the current schema")
 
     # ---------------------------------------------------- 1. dress rehearsal
     port = free_port()
     local_root = layout.table_location(name, root=f"http://127.0.0.1:{port}")
     print(f"\n=== {name}: dress rehearsal at {local_root}")
     relocate(table_dir, local_root)
-    rehearsal_symlink(name)
+    rehearsal_symlink(name, base=base)
 
-    with serve(BUILD / "rehearsal", port):
+    with serve(base / "rehearsal", port):
         con = _connect()
         url = local_root  # the dress rehearsal reads from exactly where it was relocated to
         http_snaps = read_every_snapshot(con, url, geom_col)
@@ -218,11 +236,15 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
                 f"rows={s['rows']:<9} invalid_geom={s['invalid_geometries']} "
                 f"null_geom={s['null_geometries']} cols={len(s['columns'])}"
             )
-        bbox = con.execute(
-            f"""SELECT ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e)
-                FROM (SELECT ST_Extent_Agg({geom_col}) e FROM iceberg_scan('{url}'))"""
-        ).fetchone()
-        print(f"  over-HTTP bbox: {bbox}")
+        if geom_col:
+            bbox = con.execute(
+                f"""SELECT ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e)
+                    FROM (SELECT ST_Extent_Agg({geom_col}) e FROM iceberg_scan('{url}'))"""
+            ).fetchone()
+            print(f"  over-HTTP bbox: {bbox}")
+        else:
+            bbox = None
+            print("  no geometry column: skipping the over-HTTP bbox")
         con.close()
 
     # ------------------------------------------------- 2. final relocation
@@ -237,7 +259,7 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
     meta_name, meta = current_metadata(table_dir)
     descriptions = descriptions or {}
     build_notes = {}
-    build_json = TABLES / f"{name}.build.json"
+    build_json = tables_dir / f"{name}.build.json"
     if build_json.exists():
         for snap in json.loads(build_json.read_text()).get("snapshots", []):
             build_notes[str(snap["snapshot_id"])] = snap.get("description")
@@ -273,7 +295,7 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
         "current_snapshot_id": str(meta["current-snapshot-id"]),
         "geometry_column": geom_col,
         "crs": crs,
-        "bbox": list(bbox),
+        "bbox": list(bbox) if bbox else None,
         "snapshots": snapshots,
         "schema_history": [
             {
@@ -294,7 +316,7 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
             "manifests_and_lists": len(list((table_dir / "metadata").glob("*.avro"))),
         },
     }
-    out = TABLES / f"{name}.snapshots.json"
+    out = tables_dir / f"{name}.snapshots.json"
     out.write_text(json.dumps(doc, indent=2))
     print(f"wrote {out}")
 
