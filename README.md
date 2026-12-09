@@ -228,7 +228,7 @@ needs chiitiler, which imports `node:sqlite` and so needs Node 24.12 or newer,
 and `node --version` on the machine that built this reports v22.23.2.
 
 All 11 are published with their PMTiles, from 1.0 MB for `nhdplus-sink` to
-1,187 MB for `nhdplus-catchment`, and with a `styles/default.json`. Nine have
+1,244.8 MB for `nhdplus-catchment`, and with a `styles/default.json`. Nine have
 a thumbnail. `nhd-flowline` and `nhdplus-catchment` have none: the images
 Portolan 0.8.0 drew showed a few patches of each table rather than the table,
 which is what drawing only a leading subset of the rows would give on a large
