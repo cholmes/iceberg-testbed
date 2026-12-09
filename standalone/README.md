@@ -10,7 +10,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the attach re
 
 ## What is in it
 
-The group is a checklist rather than a dataset. Points, lines, polygons and mixed geometry in one column; a projected coordinate system in US survey feet, twice, with different units of a different state plane; 218 country outlines that are only 218 rows but 100 MB of coordinates; 45 flood polygons of about 13 MB each; 58 million fire detections where only metadata-driven pruning makes a view affordable; a `MAP(string, string)` column of OpenStreetMap tags; an edit history with an append, a delete, an update and a schema change, one per snapshot; and a table a scheduled job appends to every day, so its snapshot list is never the same twice.
+The group is a checklist rather than a dataset. Points, lines, polygons and mixed geometry in one column; two tables in US survey feet, on two different state planes; 218 country outlines that are only 218 rows but 100 MB of coordinates; 45 flood polygons of about 13 MB each; 58 million fire detections where only metadata-driven pruning makes a view affordable; a `MAP(string, string)` column of OpenStreetMap tags; an edit history with an append, a delete, an update and a schema change, one per snapshot; and a table a scheduled job appends to every day, so its snapshot list is never the same twice.
 
 Each table's `keywords` name the properties it tests, and its `description` says what the conversion did to it.
 
