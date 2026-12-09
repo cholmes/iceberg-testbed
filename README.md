@@ -4,23 +4,25 @@ A STAC catalog of **static Apache Iceberg v3 tables with native geometry
 columns**, built to test Iceberg support in
 [Portolan](https://www.portolan-sdi.org/) and in browser clients.
 
-Every table is real public data, converted from GeoParquet. The published
-ones are hosted on
+Every table is real public data, converted from GeoParquet and hosted on
 [Source Cooperative](https://source.coop/portolan-mirrors/iceberg-testbed).
-The status note below says which groups are there today. There is no catalog
-server. A client needs one URL, the table's `metadata.json`, and reads
-everything else by HTTP range request.
+There is no catalog server. A client needs one URL, the table's
+`metadata.json`, and reads everything else by HTTP range request. The 15
+`hydrography` tables can also be reached through a static Iceberg REST
+catalog, which is a tree of JSON files and still no server.
 
 It is the companion of the [wild Zarr testbed](https://github.com/cholmes/zarr-testbed).
 That one describes other people's stores. This one had to make its own data,
 because geospatial Iceberg tables that a browser can reach are still rare.
 
-> **Status, 2026-12-09.** The 13 `standalone` tables are published and read
-> back correctly with DuckDB `iceberg_scan` over HTTPS, the versioned ones at
-> every snapshot. The 15 `hydrography` tables and their catalog tree are built
-> and checked locally but not published yet, so the attach recipe below does
-> not answer yet. Browser outcomes are not measured yet.
-> [`STATUS.md`](STATUS.md) has the last liveness check.
+> **Status, 2026-12-09.** All 28 tables are published. The 13 `standalone`
+> tables read back correctly with DuckDB `iceberg_scan` over HTTPS, the
+> versioned ones at every snapshot. The 15 `hydrography` tables read back over
+> HTTPS too, and all 26 declared joins between them return the recorded row
+> counts through one anonymous `ATTACH` to the published REST catalog tree.
+> DuckDB 2.0.1, icebird 0.10.4 and PyIceberg 0.12.0 have each been pointed at
+> that tree; what each one could do is below. Browser outcomes are not
+> measured yet. [`STATUS.md`](STATUS.md) has the last liveness check.
 
 **The catalog:**
 
@@ -69,9 +71,8 @@ also have a static Iceberg REST catalog in front of them that one `ATTACH`
 reaches with no credentials.
 
 [`TABLES.md`](TABLES.md) has the measured facts for every table: rows, data
-files, row groups, size, CRS, geometry types and snapshots. It covers the 13
-`standalone` tables today; the `hydrography` rows arrive with that group's
-publish, when `scripts/build_catalog.py` next writes the file.
+files, row groups, size, CRS, geometry types and snapshots, for both groups.
+`scripts/build_catalog.py` writes it from the tables as written.
 
 ### The standalone tables
 
@@ -171,15 +172,15 @@ no geometry column.
 
 | Table | Rows | Size | Geometry | What it is |
 | ----- | ---: | ---: | -------- | ---------- |
-| [`nhd-flowline`](hydrography/nhd-flowline/collection.json) | 1,943,065 | 489.8 MB | multilinestring | Flowline segments: more rows than any other table in the group that carries geometry, and the table most of the others join against. |
-| [`nhdplus-catchment`](hydrography/nhdplus-catchment/collection.json) | 1,829,200 | 1,984.0 MB | multipolygon | Catchment polygons joined to the flowlines by `NHDPlusID`: most flowlines have exactly one, 115,730 have none, and a few identifiers repeat here, so `NHDPlusID` is not a key. |
+| [`nhd-flowline`](hydrography/nhd-flowline/collection.json) | 1,943,065 | 489.9 MB | multilinestring | Flowline segments: more rows than any other table in the group that carries geometry, and the table most of the others join against. |
+| [`nhdplus-catchment`](hydrography/nhdplus-catchment/collection.json) | 1,829,200 | 1,984.1 MB | multipolygon | Catchment polygons joined to the flowlines by `NHDPlusID`: most flowlines have exactly one, 115,730 have none, and a few identifiers repeat here, so `NHDPlusID` is not a key. |
 | [`nhd-waterbody`](hydrography/nhd-waterbody/collection.json) | 112,407 | 53.1 MB | multipolygon | Lake and reservoir polygons. |
 | [`nhd-area`](hydrography/nhd-area/collection.json) | 13,245 | 40.1 MB | multipolygon | Polygons for areal water features too wide to draw as a flowline, such as braided streams and inundation areas. |
 | [`nhdplus-sink`](hydrography/nhdplus-sink/collection.json) | 29,270 | 0.6 MB | point | Points marking where a flow network terminates without reaching a flowline, such as a sinkhole or terminal basin. |
 | [`nhdplus-flowline-vaa`](hydrography/nhdplus-flowline-vaa/collection.json) | 1,871,527 | 218.9 MB | none | Value-added attributes (stream order, slope, total upstream drainage area) keyed by `NHDPlusID`, with no geometry of its own. |
 | [`nhdplus-flow`](hydrography/nhdplus-flow/collection.json) | 2,726,386 | 95.6 MB | none | The upstream/downstream flow network between flowlines: the largest attribute-only table in the group. |
-| [`nhdplus-eromma`](hydrography/nhdplus-eromma/collection.json) | 1,871,527 | 251.6 MB | none | Modeled runoff and streamflow estimates (EROM) keyed by `NHDPlusID`. |
-| [`nhd-fcode`](hydrography/nhd-fcode/collection.json) | 122 | 5.9 kB | none | The lookup decoding every FCode used elsewhere in the group into a description and the attributes behind it, such as hydrographic category, construction material and operational status. |
+| [`nhdplus-eromma`](hydrography/nhdplus-eromma/collection.json) | 1,871,527 | 251.7 MB | none | Modeled runoff and streamflow estimates (EROM) keyed by `NHDPlusID`. |
+| [`nhd-fcode`](hydrography/nhd-fcode/collection.json) | 122 | 15.8 kB | none | The lookup decoding every FCode used elsewhere in the group into a description and the attributes behind it, such as hydrographic category, construction material and operational status. |
 | [`wbd-hu2`](hydrography/wbd-hu2/collection.json) | 3 | 6.3 MB | multipolygon | Region-level watershed boundary polygons, the coarsest level of the WBD hierarchy. |
 | [`wbd-hu4`](hydrography/wbd-hu4/collection.json) | 13 | 6.4 MB | multipolygon | Subregion watershed boundary polygons. Every NHDPlus table's `VPUID` is one of these `HUC4` codes. |
 | [`wbd-hu6`](hydrography/wbd-hu6/collection.json) | 19 | 5.8 MB | multipolygon | Basin watershed boundary polygons. |
@@ -218,18 +219,24 @@ aerodromes, and the open data of Sandy, Utah and East Hampton, New York.
 The `hydrography` tiles are different: there is no source catalog to borrow
 them from, so they were cut from this data. `scripts/hydro_tiles.py` runs
 `portolan add --pmtiles`, which drives tippecanoe 2.31.0, over a copy of each
-spatial table's prepared Parquet, and writes the PMTiles, a
-`styles/default.json` and a thumbnail for each of the 11 spatial collections.
+spatial table's prepared Parquet, and writes PMTiles, a `styles/default.json`
+and a thumbnail for each of the 11 spatial tables.
 It works on a copy because `portolan add` rewrites an input Parquet in place
 when the file carries no bbox covering column. The thumbnails are Portolan's
 own, not the framed ones the `portolan-thumbnails` skill renders: that skill
 needs chiitiler, which imports `node:sqlite` and so needs Node 24.12 or newer,
 and `node --version` on the machine that built this reports v22.23.2.
 
+All 11 are published with their PMTiles, from 1.0 MB for `nhdplus-sink` to
+1,187 MB for `nhdplus-catchment`, and with a `styles/default.json`. Nine have
+a thumbnail. `nhd-flowline` and `nhdplus-catchment` have none: the images
+Portolan 0.8.0 drew showed a few patches of each table rather than the table,
+which is what drawing only a leading subset of the rows would give on a large
+Hilbert-sorted table, so they were withheld rather than published.
+
 Each `hydrography` collection's `styles/default.json` is committed to this
-repository once that collection's tiles have been cut. The PMTiles and the
-thumbnails are not, ever: they are uploaded to the bucket and git-ignored,
-never committed, like the tables themselves.
+repository. The PMTiles and the thumbnails are not, ever: they are uploaded to
+the bucket and git-ignored, never committed, like the tables themselves.
 
 ## Where the data lives
 
@@ -289,14 +296,12 @@ copy this layout should pick that path once, for the same reason.
 
 ## Attaching to the catalog
 
-The `hydrography` group is not published yet, so the URI below does not answer
-yet; the tree is rendered and checked locally, and this section describes what
-it will serve.
-
 The 15 `hydrography` tables are fronted by a tree of JSON files that answers
 the Iceberg REST Catalog protocol's read endpoints. Nothing runs: each response
 body is one stored object, rendered once by
-`scripts/static_catalog.py --render hydrography` and uploaded as it is.
+`scripts/static_catalog.py --render hydrography` and uploaded as it is. The 19
+objects of the tree are up, each answering HTTP 200 as `application/json` with
+`access-control-allow-origin: *`.
 
 ```
 hydrography/
@@ -315,8 +320,7 @@ hydrography/
 │   │   ├── metadata/
 │   │   └── data/
 │   ├── nhd-flowline.pmtiles
-│   ├── nhd-flowline.thumb.jpg
-│   └── styles/default.json
+│   └── styles/default.json                   nine collections also carry a .thumb.jpg
 └── ... (15 collections)
 ```
 
@@ -348,7 +352,10 @@ the four options, `TYPE iceberg` and `AUTHORIZATION_TYPE 'none'` are required.
 Without the second, DuckDB defaults to `oauth2`, asks for a secret, and given
 one issues a `POST /v1/oauth/tokens` that no static tree can answer.
 `ACCESS_DELEGATION_MODE` and `DISABLE_MULTI_TABLE_COMMIT` are optional on the
-read path and kept because this is the statement that was proved.
+read path and kept because this is the statement that was proved. Against the
+published tree the attach takes about a second, `SHOW ALL TABLES` lists all
+15, and `typeof(geometry)` on `wbd_hu2` is `GEOMETRY('EPSG:4269')` with the
+spatial extension loaded.
 
 Three tables at once: the five subbasins with the most kilometres of
 fifth-order or larger stream. It reads `LengthKM` from the flowlines,
@@ -370,8 +377,19 @@ ORDER BY km_of_stream DESC
 LIMIT 5;
 ```
 
+Run against the published catalog on 2026-12-09 it took 12.7 seconds and
+returned:
+
+| subbasin | flowlines | km_of_stream |
+| -------- | --------: | -----------: |
+| Salinas | 3,515 | 1,263.0 |
+| Middle San Joaquin-Lower Chowchilla | 2,214 | 1,236.4 |
+| Upper San Joaquin | 7,503 | 1,073.5 |
+| Middle Fork Feather | 4,677 | 988.2 |
+| Death Valley-Lower Amargosa | 1,571 | 943.7 |
+
 Four things to know about reading this tree with DuckDB 2.0.1, each
-reproduced against a rendered tree while this was built:
+reproduced against a static tree of this shape while this was built:
 
 - The catalog answers the protocol's **read** endpoints only, and nothing
   else. There is no commit path, no OAuth endpoint and no write of any kind.
@@ -397,10 +415,46 @@ reproduced against a rendered tree while this was built:
   every column type as `UNKNOWN`; a statement that touches a table fetches
   that table's load-table object, every time, with no caching.
 
-### What other readers can do with it
+### What each reader could do with it
 
-Whether other readers can attach to this tree is not measured yet. The
-results are recorded here after publishing.
+Three readers were pointed at the published tree on 2026-12-09, none of them
+given any credential.
+
+**DuckDB 2.0.1** does all of it. The `ATTACH` above takes about a second,
+`SHOW ALL TABLES` lists the 15, a `SELECT` reads data files by range request,
+the geometry column arrives as `GEOMETRY('EPSG:4269')` with the spatial
+extension loaded, and the three-table join above returns in about 13 seconds.
+`scripts/readback.py --joins hydrography` runs all 26 declared joins through
+the same attach and every count matches `scripts/expected.json`; it was run
+with no AWS environment, config or credentials to prove nothing but HTTPS is
+involved.
+
+**icebird 0.10.4** (the browser reader's engine, under Node) reads the tree
+and the tables. `restCatalogConnect` against the same URI works,
+`restCatalogListNamespaces` returns `nhdplus_hr`, `restCatalogListTables`
+returns the 15, and `restCatalogLoadTable` reports format version 3.
+`icebergRead` returns rows from `nhd_fcode`, and from `wbd_hu2` it returns the
+`geometry(EPSG:4269)` column decoded into a MultiPolygon object.
+`icebergQuery` answers `SELECT count(*)` on `nhd_fcode` with 122 and runs a
+two-table join of `wbd_hu8` to `wbd_hu4` on a `SUBSTRING` of the HUC code.
+
+**PyIceberg 0.12.0** can list and describe these tables but cannot read their
+data. With default properties `load_catalog` fails: with no token configured
+it sends `Authorization: Bearer None` (confirmed against a local server that
+printed the request headers), and the Source Cooperative gateway answers HTTP
+400 `invalid request: invalid auth scheme`, which surfaces as
+`BadRequestError: RESTError 400`. One setting gets past that, `"auth":
+{"type": "noop"}` in the catalog properties; then `load_catalog`,
+`list_namespaces` and `list_tables` (15) work, and `nhd_fcode` and
+`nhdplus_flow` load as format version 3 and give a schema. A scan of either
+fails, because this version has no filesystem for plain HTTPS: PyArrow FileIO
+raises `ValueError: Unrecognized filesystem type in URI: https`, and
+`pyiceberg.io.fsspec.FsspecFileIO` raises `ValueError: No registered
+filesystem for scheme: https`. A table with a geometry column does not even
+load: `nhd_flowline` fails with `ValidationError: Could not parse
+geometry(EPSG:4269) into a GeometryType`. These are observations of this
+version against this catalog, not a verdict on where the type string should
+have been handled.
 
 ## Relations
 
@@ -427,8 +481,9 @@ above, and compares each count to the one recorded in
 `scripts/expected.json`.
 
 The file name follows the STAC OSI extension, whose examples use `.osi.yaml`,
-while the content is an Apache Ossie document; neither project was found to
-mandate a suffix.
+while the content is an Apache Ossie document, whose own repository's examples
+use `.ossie.yaml`; neither project was found to mandate a suffix, so the
+extension's spelling won.
 
 Four things about this are worth knowing before copying it:
 
@@ -552,6 +607,8 @@ uv run --no-project --with "duckdb==2.0.1" python scripts/build_hydro_attribute_
 #    Needs tippecanoe and Portolan 0.8.0 on PATH, or PORTOLAN=/path/to/portolan:
 #    this step writes nothing with DuckDB, and a uv run with its own
 #    environment put a broken Portolan 1.0.0a0 ahead of the working one here.
+#    The interpreter still needs duckdb importable, because the script imports
+#    prepare_hydro, which imports it.
 python scripts/hydro_tiles.py
 
 # 6. The semantic model, and the REST catalog tree.
@@ -632,14 +689,13 @@ uv run --no-project python scripts/publish.py --compare --catalog hydrography
 
 ## Scope
 
-Vector tables served as static files and read without a catalog service. The
-13 `standalone` tables are published and checked over HTTPS; the 15
-`hydrography` tables are built and checked locally and not published yet. Four
-of the 15 have no geometry column, and they are here because the other tables
-in their group join to them. No running catalog service: the
-`hydrography` group's Iceberg REST catalog is a tree of pre-rendered JSON
-objects answering the protocol's read endpoints, and nothing can be written
-through it. No partitioned tables yet (DuckDB's catalog-free writer ignores
+Vector tables served as static files and read without a catalog service. All
+28 are published and checked over HTTPS. Four of the 15 `hydrography` tables
+have no geometry column, and they are here because the other tables in their
+group join to them. No running catalog service: the `hydrography` group's
+Iceberg REST catalog is a tree of pre-rendered JSON objects answering the
+protocol's read endpoints, and nothing can be written through it. No
+partitioned tables yet (DuckDB's catalog-free writer ignores
 `PARTITION_BY`), and no `geography` columns (DuckDB has no such type; the
 linked fixtures have one).
 
