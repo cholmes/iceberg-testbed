@@ -21,8 +21,9 @@ world: >
 
 limitations:
   - >
-    This holds the codes used in region 18, not the whole national NHD
-    domain. A code from another region will not resolve here.
+    This holds the codes shipped with region 18, not the whole national NHD
+    domain, and only 90 of them occur on a feature in this release. A code
+    from another region will not resolve here.
   - >
     `OperationalStatus` is a single space on all 95 of its non-null rows and
     null on the other 27, so no code in this release carries a decoded
@@ -52,8 +53,8 @@ quickstart:
   - id: read-the-lookup
     title: Five codes and what they mean
     intro: >
-      One data file, one row group, 15.8 kB: the whole table arrives in a
-      single read.
+      One data file, one row group, 5.9 kB: the whole table arrives in a single
+      read.
     code: |
       INSTALL iceberg; LOAD iceberg;
 

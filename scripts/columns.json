@@ -54,7 +54,7 @@
           "yes": 96
         },
         "description": "OSM `military` tag (for example airfield). [Key:military](https://wiki.openstreetmap.org/wiki/Key:military).",
-        "note": "OSM military tag values; this table's 4th snapshot normalises military='yes' on every row where class='military_airport' (see scripts/build_airports_edits.py), which is why 'yes' is the only non-null value on military_airport rows after that edit.",
+        "note": "OSM military tag values. This table's 4th snapshot stamps military='yes' on military_airport rows (see scripts/build_airports_edits.py); of the 119 military_airport rows 96 now read 'yes', 19 keep the OSM value 'airfield' and 4 are null.",
         "source": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json"
       },
       "name": {
@@ -128,7 +128,7 @@
         "source_section": "table:columns.bbox"
       },
       "geoid": {
-        "description": "15-character 2020 census block GEOID \u2014 state (2) + county (3) + tract (6) + block (4), e.g. `020130001001000`. The geoheader's `GEOCODE` field, not its `GEOID` (which carries a `7500000US` summary-level prefix); the build asserts `GEOCODE == STATE || COUNTY || TRACT || BLOCK` on every row. `substr(geoid, 1, 12)` is the block group, so blocks join the ACS block-group collections by prefix.",
+        "description": "15-character 2020 census block GEOID \u2014 state (2) + county (3) + tract (6) + block (4), e.g. `060014001001017`. The geoheader's `GEOCODE` field, not its `GEOID` (which carries a `7500000US` summary-level prefix); the build asserts `GEOCODE == STATE || COUNTY || TRACT || BLOCK` on every row. `substr(geoid, 1, 12)` is the block group, so blocks join the ACS block-group collections by prefix.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.geoid"
       },
@@ -158,22 +158,22 @@
         "source_section": "table:columns.housing_vacant"
       },
       "pct_black": {
-        "description": "`pop_black` as a percent of `pop_total`, 2 decimals. Universe: total population \u2014 and note the numerator is race-alone, crossing Hispanic origin, unlike the ACS collections' `pct_black`. NULL where `pop_total` is 0 (28.97% of blocks, measured).",
+        "description": "`pop_black` as a percent of `pop_total`, 2 decimals. Universe: total population \u2014 and note the numerator is race-alone, crossing Hispanic origin, unlike the ACS collections' `pct_black`. NULL where `pop_total` is 0 \u2014 27.35% of the blocks in this California collection (142,132 of 519,723, measured); nationally the share is about 29%.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.pct_black"
       },
       "pct_hispanic": {
-        "description": "`pop_hispanic` as a percent of `pop_total`, 2 decimals. Universe: total population. NULL where `pop_total` is 0 (28.97% of blocks, measured).",
+        "description": "`pop_hispanic` as a percent of `pop_total`, 2 decimals. Universe: total population. NULL where `pop_total` is 0 \u2014 27.35% of the blocks in this California collection (142,132 of 519,723, measured).",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.pct_hispanic"
       },
       "pct_vacant": {
-        "description": "`housing_vacant` as a percent of `housing_units`, 2 decimals. Universe: housing units. NULL where the block has no housing units \u2014 27.64% of blocks (measured).",
+        "description": "`housing_vacant` as a percent of `housing_units`, 2 decimals. Universe: housing units. NULL where the block has no housing units \u2014 27.39% of the blocks in this California collection (142,339 of 519,723, measured).",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.pct_vacant"
       },
       "pct_white_nh": {
-        "description": "`pop_white_nh` as a percent of `pop_total`, 2 decimals. Universe: total population. NULL where `pop_total` is 0 \u2014 28.97% of blocks (measured), because roughly three in ten census blocks are unpopulated by design. That is a property of census blocks, not missing data: filter `pop_total > 0` before averaging.",
+        "description": "`pop_white_nh` as a percent of `pop_total`, 2 decimals. Universe: total population. NULL where `pop_total` is 0 \u2014 27.35% of the blocks in this California collection (142,132 of 519,723, measured), because roughly three in ten census blocks are unpopulated by design. That is a property of census blocks, not missing data: filter `pop_total > 0` before averaging.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.pct_white_nh"
       },
@@ -193,7 +193,7 @@
         "source_section": "table:columns.pop_black"
       },
       "pop_density": {
-        "description": "People per square kilometre of land area, rounded to 1 decimal: `pop_total / aland_sqkm`. NULL where `ALAND20` is 0 \u2014 a water-only block has no land to divide by; 2.92% of the 8,174,955 blocks are NULL on this column (measured).",
+        "description": "People per square kilometre of land area, rounded to 1 decimal: `pop_total / aland_sqkm`. NULL where `ALAND20` is 0 \u2014 a water-only block has no land to divide by; 1.52% of this collection's 519,723 California blocks are NULL on this column (7,887 rows, measured).",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "units": "people per square kilometre"
       },
@@ -214,7 +214,7 @@
       },
       "pop_total": {
         "description": "Total population of the block, from the 2020 Decennial Census. Universe: total population. Table P1, cell 1 (`P0010001`) of [P1](https://data.census.gov/table/DECENNIALPL2020.P1). Read from the 2020 P.L. 94-171 redistricting file at the field position pinned in `docs/blocks-build-notes.md` against the Census Bureau's own R import scripts. A complete count, not a survey estimate, so there is no margin of error \u2014 but it is protected by the 2020 disclosure-avoidance system, which injects noise at the block level and exact-counts states. Blocks tile their state exhaustively: summed over the 50 states and DC this column equals 331,449,281, the published 2020 resident population, exactly. 28.97% of all 8,174,955 blocks have a population of 0 (measured).",
-        "note": "28.97% of US blocks have pop_total = 0 nationally (by design: most blocks are unpopulated); 27.4% in this California-only partition, measured directly (142,132 of 519,723 rows).",
+        "note": "28.97% of US blocks have pop_total = 0 nationally (by design: most blocks are unpopulated); 27.35% in this California-only partition, measured directly (142,132 of 519,723 rows).",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "units": "people"
       },
@@ -234,7 +234,7 @@
         "source_section": "table:columns.pop_white_nh"
       },
       "state": {
-        "description": "Two-letter USPS state or territory code (`MO`, `PR`, `GU`). Carried on every collection from the `STATEFP \u2192 USPS` lookup embedded in `tools/specs.py` rather than read off the boundary files, because the 2024 cartographic boundary block-group file has no `STUSPS` column while the tract, county and state files do. In the block collection this sits alongside the hive partition key `state_fips`, which carries the numeric FIPS code.",
+        "description": "Two-letter USPS state or territory code. In this California collection it is `CA` on every row. Carried on every collection from the `STATEFP \u2192 USPS` lookup embedded in `tools/specs.py` rather than read off the boundary files, because the 2024 cartographic boundary block-group file has no `STUSPS` column while the tract, county and state files do. In the block collection this sits alongside the hive partition key `state_fips`, which carries the numeric FIPS code.",
         "source": "https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json",
         "source_section": "table:columns.state"
       },
@@ -583,9 +583,9 @@
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json"
       },
       "scan": {
-        "description": "Along-scan footprint of the pixel at the detection. Kilometres for MODIS, metres for VIIRS -- the units differ by sensor. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does.",
+        "description": "Along-scan footprint of the pixel at the detection, in kilometres for both sensors: MODIS runs 1.0 to 4.8 km, VIIRS 0.32 to 0.8 km. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "units": "kilometres for MODIS, metres for VIIRS"
+        "units": "kilometres (both sensors)"
       },
       "sensor": {
         "codes": {
@@ -599,9 +599,9 @@
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json"
       },
       "track": {
-        "description": "Along-track footprint of the pixel. Kilometres for MODIS, metres for VIIRS, as `scan`. Multiply the two for the approximate ground area the detection represents.",
+        "description": "Along-track footprint of the pixel, in kilometres for both sensors as `scan` is: MODIS 1.0 to 2.0 km, VIIRS 0.36 to 0.78 km. Multiply the two for the approximate ground area the detection represents.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "units": "kilometres for MODIS, metres for VIIRS"
+        "units": "kilometres (both sensors)"
       },
       "type": {
         "codes": {
@@ -616,7 +616,7 @@
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json"
       },
       "version": {
-        "description": "Collection and processing designation exactly as published, for example `2.0NRT` or `6.1`. Changes here mark upstream algorithm revisions, so a long time series can span more than one.",
+        "description": "Collection and processing designation exactly as published, for example `2.0NRT` or `61.03`. Changes here mark upstream algorithm revisions, so a long time series can span more than one.",
         "note": "Measured values in the 2025 table: '2' (36,973,107 science-quality rows), '2.0NRT' (17,671,021 NRT rows), '61.03' (3,708,772 rows, an older MODIS collection designation).",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json"
       }
@@ -695,7 +695,7 @@
         "codes": {
           "nrt": 953577
         },
-        "description": "`sp` for science-quality, `nrt` for near-real-time. NRT rows are published within hours and are later replaced by SP rows, roughly three to four months behind. NRT geolocation is less accurate and NRT rows carry no `type`. Filter on this column whenever consistency matters more than freshness.",
+        "description": "`sp` for science-quality, `nrt` for near-real-time. Every row in this live window is `nrt`. NRT rows are published within hours and are later replaced by SP rows, roughly three to four months behind. NRT geolocation is less accurate and NRT rows carry no `type`. Filter on this column whenever consistency matters more than freshness.",
         "note": " This table is read from the mirror's rolling 7-day live.parquet window (not the year archive), and only grows by one appended snapshot per scheduled run.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json"
       },
@@ -706,13 +706,13 @@
           "NOAA-21": 436525,
           "Terra": 10112
         },
-        "description": "Platform name: Terra, Aqua, Suomi-NPP, NOAA-20 or NOAA-21. Expanded here from the short codes FIRMS publishes. Each platform has its own overpass times, which is what makes detection counts a function of how many satellites were flying that year as much as of how much burned.",
+        "description": "Platform name: Terra, Aqua, Suomi-NPP, NOAA-20 or NOAA-21. Which of them appear depends on the window the live table holds; as published it carries all but Suomi-NPP. Expanded here from the short codes FIRMS publishes. Each platform has its own overpass times, which is what makes detection counts a function of how many satellites were flying that year as much as of how much burned.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json"
       },
       "scan": {
-        "description": "Along-scan footprint of the pixel at the detection. Kilometres for MODIS, metres for VIIRS -- the units differ by sensor. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does.",
+        "description": "Along-scan footprint of the pixel at the detection, in kilometres for both sensors: MODIS about 1.0 to 4.8 km, VIIRS 0.32 to 0.8 km. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "units": "kilometres for MODIS, metres for VIIRS"
+        "units": "kilometres (both sensors)"
       },
       "sensor": {
         "codes": {
@@ -721,13 +721,13 @@
           "VIIRS_NOAA20 (satellite=NOAA-20)": 457859,
           "VIIRS_NOAA21 (satellite=NOAA-21)": 436525
         },
-        "description": "MODIS, VIIRS_SNPP, VIIRS_NOAA20 or VIIRS_NOAA21. The single most important grouping column: resolution, confidence encoding and the brightness columns all differ by sensor, so a query that mixes them without saying so is usually wrong. MODIS runs from November 2000, VIIRS from January 2012. See the [MODIS](https://www.earthdata.nasa.gov/data/instruments/modis) and [VIIRS](https://www.earthdata.nasa.gov/data/instruments/viirs) instrument pages.",
+        "description": "MODIS, VIIRS_SNPP, VIIRS_NOAA20 or VIIRS_NOAA21, of which the live window as published carries all but VIIRS_SNPP. The single most important grouping column: resolution, confidence encoding and the brightness columns all differ by sensor, so a query that mixes them without saying so is usually wrong. MODIS runs from November 2000, VIIRS from January 2012. See the [MODIS](https://www.earthdata.nasa.gov/data/instruments/modis) and [VIIRS](https://www.earthdata.nasa.gov/data/instruments/viirs) instrument pages.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json"
       },
       "track": {
-        "description": "Along-track footprint of the pixel. Kilometres for MODIS, metres for VIIRS, as `scan`. Multiply the two for the approximate ground area the detection represents.",
+        "description": "Along-track footprint of the pixel, in kilometres for both sensors as `scan` is. Multiply the two for the approximate ground area the detection represents.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
-        "units": "kilometres for MODIS, metres for VIIRS"
+        "units": "kilometres (both sensors)"
       },
       "type": {
         "codes": {
@@ -796,7 +796,7 @@
         "units": "euros"
       },
       "cost_units": {
-        "description": "Cost units/currency 3-letter code name (USD, EUR, etc.) Source column: \"CostUnits\".",
+        "description": "Cost units/currency. Normally a 3-letter code (USD, EUR, RMB); one row carries the free-text 'AUPound', and 1,673 rows are null. Source column: \"CostUnits\".",
         "source": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
         "source_section": "table:columns.cost_units"
       },
@@ -877,13 +877,13 @@
           "NGL": 292,
           "Oil": 1634
         },
-        "description": "Oil, Gas, NGL, or other fuel types Source column: \"Fuel\".",
+        "description": "GEM's fuel classification (Oil, Gas, NGL, or other fuel types). This oil-and-NGL extract carries only Oil, on 1,634 rows, and NGL, on 292. Source column: \"Fuel\".",
         "source": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
         "source_section": "table:columns.fuel"
       },
       "fuel_source": {
         "description": "Name of oil or gas field, or pipeline, the fuel is sourced from Source column: \"FuelSource\".",
-        "note": "Free text naming an oil/gas field, basin or pipeline; over 1,600 distinct values in this table, not a coded list.",
+        "note": "Free text naming an oil/gas field, basin or pipeline; 518 distinct values in this table, not a coded list.",
         "source": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
         "source_section": "table:columns.fuel_source"
       },
@@ -936,7 +936,7 @@
         "source_section": "table:columns.owner"
       },
       "owner_entity_ids": {
-        "description": "Specific owner entity ID from the GEM Ownership Tracker. Separated by semicolons; a few rows hold text such as unknown or a government ministry name instead of an ID. Source column: \"OwnerEntityIDs\".",
+        "description": "Specific owner entity ID from the GEM Ownership Tracker. Separated by semicolons. 282 rows hold text instead of an ID: 'unknown' on 281 and 'Iraq Ministry of Oil' on one. Source column: \"OwnerEntityIDs\".",
         "source": "https://data.source.coop/portolan-mirrors/global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
         "source_section": "table:columns.owner_entity_ids"
       },
@@ -1080,7 +1080,7 @@
         "source_section": "table:columns.adm2_units"
       },
       "area_km2": {
-        "description": "Derived. Geodesic area of the polygon in square kilometres on the WGS 84 ellipsoid. Measured from the simplified CGAZ geometry, so it is not the unit's official area. Agrees to better than 0.01% with the NSIDC EASE-Grid 2.0 Global projection that geoBoundaries says it uses for its own published area statistics.",
+        "description": "Derived. Geodesic area of the polygon in square kilometres on the WGS 84 ellipsoid. Measured from the simplified CGAZ geometry, so it is not the unit's official area. Agrees with the NSIDC EASE-Grid 2.0 Global projection that geoBoundaries says it uses for its own published area statistics to better than 0.01% on 211 of the 218 ADM0 rows, and to better than 0.4% on all of them; the outliers are units with long straight-line borders.",
         "source": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/AGENTS.md",
         "units": "square kilometres"
       },
@@ -1110,7 +1110,7 @@
         "source_section": "table:columns.shapeGroup"
       },
       "shapeName": {
-        "description": "Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 32 second-level units are called Washington. The names collection carries a folded form for searching.",
+        "description": "Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 31 second-level units are called Washington. The names collection carries a folded form for searching.",
         "source": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm0/collection.json",
         "source_section": "table:columns.shapeName"
       },
@@ -1168,7 +1168,7 @@
         "source_section": "table:columns.shapeID"
       },
       "shapeName": {
-        "description": "Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 32 second-level units are called Washington. The names collection carries a folded form for searching.",
+        "description": "Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 31 second-level units are called Washington. The names collection carries a folded form for searching.",
         "source": "https://data.source.coop/portolan-mirrors/geoboundaries-catalog/adm2/collection.json",
         "source_section": "table:columns.shapeName"
       },
@@ -1209,7 +1209,7 @@
         "source_section": "table:columns.geom"
       },
       "year": {
-        "description": "Which annual release (1985-2025) the row's geometry belongs to. Not a column of the source GeoParquet, where the year is instead a Hive partition key (year=YYYY/ in the file path); added as a real column here because this Iceberg table holds the releases as overwrite snapshots (one per year) rather than as separate partitioned files, so the year has to be stored to tell the current snapshot's rows apart if ever queried without time-travel.",
+        "description": "Which annual release the row's geometry belongs to. The producer publishes 1985 to 2025; this table carries three of those releases as snapshots, 2023, 2024 and 2025, so time travel reaches 2023 and 2024 and no earlier year. Not a column of the source GeoParquet, where the year is instead a Hive partition key (year=YYYY/ in the file path); added as a real column here because the releases arrive as whole-table snapshots rather than as separate partitioned files, so the year has to be stored to tell the current snapshot's rows apart if ever queried without time-travel.",
         "source": "https://github.com/cholmes/iceberg-testbed/blob/main/scripts/build_mangrove_annual.py"
       }
     },
@@ -3031,7 +3031,7 @@
         "source_section": "Schema.own_citystate"
       },
       "own_country_code": {
-        "description": "Country of the owner's mailing address. Blank for most rows; USA where set explicitly. Measured in the published file: 6,080 USA, 7 HKG/CAN/BMU/DEU/JPN/THA/GBR combined, 98,854 blank, 1,135 null.",
+        "description": "Country of the owner's mailing address. Blank for most rows; USA where set explicitly. Measured in the published file: 6,080 USA, 18 rows across ten other countries (HKG 5, CAN 5, and one each of AUS, BMU, DEU, GBR, ISR, JPN, PHL, THA), 98,854 blank, 1,135 null.",
         "note": "No upstream field dictionary exists; this reading is unambiguous from the assessment-roll context (per the AGENTS.md guide's own disclosure of what it could and could not document).",
         "source": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/AGENTS.md",
         "source_section": "Schema.own_country_code"
@@ -3107,7 +3107,7 @@
       },
       "tax_class3": {
         "description": "Third tax class code.",
-        "note": "Third tax-class code, same pattern as tax_class1; populated on very few rows.",
+        "note": "Third tax-class code, same pattern as tax_class1. Empty in this release: blank on all 104,952 non-null rows.",
         "source": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/AGENTS.md",
         "source_section": "Schema.tax_class3",
         "unverified": true
@@ -3162,7 +3162,7 @@
         "source_section": "Schema.total_sq_ft"
       },
       "year_built": {
-        "description": "Year the principal building was constructed. Zero or null where the parcel carries no building.",
+        "description": "Year the principal building was constructed. 0 on 7,764 rows and null on 4,397. That usually means no building, but 1,287 of those rows still carry assessed floor area in `total_sq_ft`, so read it as missing rather than as proof of a vacant parcel.",
         "note": "No upstream field dictionary exists; this reading is unambiguous from the assessment-roll context (per the AGENTS.md guide's own disclosure of what it could and could not document).",
         "source": "https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/AGENTS.md",
         "source_section": "Schema.year_built"
@@ -3216,7 +3216,7 @@
         "source_section": "table:columns.Confidence_ID_label"
       },
       "EventCode": {
-        "description": "UNOSAT event code (or a Copernicus EMSR id), as recorded on the feature. It does not always equal the code of the event subcatalog.",
+        "description": "UNOSAT event code (or a Copernicus EMSR id), as recorded on the feature. Every row of this collection carries 'FL20250630PAK'.",
         "source": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
         "source_section": "table:columns.EventCode"
       },
@@ -3359,7 +3359,7 @@
       },
       "Water_Class_label": {
         "description": "`Water_Class` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it.",
-        "note": "Decoded text for Water_Class, from the source geodatabase's coded-value domain. All 45 rows are null for this table (either Water_Class is null, or the truncated layer carries its own text column instead).",
+        "note": "Decoded text for Water_Class, from the source geodatabase's coded-value domain. Measured: 'Flood Water' on the 42 rows where Water_Class is 1, and null on the 3 rows where Water_Class is null (those rows carry 'Reference Water' in the truncated Water_Clas column instead).",
         "source": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
         "source_section": "table:columns.Water_Class_label"
       },

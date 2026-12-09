@@ -120,8 +120,9 @@ suggested_uses:
     Drawing or tracing the stream network of California at full
     resolution, and joining attributes to it by `NHDPlusID`.
   - >
-    Testing a reader on a two million row table with a line geometry and
-    1,079 invalid geometries in it.
+    Testing a reader on a {nhd_flowline_rows} row table with a multilinestring
+    geometry column. Every geometry here passes `ST_IsValid`, unlike the
+    polygon tables in the group.
 
 inappropriate_uses:
   - >

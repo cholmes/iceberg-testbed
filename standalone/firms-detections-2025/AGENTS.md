@@ -12,11 +12,11 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 ## Quirks
 
-**Prune or wait.** Fifty-eight million rows in 1.1 GB and 1,584 row groups, read over HTTP. A filter on `acq_date` or on the geometry hits the row-group statistics and costs seconds; an unfiltered aggregate reads the table. Counting every detection on a single day takes about fifty seconds; the same predicate with a `LIMIT 5` takes about eight, because the scan stops as soon as five rows match.
+**Prune or wait.** Fifty-eight million rows in 1.1 GB and 1,584 row groups, read over HTTP. A filter on the geometry hits the row-group statistics, because the rows are ordered along a space-filling curve; a filter on `acq_date` alone prunes very little, so it still reads most of the table. Counting every detection on a single day takes minutes over HTTP; the same predicate with a `LIMIT 5` comes back several times faster, because the scan stops as soon as five rows match. Both depend on the link, so measure rather than quote a figure.
 
-**A bbox predicate is the cheap filter, because of the Hilbert order.** Rows are sorted along a space-filling curve, so geographically close detections sit in the same row groups. A month-long window over a two-degree box returns in a few seconds against the full table. A filter on `satellite` or `confidence` prunes nothing, because those values are spread across every row group.
+**A bbox predicate is the cheap filter, because of the Hilbert order.** Rows are sorted along a space-filling curve, so geographically close detections sit in the same row groups. A month-long window over a two-degree box answers in well under a minute against the full table, where an unfiltered aggregate reads all 1.1 GB. A filter on `satellite` or `confidence` prunes nothing, because those values are spread across every row group.
 
-**What separates this from the live table.** Same source, same 19 columns, different contract. This table is a finished year: one snapshot, no further writes, both near-real-time and science-quality rows, and the size that makes pruning mandatory. `firms-detections-live` is a rolling window that gains a snapshot most days, holds only near-real-time rows, and is a thousandth of the size. Use this one to query 2025 or to test scale; use the live one to test snapshot growth or to see what is burning now.
+**What separates this from the live table.** Same source, same 19 columns, different contract. This table is a finished year: one snapshot, no further writes, both near-real-time and science-quality rows, and the size that makes pruning mandatory. `firms-detections-live` is a rolling window that gains a snapshot each time its schedule runs, holds only near-real-time rows, and is a small fraction of the row count. Use this one to query 2025 or to test scale; use the live one to test snapshot growth or to see what is burning now.
 
 ## Recipes
 

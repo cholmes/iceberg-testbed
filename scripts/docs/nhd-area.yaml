@@ -14,7 +14,8 @@ world: >
   dam, a levee-protected inundation area, the wash below a rapid.
 
 
-  It is the smallest geometry table in the group, and in practice it is
+  It is the smallest of the three NHD feature tables, smaller than
+  `nhd-waterbody` and far smaller than `nhd-flowline`, and in practice it is
   consulted rather than analysed: a flowline that names an area feature in
   `WBArea_Permanent_Identifier` is telling a map renderer to draw the
   polygon and not the line.
@@ -24,9 +25,12 @@ limitations:
     12 of the 13,245 geometries fail `ST_IsValid` in DuckDB 2.0.1, as
     published. Nothing was repaired.
   - >
-    `Elevation` is non-null on exactly 1 of the 13,245 rows, the single
-    area-to-be-submerged feature. The column is effectively empty here, and
-    its unit is undocumented in any USGS page opened for it.
+    `Elevation` is non-null on 160 of the {nhd_area_rows} rows: 159 controlled
+    inundation areas, FCode 40309, whose own code text reads `Stage = Flood
+    Elevation`, and the single area-to-be-submerged feature, FCode 30700. The
+    column is empty for every other kind of area feature, and its unit is
+    undocumented in any USGS page opened for it. The claim check below is the
+    split.
   - >
     This table has no `AreaSqKm` worth trusting for small features: it is
     present, but these polygons are a mixture of water surface and
@@ -49,8 +53,8 @@ quickstart:
   - id: area-kinds
     title: What the area features are
     intro: >
-      Every row grouped by its decoded feature code. Small enough that
-      the whole table is one read.
+      Every row grouped by its decoded feature code. Two narrow columns move: column
+      pruning leaves the geometry on the server.
     code: |
       INSTALL iceberg; LOAD iceberg;
 
@@ -84,6 +88,16 @@ recipes:
       WHERE "GNIS_Name" IS NOT NULL
       ORDER BY area_sq_km DESC, "Permanent_Identifier", "NHDPlusID"
       LIMIT 5;
+
+claims:
+  - about: >
+      Elevation is non-null on 160 rows: 159 of FCode 40309 and one of 30700.
+    sql: |
+      SELECT count(*) FILTER (WHERE "Elevation" IS NOT NULL) AS populated,
+             count(*) FILTER (WHERE "Elevation" IS NOT NULL AND "FCode" = 40309) AS inundation,
+             count(*) FILTER (WHERE "Elevation" IS NOT NULL AND "FCode" = 30700) AS submerged
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-area/table')
+      HAVING populated <> 160 OR inundation <> 159 OR submerged <> 1;
 
 suggested_uses:
   - >

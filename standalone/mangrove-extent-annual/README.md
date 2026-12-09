@@ -2,7 +2,7 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
-Global Mangrove Watch's annual mangrove extent, held as three whole-table overwrites: the current snapshot is the 2025 release, and time travel reaches the 2024 and 2023 ones underneath it.
+Global Mangrove Watch's annual mangrove extent, held as an initial load and two whole-table overwrites: the current snapshot is the 2025 release, and time travel reaches the 2024 and 2023 ones underneath it.
 
 1,551,714 rows. Produced by [Global Mangrove Watch](https://www.globalmangrovewatch.org). Global Mangrove Watch v4.1.12. The current snapshot is the 2025 extent; the collection lists the three snapshots and the release each one loaded.
 
@@ -44,7 +44,7 @@ Every description below was read from [data.source.coop: annual-extent](https://
 | `cntry_iso3` | `string` | ISO 3166-1 alpha-3 code of the country the polygon falls in, plus four producer codes: ATF_EI (Europa Island), ATF_GI (Glorioso Islands), MUS_CA (Chagos Archipelago), and BES_B (Bonaire). |
 | `cntry_name` | `string` | English name of the country or territory. |
 | `cntry_id` | `int` | Producer's numeric country id. The producer does not document it. Join on cntry_iso3 instead. Not confirmed: The producer does not document this numeric id (stated directly in the source's own column description); join on cntry_iso3 instead. |
-| `year` | `int` | Which annual release (1985-2025) the row's geometry belongs to. Not a column of the source GeoParquet, where the year is instead a Hive partition key (year=YYYY/ in the file path); added as a real column here because this Iceberg table holds the releases as overwrite snapshots (one per year) rather than as separate partitioned files, so the year has to be stored to tell the current snapshot's rows apart if ever queried without time-travel. |
+| `year` | `int` | Which annual release the row's geometry belongs to. The producer publishes 1985 to 2025; this table carries three of those releases as snapshots, 2023, 2024 and 2025, so time travel reaches 2023 and 2024 and no earlier year. Not a column of the source GeoParquet, where the year is instead a Hive partition key (year=YYYY/ in the file path); added as a real column here because the releases arrive as whole-table snapshots rather than as separate partitioned files, so the year has to be stored to tell the current snapshot's rows apart if ever queried without time-travel. |
 | `geom` | `geometry(EPSG:4326)` | Mangrove polygon in EPSG:4326 (WGS 84 longitude and latitude), stored as a native Parquet GEOMETRY column. |
 
 `year`: read from [github.com: build_mangrove_annual.py](https://github.com/cholmes/iceberg-testbed/blob/main/scripts/build_mangrove_annual.py).

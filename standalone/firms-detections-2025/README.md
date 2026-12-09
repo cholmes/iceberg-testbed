@@ -47,13 +47,13 @@ Every description below was read from [data.source.coop: firms-catalog](https://
 | `satellite` | `string` | Platform name: Terra, Aqua, Suomi-NPP, NOAA-20 or NOAA-21. Expanded here from the short codes FIRMS publishes. Each platform has its own overpass times, which is what makes detection counts a function of how many satellites were flying that year as much as of how much burned. |
 | `instrument` | `string` | MODIS or VIIRS. The sensor family behind `sensor`. |
 | `quality` | `string` | `sp` for science-quality, `nrt` for near-real-time. NRT rows are published within hours and are later replaced by SP rows, roughly three to four months behind. NRT geolocation is less accurate and NRT rows carry no `type`. Filter on this column whenever consistency matters more than freshness. |
-| `version` | `string` | Collection and processing designation exactly as published, for example `2.0NRT` or `6.1`. Changes here mark upstream algorithm revisions, so a long time series can span more than one. |
+| `version` | `string` | Collection and processing designation exactly as published, for example `2.0NRT` or `61.03`. Changes here mark upstream algorithm revisions, so a long time series can span more than one. |
 | `brightness` | `double` | MODIS channel 21/22 brightness temperature, kelvin. NULL for VIIRS rows. Defined in the [MODIS fire user guide](https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf). |
 | `bright_t31` | `double` | MODIS channel 31 brightness temperature, kelvin. NULL for VIIRS rows. Used with `brightness` in the MODIS detection algorithm; the contrast between the two is what separates a fire from a hot background. |
 | `bright_ti4` | `double` | VIIRS I-4 channel brightness temperature, kelvin. NULL for MODIS rows. The VIIRS analogue of `brightness`, and NOT interchangeable with it. |
 | `bright_ti5` | `double` | VIIRS I-5 channel brightness temperature, kelvin. NULL for MODIS rows. The VIIRS analogue of `bright_t31`. |
-| `scan` | `double` | Along-scan footprint of the pixel at the detection. Kilometres for MODIS, metres for VIIRS -- the units differ by sensor. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does. |
-| `track` | `double` | Along-track footprint of the pixel. Kilometres for MODIS, metres for VIIRS, as `scan`. Multiply the two for the approximate ground area the detection represents. |
+| `scan` | `double` | Along-scan footprint of the pixel at the detection, in kilometres for both sensors: MODIS runs 1.0 to 4.8 km, VIIRS 0.32 to 0.8 km. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does. |
+| `track` | `double` | Along-track footprint of the pixel, in kilometres for both sensors as `scan` is: MODIS 1.0 to 2.0 km, VIIRS 0.36 to 0.78 km. Multiply the two for the approximate ground area the detection represents. |
 | `frp` | `double` | Fire radiative power in megawatts: the rate at which the pixel radiates energy, which scales with how much biomass is burning per unit time. It is the closest thing in this table to fire intensity, and it is what to sum when you want a measure of fire ACTIVITY rather than a count of flagged pixels. Integrate FRP over time to approximate total radiated energy and hence fuel consumed. Not comparable pixel-for-pixel across sensors of different resolution, and suppressed by cloud and heavy smoke. Derivation is in the [MODIS fire user guide](https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf). |
 | `daynight` | `string` | `D` for a daytime overpass, `N` for night. Worth splitting on: night detections have a cleaner thermal background and behave differently from daytime ones, and the day/night mix shifts with latitude and season. |
 | `confidence` | `string` | As published, and NOT comparable across instruments. MODIS gives an integer 0-100; VIIRS gives `l` (low), `n` (nominal) or `h` (high). No crosswalk is published here because none is documented upstream. It is a measure of how sure the ALGORITHM is that the pixel is a fire, not of how large or how real the fire is, and it is intended for filtering rather than for weighting. A common starting point is to drop `l` and MODIS below 30 for analysis. Defined in the [FIRMS FAQ](https://www.earthdata.nasa.gov/data/tools/firms/faq). |
@@ -122,7 +122,7 @@ The collection's own `keywords`: `single-snapshot`, `points`, `very-large`, `tim
 - Counting fires. A detection is a hot pixel at one overpass; fires span many, and flares repeat daily.
 - Burned-area estimation. Use a burned-area product; this is active fire detection.
 - Comparing counts between MODIS and VIIRS platforms directly. Different pixel sizes and overpass times give different detection rates for the same fire.
-- Averaging `confidence`. Half the column is letters.
+- Averaging `confidence`. Nineteen rows in twenty are VIIRS letters; only the MODIS rows hold a number.
 
 ## Sources
 

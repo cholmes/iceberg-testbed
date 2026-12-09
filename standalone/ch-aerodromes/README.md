@@ -2,11 +2,11 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
-Every aerodrome and heliport in Switzerland, as the federal civil aviation authority lists them: one point per facility, in the smallest table in this catalog.
+Every aerodrome and heliport in Switzerland, as the federal civil aviation authority lists them: one point per facility, in a single 16.8 kB Parquet file holding one row group.
 
 87 rows. Produced by [Federal Office of Civil Aviation FOCA (BAZL)](https://www.bazl.admin.ch/bazl/en/home.html). The data is dated 2026-03-19; the current snapshot was committed 2026-12-03.
 
-**Licence:** `other`. The [publisher's own terms](https://opendata.swiss/en/terms-of-use/) are the licence. The catalog field is `other` because no SPDX identifier fits. opendata.swiss states the terms as "Open use. Source must be provided."
+**Licence:** `other`. The [publisher's own terms](https://opendata.swiss/en/terms-of-use/) are the licence. The catalog field is `other` because no SPDX identifier fits. The catalog field is `other` because no SPDX identifier fits. opendata.swiss publishes it under its OPEN BY term: "Open use. Must provide the source."
 
 The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
 
@@ -123,7 +123,7 @@ The collection's own `keywords`: `single-snapshot`, `points`, `tiny`, `one-row-g
 
 ## Suggested uses
 
-- A first read against this catalog. It is the cheapest table here and the only one a reader can fetch whole without thinking about pruning.
+- A first read against this catalog. It is one of the two cheapest tables here, 16.8 kB against `nhd-fcode`'s 5.9 kB, and one of the handful that are a single file with a single row group, so a reader can fetch it whole without thinking about pruning.
 - Checking that a client handles a geometry column declared `OGC:CRS84` alongside plain numeric coordinate columns in another CRS.
 - Looking up which Swiss facilities are public, private, military or heliports, from the derived `access` and `type_class` columns.
 
@@ -136,5 +136,5 @@ The collection's own `keywords`: `single-snapshot`, `points`, `tiny`, `one-row-g
 ## Sources
 
 - [FOCA (BAZL) Civil and military aerodromes, on opendata.swiss](https://opendata.swiss/en/dataset/zivile-und-militarische-flugplatze)
-- [opendata.swiss terms of use](https://opendata.swiss/en/terms-of-use/). "Open use. Source must be provided." is the term that applies here.
+- [opendata.swiss terms of use](https://opendata.swiss/en/terms-of-use/). "Open use. Must provide the source.", the OPEN BY term, is the one that applies here.
 - [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/collection.json). Documents every column and states which ones FOCA does not define.

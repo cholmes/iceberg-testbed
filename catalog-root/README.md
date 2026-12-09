@@ -54,18 +54,18 @@ Each group's README is a table of contents and each group's AGENTS.md has the re
 
 - Every geometry in the catalog is 2D. DuckDB 2.0.1 wrote an M-bearing geometry as an untyped `BLOB` that GeoParquet metadata does not list as a geometry column at all, so the build forced 2D everywhere. The cost is linear referencing on the NHD flowlines, which is stated on the collections that lost it.
 - The `standalone` tiles, styles and thumbnails are the source catalogs', referenced in place rather than cut from these tables. 5 of the 13 show data this catalog does not hold, and each says so in its asset description.
-- Each table keeps the licence of its source. They range from CC0 through CC-BY-4.0 and ODbL to `other`, and `other` means no SPDX identifier fits, not that the data is unrestricted. Every collection links the publisher's own terms.
+- Each table keeps the licence of its source. They range from CC0 through CC-BY-4.0 and ODbL to `other`, and `other` means no SPDX identifier fits, not that the data is unrestricted. Most collections link the publisher's own terms as well.
 - This is a testbed. The tables are real published data and were not repaired, so some of them carry invalid geometries, sentinel values and coverage gaps on purpose. The collections say which.
 
 ## Suggested uses
 
-- Testing an Iceberg reader: format version 3, deletion vectors, snapshot history, geometry types, projected coordinate systems, a `MAP` column, a 58 million row table, and a table that grows while you watch.
+- Testing an Iceberg reader: format version 3, deletion vectors, snapshot history, geometry types, projected coordinate systems, a `MAP` column, a 58,352,900 row table, and a table a scheduled job appends new snapshots to.
 - Testing a catalog client: a static Iceberg REST catalog with no server behind it, anonymous, read only.
 - Testing cross-table work: the hydrography group declares 26 joins and publishes them in an Apache Ossie semantic model.
 
 ## Uses this data does not support
 
-- Using any of this as the authoritative copy of the data. Each table is a mirror of somebody else's dataset, converted, and the `canonical` and `via` links on each collection name the original. Go there for anything that matters.
+- Using any of this as the authoritative copy of the data. Each table is a mirror of somebody else's dataset, converted, and the `via` link on each collection names the original, with a `canonical` link to it as well on the `standalone` tables. Go there for anything that matters.
 - Benchmarking object storage or Iceberg performance. The tables were written to exercise reader features, not to be representative, and the file layouts differ from table to table on purpose.
 
 ## Sources

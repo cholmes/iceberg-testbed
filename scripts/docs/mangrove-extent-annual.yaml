@@ -1,9 +1,9 @@
 # Authored content for standalone/mangrove-extent-annual.
 
 lede: >
-  Global Mangrove Watch's annual mangrove extent, held as three whole-table
-  overwrites: the current snapshot is the 2025 release, and time travel
-  reaches the 2024 and 2023 ones underneath it.
+  Global Mangrove Watch's annual mangrove extent, held as an initial load and two whole-table overwrites: the current snapshot
+  is the 2025 release, and time travel reaches the 2024 and 2023 ones
+  underneath it.
 
 licence_note: >
   Bunting and others produced the v4.1.12 timeseries and published it on

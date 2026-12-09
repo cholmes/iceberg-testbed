@@ -6,13 +6,13 @@ One polygon per country, from the geoBoundaries CGAZ composite: 218 outlines hol
 
 218 rows. Produced by [geoBoundaries, William & Mary geoLab](https://www.geoboundaries.org/). The data is dated 2024-04-20; the current snapshot was committed 2026-12-03.
 
-**Licence:** `CC-BY-4.0`. The [publisher's own terms](https://creativecommons.org/licenses/by/4.0/) are the licence. geoBoundaries states that the CGAZ release is licensed CC BY 4.0.
+**Licence:** `CC-BY-4.0`. The [publisher's own terms](https://creativecommons.org/licenses/by/4.0/) are the licence. geoBoundaries publishes no single licence for CGAZ. It states that gbOpen is "available under licenses compatible with [CC-BY 4.0] or [ODbL]", that it aims for full CC BY compatibility in 2027, and that a CGAZ user should follow the terms of the release and its inputs. The CC-BY-4.0 identifier on this collection follows the Portolan source catalog this table was converted from, not a statement on geoboundaries.org.
 
 The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
 
 ## What this describes
 
-A row is a country or a disputed area, dissolved to a single outline. The outlines come from the US Department of State's Large Scale International Boundaries file, and unlike the CGAZ first and second levels they are not simplified: Canada alone carries 528,021 vertices, Russia 417,837 and the United States 334,663. 198 rows are recognised countries and 20 are disputed areas carried as polygons of their own.
+A row is a country or a disputed area, dissolved to a single outline. The Portolan source catalog attributes the outlines to the US Department of State's Large Scale International Boundaries file and says they carry far more detail than the CGAZ first and second levels; geoboundaries.org itself says only that disputed areas follow US Department of State definitions, and describes all CGAZ layers as simplified and gap filled. Measured here, Canada carries 528,021 vertices, Russia 417,837 and the United States 334,663. 198 rows are recognised countries and 20 are disputed areas carried as polygons of their own.
 
 Beside each outline the table holds counts of the first and second level units inside it (`adm1_units`, `adm2_units`) and three measured shape figures (`area_km2`, `perimeter_km`, `compactness`).
 
@@ -41,12 +41,12 @@ Every description below was read from [data.source.coop: geoboundaries-catalog](
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `shapeName` | `string` | Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 32 second-level units are called Washington. The names collection carries a folded form for searching. |
+| `shapeName` | `string` | Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 31 second-level units are called Washington. The names collection carries a folded form for searching. |
 | `shapeGroup` | `string` | ISO 3166-1 alpha-3 code of the country the unit belongs to. The 20 disputed-area rows carry a geoBoundaries-internal code instead, 111 through 129, except Western Sahara which uses ESH. All 218 values appear in all three boundary files, which is what makes the composite seamless. |
 | `shapeType` | `string` | What the polygon actually is: ADM0 a country, ADM1 a first-level unit, ADM2 a second-level unit, DISP a disputed area. It is not always ADM0 in this file. CGAZ fills gaps with the next coarser level available for a country, and carries the disputed areas in all three files. Here: 198 ADM0 and 20 DISP. |
 | `adm1_units` | `int` | Derived. How many rows the ADM1 collection holds for this shapeGroup. 1 means the composite has no first-level breakdown for that country and carries its ADM0 polygon in the ADM1 file instead. Ranges from 1 to 83. |
 | `adm2_units` | `int` | Derived. How many rows the ADM2 collection holds for this shapeGroup. Ranges from 1 to 5,570, the latter being Brazil. |
-| `area_km2` | `double` | Derived. Geodesic area of the polygon in square kilometres on the WGS 84 ellipsoid. Measured from the simplified CGAZ geometry, so it is not the unit's official area. Agrees to better than 0.01% with the NSIDC EASE-Grid 2.0 Global projection that geoBoundaries says it uses for its own published area statistics. |
+| `area_km2` | `double` | Derived. Geodesic area of the polygon in square kilometres on the WGS 84 ellipsoid. Measured from the simplified CGAZ geometry, so it is not the unit's official area. Agrees with the NSIDC EASE-Grid 2.0 Global projection that geoBoundaries says it uses for its own published area statistics to better than 0.01% on 211 of the 218 ADM0 rows, and to better than 0.4% on all of them; the outliers are units with long straight-line borders. |
 | `perimeter_km` | `double` | Derived. Geodesic perimeter in kilometres on the WGS 84 ellipsoid, from the simplified CGAZ geometry. |
 | `compactness` | `double` | Derived. Polsby-Popper ratio, 4*pi*area/perimeter^2. 1.0 for a circle, falling towards 0 as an outline gets long or fragmented, so it separates archipelagos and river-defined units from blocky inland ones. Computed on the simplified geometry, so it reads lower than it would on the full-resolution single-country files. |
 | `bbox` | `struct` | GeoParquet 1.1 bbox covering struct, with xmin, ymin, xmax and ymax as doubles in CRS84. A reader prunes row groups on this without decoding any geometry. It is also the extent to fly a map to. |

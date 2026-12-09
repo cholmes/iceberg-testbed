@@ -89,7 +89,7 @@
     {
       "name": "fuel",
       "type": "string",
-      "description": "Oil, Gas, NGL, or other fuel types Source column: \"Fuel\"."
+      "description": "GEM's fuel classification (Oil, Gas, NGL, or other fuel types). This oil-and-NGL extract carries only Oil, on 1,634 rows, and NGL, on 292. Source column: \"Fuel\"."
     },
     {
       "name": "start_state_province",
@@ -144,7 +144,7 @@
     {
       "name": "owner_entity_ids",
       "type": "string",
-      "description": "Specific owner entity ID from the GEM Ownership Tracker. Separated by semicolons; a few rows hold text such as unknown or a government ministry name instead of an ID. Source column: \"OwnerEntityIDs\"."
+      "description": "Specific owner entity ID from the GEM Ownership Tracker. Separated by semicolons. 282 rows hold text instead of an ID: 'unknown' on 281 and 'Iraq Ministry of Oil' on one. Source column: \"OwnerEntityIDs\"."
     },
     {
       "name": "proposal_year",
@@ -324,7 +324,7 @@
     {
       "name": "cost_units",
       "type": "string",
-      "description": "Cost units/currency 3-letter code name (USD, EUR, etc.) Source column: \"CostUnits\"."
+      "description": "Cost units/currency. Normally a 3-letter code (USD, EUR, RMB); one row carries the free-text 'AUPound', and 1,673 rows are null. Source column: \"CostUnits\"."
     },
     {
       "name": "last_updated",

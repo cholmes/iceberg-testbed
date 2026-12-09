@@ -16,7 +16,7 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 **Capacity needs two columns to read.** `capacity` is a number in `capacity_units`, which varies row to row. `capacity_boed` is the same figure converted to barrels of oil equivalent per day. Ordering by `capacity` ranks a tonnage against a flow rate; ordering by `capacity_boed` does not.
 
-**It is the only table here with a BOOLEAN and a DATE.** `crosses_border` is a real BOOLEAN (139 true, 1,787 false) and `last_updated` is a real DATE. A reader that maps every Parquet logical type to a string passes on the other twelve tables and shows itself here.
+**It is the only table here with a BOOLEAN and a DATE.** `crosses_border` is a real BOOLEAN (139 true, 1,787 false) and `last_updated` is a real DATE. A reader that maps every Parquet logical type to a string shows itself here, and on the six other standalone tables that carry a DATE, a TIMESTAMP or a BOOLEAN.
 
 ## Recipes
 

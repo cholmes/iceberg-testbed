@@ -14,7 +14,7 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 **There is no shapeID at this level.** CGAZ ADM0 publishes no `shapeID` column at all, so `shapeGroup` is the only join key here. `geoboundaries-adm2` in this catalog does have `shapeID`, which means a query written against one level does not move to the other unchanged.
 
-**One country per row group.** The source GeoParquet was sorted and written one country per row group, and the conversion kept that shape: a predicate on `shapeGroup` fetches one country's geometry in a range request of a few hundred kilobytes instead of the whole table. A reader that ignores row-group statistics pays the full 94 MB for the same answer.
+**One country per row group.** The source GeoParquet was sorted and written one country per row group; the Iceberg conversion did not keep that shape. The three data files here hold 31 row groups of 1 to 24 rows, so a predicate on `shapeGroup` still prunes, but it fetches a row group of a few megabytes rather than one country. A reader that ignores row-group statistics pays the full 94 MB for the same answer.
 
 **What separates this from the ADM2 table.** Same publisher, same release, same ten-ish columns, different read problem. This level is few rows and enormous geometries, with no `shapeID`, and every row is a country or a disputed area. ADM2 is 49,349 rows of simplified geometry, has a `shapeID`, and mixes genuine second-level units with stand-ins that have to be filtered out by `shapeType`. Use this one for country outlines and read it with row group pruning; use ADM2 for subnational work and filter it first.
 
@@ -24,7 +24,7 @@ Each one was run against the published table and states what it returned.
 
 ### Countries and disputed areas
 
-`shapeType` is the only column that separates a recognised country from a disputed area here. Attribute columns only, so this is a cheap read.
+`shapeType` is the column to filter on to separate a recognised country from a disputed area; `shapeGroup` gives it away too, since the disputed rows carry a sequence number instead of an ISO code. Attribute columns only, so this is a cheap read.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;

@@ -12,7 +12,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, m
 
 ## What this describes
 
-One row is one OSM way, relation or node that a mapper tagged as part of an airfield's surface, taken from the Overture Maps base theme's monthly republication of OSM rather than from an OSM extract directly. A runway is one row, the taxiway beside it is another, and the apron they meet is a third; nothing in the table groups them into an airfield except `aerodrome_osm_id`, which points at the aerodrome outline the feature falls inside.
+One row is one OSM way, relation or node that a mapper tagged as part of an airfield's surface, taken from the Overture Maps base theme's monthly republication of OSM rather than from an OSM extract directly. A runway is one row, the taxiway beside it is another, and the apron they meet is a third; what groups them into an airfield is the aerodrome link, `aerodrome_osm_id` with `aerodrome_name` and `ourairports_id` beside it, pointing at the aerodrome outline the feature falls inside. It is set on 401,476 of the 527,293 rows.
 
 Because it is OSM, the table is a record of mapper attention as much as of pavement. A feature exists here if somebody drew it, carries a surface if somebody tagged it, and carries a width if somebody measured it. Absence in this table is not absence on the ground.
 
@@ -109,7 +109,7 @@ The collection's own `keywords`: `single-snapshot`, `mixed-geometry`, `map-colum
 - `surface_class` is `not tagged` on 408,659 of the 527,293 features, which is most of them. That is a gap in OSM tagging and not something the conversion lost: `paved` accounts for 76,904, `unpaved` for 40,658, `other` for 979 and `water` for 93.
 - `width`, `length` and `ele` are text, not numbers. OSM accepts "30", "30 m" and "100 ft" in the same key, so casting them is the reader's problem and the conversion did not guess. `length_m` and `area_m2` are the computed geometry measurements and are numeric.
 - The geometry column mixes linestring, polygon, multipolygon and point. `ST_Area` is meaningless on the 380,880 line features and `ST_Length` is meaningless on the 114,971 areas, so a predicate or an aggregate has to filter `geometry_kind` first.
-- `source_tags` holds the OSM tags that were not promoted to columns. Which keys those are was decided by the source conversion, so an absent key in the map does not mean an absent tag in OSM.
+- `source_tags` is the OSM tag set Overture passed through, promoted keys included: `aeroway` is in the map on every row, and `ref`, `surface`, `width` and `length` are in it as well as in a column of their own. Which keys Overture passes through is its decision, so an absent key in the map does not mean an absent tag in OSM.
 
 ## Suggested uses
 
@@ -127,7 +127,7 @@ The collection's own `keywords`: `single-snapshot`, `mixed-geometry`, `map-colum
 
 - [Overture Maps: base theme, infrastructure](https://docs.overturemaps.org/guides/base/infrastructure/). The monthly republication of OpenStreetMap this table was taken from.
 - [OpenStreetMap: copyright and licence](https://www.openstreetmap.org/copyright)
-- [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json). Documents every column, including which keys stay in the tags map.
+- [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json). Documents all 29 columns. It describes `source_tags` only as the OSM tags Overture passed through, and does not list the keys.
 
 <!-- claim-check: Every row carries a tags map rather than a null.
 SELECT count(*) AS rows_missing_a_tags_map

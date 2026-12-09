@@ -10,7 +10,7 @@ Each one was run against the published tables and states what it returned.
 
 ### Read an earlier snapshot of a versioned table
 
-`airports-edits` has six snapshots, one per kind of edit. Iceberg's snapshot history is what makes the older state readable; the version given here is the table's current snapshot, so the result matches the collection's `table:row_count`.
+`airports-edits` has six snapshots: three appends, a delete and two overwrites. Iceberg's snapshot history is what makes the older state readable; the version given here is the table's current snapshot, so the result matches the collection's `table:row_count`.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
@@ -41,8 +41,8 @@ Returns 5 rows; the first is acq_datetime = 2025-08-15 00:04:00, satellite = Ter
 
 **Summing record_count overstates a versioned table.** `airports-edits` is format version 3 with a deletion vector: its data files hold 3,006 rows and the table has 2,290. A reader that adds up `record_count` across data files without applying the deletes gets the larger number, and nothing errors.
 
-**Two tables are in US survey feet.** `east-hampton-flood-zones` is `EPSG:2263` and `sandy-parcels` is `EPSG:3566`. Their manifest bounds are in feet, not degrees, so a client that reads the bounds as longitude and latitude will place them off the coast of Africa.
+**Two tables are in US survey feet.** `east-hampton-flood-zones` is `EPSG:2263` and `sandy-parcels` is `EPSG:3566`. Their manifest bounds are in US survey feet, not degrees, with eastings in the hundreds of thousands and past a million, so a client that reads the bounds as longitude and latitude puts them outside any valid extent.
 
-**One table changes under you.** `firms-detections-live` gains a snapshot most days. Its `iceberg:metadata_location` names the current metadata file and changes with it; reading the table's directory instead follows `version-hint.text` and does not go stale. Previously published files are never rewritten, so an old snapshot stays readable.
+**One table changes under you.** `firms-detections-live` gains a snapshot each time its scheduled job runs. Its `iceberg:metadata_location` names the current metadata file and changes with it; reading the table's directory instead follows `version-hint.text` and does not go stale. Previously published files are never rewritten, so an old snapshot stays readable.
 
 **The visuals are borrowed.** Every collection here references the PMTiles, styles and thumbnail of the collection it was converted from, in place on the source catalog rather than copied. 5 of them cover more or different data than the table does, and each of those says so in the asset's own description.

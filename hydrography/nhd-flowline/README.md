@@ -150,7 +150,7 @@ The collection's own `keywords`: `single-snapshot`, `lines`, `large`, `californi
 ## Suggested uses
 
 - Drawing or tracing the stream network of California at full resolution, and joining attributes to it by `NHDPlusID`.
-- Testing a reader on a two million row table with a line geometry and 1,079 invalid geometries in it.
+- Testing a reader on a 1,943,065 row table with a multilinestring geometry column. Every geometry here passes `ST_IsValid`, unlike the polygon tables in the group.
 
 ## Uses this data does not support
 

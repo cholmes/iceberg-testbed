@@ -82,7 +82,7 @@
     {
       "name": "shapeName",
       "type": "string",
-      "description": "Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 32 second-level units are called Washington. The names collection carries a folded form for searching."
+      "description": "Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 31 second-level units are called Washington. The names collection carries a folded form for searching."
     },
     {
       "name": "shapeID",

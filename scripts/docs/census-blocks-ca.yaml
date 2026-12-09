@@ -39,8 +39,11 @@ limitations:
     by design: water, parks, industrial land, highway interchanges. They are
     not missing data.
   - >
-    The `pct_*` columns are NULL on exactly those 142,132 rows rather than
-    dividing by zero. An average over a `pct_*` column is an average over
+    `pct_white_nh`, `pct_black` and `pct_hispanic` are NULL on exactly those
+    142,132 rows rather than dividing by zero; `pct_vacant` is NULL on the
+    142,339 blocks with no housing units, which is a different set. An average
+    over a `pct_*` column is an average over the blocks that have its
+    denominator. An average over a `pct_*` column is an average over
     populated blocks only.
   - >
     `pop_density` is population over `aland_sqkm`, and `aland_sqkm` can be

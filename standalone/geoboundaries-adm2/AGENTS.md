@@ -14,9 +14,9 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 **shapeType is the filter, not the row count.** Reading every row as one of the world's second-level units overcounts by 334. The stand-ins exist so that a global map has no holes, and they are first-level units wearing an ADM2 slot.
 
-**Sorted in space, so a bbox predicate prunes.** The source was written in 193 row groups of 256 rows in spatial order, and the conversion kept that. A bounding-box filter reads a handful of row groups rather than all 98 MB. A reader that drops the statistics gets the right answer at full cost.
+**Sorted in space, so a bbox predicate prunes.** The source was written in 193 row groups of 256 rows in spatial order. The Iceberg conversion kept the row order but rewrote the row groups: the four data files here hold 54 row groups of 30 to 3,719 rows. A bounding-box filter still reads some of them rather than all 98 MB, at a coarser grain than the source's. A reader that drops the statistics gets the right answer at full cost.
 
-**What separates this from the ADM0 table.** Both are geoBoundaries CGAZ, same release, nearly the same columns. This level has a `shapeID` and many rows of simplified geometry, and it needs a `shapeType` filter before the rows mean what their name says. ADM0 has no `shapeID`, 218 rows of unsimplified geometry at about 250 kB each, and every row is already a country or a disputed area. Use this one for subnational work; use ADM0 when a country outline has to be detailed.
+**What separates this from the ADM0 table.** Both are geoBoundaries CGAZ, same release, nearly the same columns. This level has a `shapeID` and many rows of simplified geometry, and it needs a `shapeType` filter before the rows mean what their name says. ADM0 has no `shapeID`, 218 rows of much denser geometry averaging about 430 kB each on disk, and every row is already a country or a disputed area. Use this one for subnational work; use ADM0 when a country outline has to be detailed.
 
 ## Recipes
 

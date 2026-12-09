@@ -109,8 +109,7 @@ limitations:
   - >
     Each table keeps the licence of its source. They range from CC0 through
     CC-BY-4.0 and ODbL to `other`, and `other` means no SPDX identifier
-    fits, not that the data is unrestricted. Every collection links the
-    publisher's own terms.
+    fits, not that the data is unrestricted. Most collections link the publisher's own terms as well.
   - >
     This is a testbed. The tables are real published data and were not
     repaired, so some of them carry invalid geometries, sentinel values and
@@ -119,8 +118,8 @@ limitations:
 suggested_uses:
   - >
     Testing an Iceberg reader: format version 3, deletion vectors, snapshot
-    history, geometry types, projected coordinate systems, a `MAP` column, a
-    58 million row table, and a table that grows while you watch.
+    history, geometry types, projected coordinate systems, a `MAP` column, a {firms_detections_2025_rows} row table, and a table a scheduled job appends
+    new snapshots to.
   - >
     Testing a catalog client: a static Iceberg REST catalog with no server
     behind it, anonymous, read only.
@@ -131,8 +130,8 @@ suggested_uses:
 inappropriate_uses:
   - >
     Using any of this as the authoritative copy of the data. Each table is a
-    mirror of somebody else's dataset, converted, and the `canonical` and
-    `via` links on each collection name the original. Go there for anything
+    mirror of somebody else's dataset, converted, and the `via` link on each collection names the original, with a `canonical`
+    link to it as well on the `standalone` tables. Go there for anything
     that matters.
   - >
     Benchmarking object storage or Iceberg performance. The tables were

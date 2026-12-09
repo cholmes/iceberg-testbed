@@ -2,18 +2,20 @@
 
 lede: >
   Global Energy Monitor's oil and natural gas liquids pipeline projects, one
-  row per project or segment, carried here as the second widest
+  row per project or segment, carried here in {gem_oil_ngl_pipelines_columns} columns, second only to
+  `sandy-parcels` among the
   table in the catalog: 54 columns, including a DATE and a BOOLEAN beside
   the routes.
 
 licence_note: >
-  Global Energy Monitor states: "Licensed CC BY 4.0. Attribute Global Energy
-  Monitor."
+  The Portolan source catalog publishes this tracker under CC BY 4.0. GEM's own
+  tracker page carries no licence text, only the recommended citation "Global
+  Oil Infrastructure Tracker, Global Energy Monitor, June 2026 release".
 
 world: >
   A row is a pipeline project as GEM's researchers describe it, not a
-  surveyed pipe. It carries a status (operating, proposed, construction,
-  cancelled, retired, idle, mothballed), a fuel, owners and parents, start
+  surveyed pipe. It carries a status (operating, proposed, construction, cancelled, retired,
+  idle, shelved, mothballed), a fuel, owners and parents, start
   and end places, a capacity in whatever unit the source reported and again
   in barrels of oil equivalent per day, and a route where GEM could establish
   one.
@@ -65,9 +67,9 @@ quirks:
   - title: It is the only table here with a BOOLEAN and a DATE
     text: >
       `crosses_border` is a real BOOLEAN (139 true, 1,787 false) and
-      `last_updated` is a real DATE. A reader that maps every Parquet logical
-      type to a string passes on the other twelve tables and shows itself
-      here.
+      `last_updated` is a real DATE. A reader that maps every Parquet logical type to a string shows itself here,
+      and on the six other standalone tables that carry a DATE, a TIMESTAMP or
+      a BOOLEAN.
 
 recipes:
   - id: routed-by-status

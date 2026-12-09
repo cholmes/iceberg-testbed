@@ -14,10 +14,10 @@ world: >
   The National Hydrography Dataset Plus High Resolution is the United States'
   surface water network: a mapped line for each stream reach, a polygon for
   each waterbody, and a directed graph saying which reach flows into which.
-  This group holds hydrologic region 18, which is nearly all of California
-  plus the closed basins east of the Sierra. Region 18 is where the question
-  "what is upstream of this point" has the most practical weight in the
-  country: the state moves much of its water hundreds of kilometres through
+  This group holds hydrologic region 18, which USGS defines as the drainage that
+  discharges to the Pacific within California together with the closed basins
+  draining into California: most of the state, and parts of Nevada and Oregon
+  with it. Region 18 is a good place to ask "what is upstream of this point": the state moves much of its water hundreds of kilometres through
   the network these tables describe, and the same `NHDPlusID` that joins a
   flowline to its catchment here is the identifier the federal water agencies
   use to attach gauge readings, water rights and modelled flows.
@@ -132,7 +132,7 @@ quickstart:
     title: Read one table through the catalog
     intro: >
       The three region-level watershed polygons the group covers, by name and
-      area. It is the cheapest statement that proves the attach works and
+      area. It is the shortest statement that proves the attach works and
       that geometry arrives typed.
     code: |
       INSTALL iceberg; LOAD iceberg; LOAD spatial;
@@ -164,9 +164,12 @@ limitations:
     them so, and nothing was repaired: 3,746 of `nhdplus-catchment`'s
     1,829,200, 25 of `nhd-waterbody`'s 112,407 and 12 of `nhd-area`'s 13,245.
   - >
-    This is hydrologic region 18 only. A flowline that leaves the region, and
-    the network above a reach whose headwaters are in Oregon or Nevada, are
-    not here.
+    The hydrographic features are hydrologic region 18 only. A flowline that
+    leaves the region, and the network above a reach whose headwaters are in
+    Oregon or Nevada, are not here. The watershed boundary tables are not
+    restricted that way: they carry the whole of any unit that touches the
+    region, so `wbd-hu2` through `wbd-hu10` also hold rows for regions 16 and
+    17.
   - >
     `OBJECTID` was dropped from every table, and the identifier columns the
     source stores as DOUBLE were cast to BIGINT after checking on every row
@@ -178,9 +181,9 @@ suggested_uses:
     REST catalog with no credentials, resolve a namespace, and join across
     tables it discovers rather than ones it was told about.
   - >
-    Tracing a stream network: `nhdplus-flow` gives the upstream and
-    downstream flowline of every reach, which is the graph a "what is above
-    this point" query walks.
+    Tracing a stream network: `nhdplus-flow` gives the upstream and downstream flowline of each reach it
+    covers, which is the graph a "what is above this point" query walks.
+    71,538 flowlines have no row in it.
   - >
     Summarising anything that carries a reach code or a HUC to a watershed,
     at any of the six WBD levels.
@@ -215,8 +218,11 @@ biases:
     network.
   - >
     `GNIS_Name` is populated only where a feature has an official name.
-    Named reaches are longer and more studied than unnamed ones, so any
-    analysis restricted to named features is an analysis of larger streams.
+    267,146 of the {nhd_flowline_rows} flowlines carry one. Named reaches are the
+    ones somebody has catalogued, so an analysis restricted to named features
+    is an analysis of a curated seventh of the network rather than of the
+    network. Length is not the difference: mean `LengthKM` is 0.4496 named
+    against 0.4331 unnamed.
   - >
     2,576 flowlines (0.14% of the VAA table) carry placeholder values across
     several value-added attributes at once, because their processing unit was

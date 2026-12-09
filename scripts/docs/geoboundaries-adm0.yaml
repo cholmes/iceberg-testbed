@@ -6,14 +6,21 @@ lede: >
   says nothing about what a read costs.
 
 licence_note: >
-  geoBoundaries states that the CGAZ release is licensed CC BY 4.0.
+  geoBoundaries publishes no single licence for CGAZ. It states that gbOpen is
+  "available under licenses compatible with [CC-BY 4.0] or [ODbL]", that it
+  aims for full CC BY compatibility in 2027, and that a CGAZ user should
+  follow the terms of the release and its inputs. The CC-BY-4.0 identifier on
+  this collection follows the Portolan source catalog this table was converted
+  from, not a statement on geoboundaries.org.
 
 world: >
-  A row is a country or a disputed area, dissolved to a single outline. The
-  outlines come from the US Department of State's Large Scale International
-  Boundaries file, and unlike the CGAZ first and second levels they are not
-  simplified: Canada alone carries 528,021 vertices, Russia 417,837 and the
-  United States 334,663. 198 rows are recognised countries and 20 are
+  A row is a country or a disputed area, dissolved to a single outline. The Portolan source catalog attributes the outlines to the US Department of
+  State's Large Scale International Boundaries file and says they carry far
+  more detail than the CGAZ first and second levels; geoboundaries.org itself
+  says only that disputed areas follow US Department of State definitions, and
+  describes all CGAZ layers as simplified and gap filled. Measured here,
+  Canada carries 528,021 vertices, Russia 417,837 and the United States
+  334,663. 198 rows are recognised countries and 20 are
   disputed areas carried as polygons of their own.
 
 
@@ -22,8 +29,9 @@ world: >
   figures (`area_km2`, `perimeter_km`, `compactness`).
 
 creator: >
-  geoBoundaries, William & Mary geoLab, from US Department of State Large
-  Scale International Boundaries. Republished as GeoParquet by the Portolan
+  geoBoundaries, William & Mary geoLab. The Portolan source catalog attributes
+  the ADM0 outlines to the US Department of State Large Scale International
+  Boundaries file; geoboundaries.org does not name that file. Republished as GeoParquet by the Portolan
   mirror this table was converted from.
 
 limitations:
@@ -55,10 +63,11 @@ quirks:
       to the other unchanged.
   - title: One country per row group
     text: >
-      The source GeoParquet was sorted and written one country per row group,
-      and the conversion kept that shape: a predicate on `shapeGroup` fetches
-      one country's geometry in a range request of a few hundred kilobytes
-      instead of the whole table. A reader that ignores row-group statistics
+      The source GeoParquet was sorted and written one country per row group; the
+      Iceberg conversion did not keep that shape. The three data files here
+      hold 31 row groups of 1 to 24 rows, so a predicate on `shapeGroup` still
+      prunes, but it fetches a row group of a few megabytes rather than one
+      country. A reader that ignores row-group statistics
       pays the full 94 MB for the same answer.
   - title: What separates this from the ADM2 table
     text: >
@@ -74,8 +83,9 @@ recipes:
   - id: what-the-rows-are
     title: Countries and disputed areas
     intro: >
-      `shapeType` is the only column that separates a recognised country from
-      a disputed area here. Attribute columns only, so this is a cheap read.
+      `shapeType` is the column to filter on to separate a recognised country from a
+      disputed area; `shapeGroup` gives it away too, since the disputed rows
+      carry a sequence number instead of an ISO code. Attribute columns only, so this is a cheap read.
     code: |
       INSTALL iceberg; LOAD iceberg;
 

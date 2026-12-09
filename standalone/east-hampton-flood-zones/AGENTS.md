@@ -12,11 +12,11 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 ## Quirks
 
-**The bounds in the manifest are feet, not degrees.** `proj:code` is `EPSG:2263`. The geometry coordinates run in the hundreds of thousands, and a client that reads the manifest's geometry bounds as longitude and latitude places this county in the Gulf of Guinea. `ST_Area` returns square US survey feet, so divide by 43,560 for acres.
+**The bounds in the manifest are feet, not degrees.** `proj:code` is `EPSG:2263`. The eastings run past a million feet and the northings in the hundreds of thousands, so a client that reads the manifest's geometry bounds as longitude and latitude gets coordinates off the globe rather than a county on Long Island. `ST_Area` returns square US survey feet, so divide by 43,560 for acres.
 
 **A spatial predicate has to project the other side.** Comparing this geometry to a longitude-latitude point needs the point transformed to EPSG:2263 first, and DuckDB 2.0 needs `SET geometry_always_xy = true` before `ST_Transform` will accept longitude-latitude input. Without the projection the predicate is comparing feet to degrees and matches nothing.
 
-**Eight columns, and three of them encode absence.** This is the narrowest table in the catalog. Two of its eight columns (`V_DATUM`, `LEN_UNIT`) carry a blank space in place of a value and one (`STATIC_BFE`) carries a sentinel number, so a quarter of the schema needs a filter before use.
+**Eight columns, and three of them encode absence.** Only `mangrove-extent-annual`, at five columns, is narrower, and `nhdplus-catchment` is the catalog's other eight-column table. Two of its eight columns (`V_DATUM`, `LEN_UNIT`) carry a blank space in place of a value and one (`STATIC_BFE`) carries a sentinel number, so three of the eight need a filter before use.
 
 ## Recipes
 
@@ -41,7 +41,7 @@ Returns 5 rows; the first is FLD_ZONE = 0.2 PCT ANNUAL CHANCE FLOOD HAZARD, poly
 
 ### How many acres are inside the Special Flood Hazard Area
 
-`ST_Area` on an EPSG:2263 geometry returns square US survey feet; 43,560 of those are an acre. The polygons overlap in places, so this is a sum of polygon areas rather than a measured footprint.
+`ST_Area` on an EPSG:2263 geometry returns square US survey feet; 43,560 of those are an acre. The polygons tile the county without overlapping: summing their areas and unioning them first give the same answer, so this is the mapped footprint.
 
 ```sql
 INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;

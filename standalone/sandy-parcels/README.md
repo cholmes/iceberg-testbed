@@ -57,7 +57,7 @@ Every description below was read from [data.source.coop: property-and-land-use](
 | `own_addr` | `string` | Owner's mailing address, which is often not the property address. Public record, GeoParquet only. |
 | `own_apt_num` | `string` | Apartment or unit number in the owner's mailing address. |
 | `own_citystate` | `string` | City and state of the owner's mailing address. |
-| `own_country_code` | `string` | Country of the owner's mailing address. Blank for most rows; USA where set explicitly. Measured in the published file: 6,080 USA, 7 HKG/CAN/BMU/DEU/JPN/THA/GBR combined, 98,854 blank, 1,135 null. |
+| `own_country_code` | `string` | Country of the owner's mailing address. Blank for most rows; USA where set explicitly. Measured in the published file: 6,080 USA, 18 rows across ten other countries (HKG 5, CAN 5, and one each of AUS, BMU, DEU, GBR, ISR, JPN, PHL, THA), 98,854 blank, 1,135 null. |
 | `own_zip` | `string` | ZIP code of the owner's mailing address. |
 | `own_zip_four` | `string` | ZIP+4 extension of the owner's mailing address. |
 | `prop_location` | `string` | Situs address of the parcel itself. |
@@ -102,7 +102,7 @@ Every description below was read from [data.source.coop: property-and-land-use](
 | `total_adjusted` | `double` | Total adjusted value carried on the roll. |
 | `total_assessed` | `double` | Assessed value in dollars before exemptions. |
 | `taxable_value` | `double` | Taxable value in dollars for the stated tax year, after exemptions. |
-| `year_built` | `double` | Year the principal building was constructed. Zero or null where the parcel carries no building. |
+| `year_built` | `double` | Year the principal building was constructed. 0 on 7,764 rows and null on 4,397. That usually means no building, but 1,287 of those rows still carry assessed floor area in `total_sq_ft`, so read it as missing rather than as proof of a vacant parcel. |
 | `total_sq_ft` | `double` | Building floor area in square feet, where a building is assessed on the parcel. |
 | `num_housing_units` | `double` | Number of dwelling units on the parcel. |
 | `lot_use` | `string` | Assessor's land-use code for the lot. Measured values: R (90,206), C (7,319), MH (6,697), I (780), RE (93), A (34), blank (3), null (955). Not confirmed: Measured values R (90,206, presumably Residential), C (7,319, presumably Commercial), MH (6,697, presumably Manufactured Housing), I (780, presumably Industrial), RE (93), A (34); these expansions are plausible readings, not confirmed by a county dictionary, so treated as unverified. |
@@ -111,7 +111,7 @@ Every description below was read from [data.source.coop: property-and-land-use](
 | `Tax_Class1_Desc` | `string` | Description of the primary tax class. |
 | `tax_class2` | `string` | Second tax class code, where a parcel carries more than one. Not confirmed: Second tax-class code, same pattern as tax_class1; populated on a small minority of rows. |
 | `Tax_Class2_Desc` | `string` | Description of the second tax class. |
-| `tax_class3` | `string` | Third tax class code. Not confirmed: Third tax-class code, same pattern as tax_class1; populated on very few rows. |
+| `tax_class3` | `string` | Third tax class code. Not confirmed: Third tax-class code, same pattern as tax_class1. Empty in this release: blank on all 104,952 non-null rows. |
 | `Tax_Class3_Desc` | `string` | Description of the third tax class. |
 | `tax_rate` | `double` | Combined tax rate applied to the parcel. |
 | `Garbage` | `string` | Whether the parcel receives Sandy City garbage collection. Measured: No (79,614), Yes (26,466), null (7). |
@@ -217,12 +217,12 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `projected-crs`,
 
 ## Known limitations
 
-- Absence is spelled three ways in this table: SQL NULL, an empty string, and a single space. `exempt_type` is a single space on 99,944 of the 106,087 parcels and empty on none of them, so `IS NULL` and `= ''` both find nothing there.
+- Absence is spelled three ways in this table: SQL NULL, an empty string, and a single space. `exempt_type` is a single space on 99,944 of the 106,087 parcels, NULL on 1,135 and empty on none, so `IS NULL` alone misses 99,944 absent values and `= ''` finds nothing at all. The claim check below is those three counts.
 - 13 of the 84 columns are described from their values alone, because neither the county nor the city publishes a field dictionary for this layer. The schema table marks each one.
 - `lot_use`'s short codes (R, C, MH, I, RE, A) have no published expansion. The readings offered in the schema are marked unconfirmed.
 - `OBJECTID` is reassigned when the layer is republished. It is not a stable key; `parcel_id` is.
 - `Property_Type_Simple_Desc` has a value the source mirror's own guide does not list: `Multi-Housing`, on 1,457 rows. The guide names five categories and the data holds more.
-- `tax_class1`, `tax_class2` and `tax_class3` are opaque codes. The paired `Tax_Class*_Desc` columns carry the county's text for some rows and not others.
+- `tax_class1`, `tax_class2` and `tax_class3` are opaque codes, populated on 104,952 of the 106,087 parcels. The paired description columns barely exist: `Tax_Class1_Desc` carries text on 5,223 rows, `Tax_Class2_Desc` on 21, and `Tax_Class3_Desc` on none at all.
 
 ## Suggested uses
 
@@ -241,4 +241,4 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `projected-crs`,
 - [Sandy City GIS, the publisher of this layer](https://gis.sandy.utah.gov/WebApplications/gismaps.html)
 - [Salt Lake County Recorder](https://slco.org/recorder/)
 - [The licence statement in the source catalog](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/LICENSE.md). States that Sandy City publishes no licence for this data.
-- [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/collection.json). Carries all 84 column descriptions and marks the 13 unconfirmed ones.
+- [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/collection.json). Carries all 84 column descriptions, several of them measured from the values rather than read from a dictionary. The columns this catalog marks unconfirmed are marked so in its own schema, not upstream.

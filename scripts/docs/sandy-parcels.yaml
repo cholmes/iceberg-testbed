@@ -35,9 +35,10 @@ creator: >
 limitations:
   - >
     Absence is spelled three ways in this table: SQL NULL, an empty string,
-    and a single space. `exempt_type` is a single space on 99,944 of the
-    106,087 parcels and empty on none of them, so `IS NULL` and `= ''` both
-    find nothing there.
+    and a single space. `exempt_type` is a single space on 99,944 of the {sandy_parcels_rows} parcels,
+    NULL on 1,135 and empty on none, so `IS NULL` alone misses 99,944 absent
+    values and `= ''` finds nothing at all. The claim check below is those
+    three counts.
   - >
     13 of the 84 columns are described from their values alone, because
     neither the county nor the city publishes a field dictionary for this
@@ -53,9 +54,10 @@ limitations:
     does not list: `Multi-Housing`, on 1,457 rows. The guide names five
     categories and the data holds more.
   - >
-    `tax_class1`, `tax_class2` and `tax_class3` are opaque codes. The paired
-    `Tax_Class*_Desc` columns carry the county's text for some rows and not
-    others.
+    `tax_class1`, `tax_class2` and `tax_class3` are opaque codes, populated on
+    104,952 of the {sandy_parcels_rows} parcels. The paired description
+    columns barely exist: `Tax_Class1_Desc` carries text on 5,223 rows,
+    `Tax_Class2_Desc` on 21, and `Tax_Class3_Desc` on none at all.
 
 quirks:
   - title: The coordinates are feet on a different state plane
@@ -67,7 +69,8 @@ quirks:
       without projecting both.
   - title: 84 columns, and a query should touch few
     text: >
-      This is the widest table in the catalog, and the one where column pruning
+      At {sandy_parcels_columns} columns this is {most_columns_table}, the catalog's
+      widest table, and the one where column pruning
       is most visible: naming three columns reads three column chunks out of
       48 row groups in a single 21.8 MB file.
   - title: The simple property type is not the property type
@@ -150,4 +153,8 @@ sources:
     note: States that Sandy City publishes no licence for this data.
   - title: "The source collection this table was converted from"
     url: https://data.source.coop/portolan-mirrors/sandy-utah-catalog/property-and-land-use/parcels/collection.json
-    note: Carries all 84 column descriptions and marks the 13 unconfirmed ones.
+    note: >
+      Carries all {sandy_parcels_columns} column descriptions, several of them
+      measured from the values rather than read from a dictionary. The columns
+      this catalog marks unconfirmed are marked so in its own schema, not
+      upstream.

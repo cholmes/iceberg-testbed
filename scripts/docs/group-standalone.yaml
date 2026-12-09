@@ -12,12 +12,13 @@ world: >
   The group is a checklist rather than a dataset. Points, lines, polygons
   and mixed geometry in one column; two tables in US survey feet, on two
   different state planes; 218
-  country outlines that are only 218 rows but 100 MB of coordinates; 45
-  flood polygons of about 13 MB each; 58 million fire detections where only
+  country outlines that are only {geoboundaries_adm0_rows} rows but 94 MB of
+  coordinates; 45
+  flood polygons of about 12 MB each; 58 million fire detections where only
   metadata-driven pruning makes a view affordable; a `MAP(string, string)`
-  column of OpenStreetMap tags; an edit history with an append, a delete, an
-  update and a schema change, one per snapshot; and a table a scheduled job
-  appends to every day, so its snapshot list is never the same twice.
+  column of OpenStreetMap tags; an edit history of six snapshots carrying appends, a delete, overwrites and a
+  schema change; and a table a scheduled job appends to, so its snapshot list changes under
+  you.
 
 
   Each table's `keywords` name the properties it tests, and its
@@ -39,12 +40,12 @@ quirks:
   - title: Two tables are in US survey feet
     text: >
       `east-hampton-flood-zones` is `EPSG:2263` and `sandy-parcels` is
-      `EPSG:3566`. Their manifest bounds are in feet, not degrees, so a
-      client that reads the bounds as longitude and latitude will place them
-      off the coast of Africa.
+      `EPSG:3566`. Their manifest bounds are in US survey feet, not degrees, with eastings in the
+      hundreds of thousands and past a million, so a client that reads the
+      bounds as longitude and latitude puts them outside any valid extent.
   - title: One table changes under you
     text: >
-      `firms-detections-live` gains a snapshot most days. Its
+      `firms-detections-live` gains a snapshot each time its scheduled job runs. Its
       `iceberg:metadata_location` names the current metadata file and
       changes with it; reading the table's directory instead follows
       `version-hint.text` and does not go stale. Previously published files
@@ -78,7 +79,8 @@ recipes:
   - id: time-travel
     title: Read an earlier snapshot of a versioned table
     intro: >
-      `airports-edits` has six snapshots, one per kind of edit. Iceberg's
+      `airports-edits` has six snapshots: three appends, a delete and two
+      overwrites. Iceberg's
       snapshot history is what makes the older state readable; the version
       given here is the table's current snapshot, so the result matches the
       collection's `table:row_count`.

@@ -23,11 +23,11 @@ This table has no geometry column. To map it, join it to one that has (see the j
 
 ## Quirks
 
-**Minus nine is not a stream order.** Any aggregate over `StreamOrde`, `StreamCalc`, `RtnDiv` or `Thinner` has to exclude -9 or it is wrong by a small, systematic amount. The rows are not randomly placed: they sit at processing-unit boundaries.
+**Minus nine is not a stream order.** Any aggregate over `StreamOrde`, `StreamCalc`, `RtnDiv` or `Thinner` has to exclude -9 or it is wrong by a small, systematic amount. The User's Guide attributes them to a processing unit finished before its downstream neighbour existed. Where they sit was not measured here.
 
 **StreamOrde and StreamCalc differ on purpose.** On the minor path of a divergence, `StreamOrde` is held at the value of the divergence while `StreamCalc` is set lower. Use `StreamCalc` for display and for anything that must not double-count a braided reach.
 
-**Drainage area comes in two flavours.** `TotDASqKm` is the total drainage area and `DivDASqKm` is the divergence routed version. They differ only where the network splits, and the difference is the whole point of the pair.
+**Drainage area comes in two flavours.** `TotDASqKm` is the total drainage area and `DivDASqKm` is the divergence routed version. They differ on 100,891 rows: the 64,514 divergence reaches themselves and, below 53,778 of them, reaches that inherit the routed area. The difference is the whole point of the pair.
 
 ## Recipes
 

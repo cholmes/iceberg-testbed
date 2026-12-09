@@ -6,7 +6,11 @@ lede: >
   sorted so a regional view reads a fraction of the table.
 
 licence_note: >
-  geoBoundaries states that the CGAZ release is licensed CC BY 4.0.
+  geoBoundaries publishes no single licence for CGAZ. It states that gbOpen is
+  "available under licenses compatible with [CC-BY 4.0] or [ODbL]", aims for
+  full CC BY compatibility in 2027, and asks for attribution to geoBoundaries.
+  The CC-BY-4.0 identifier here follows the Portolan source catalog this table
+  was converted from.
 
 world: >
   A row is the unit one level below a province or state: a US county, a
@@ -21,8 +25,8 @@ world: >
   measured `area_km2`, `perimeter_km` and `compactness`.
 
 creator: >
-  geoBoundaries, William & Mary geoLab, compositing country submissions
-  against US Department of State international boundaries. Republished as
+  geoBoundaries, William & Mary geoLab, compositing community boundary
+  submissions; disputed areas follow US Department of State definitions. Republished as
   GeoParquet by the Portolan mirror this table was converted from.
 
 limitations:
@@ -36,8 +40,9 @@ limitations:
     37 rows have no `shapeName`: 24 in Japan, 12 in Turkmenistan and 1 in
     China. They are otherwise real rows with valid geometry.
   - >
-    `shapeName` is not unique. 32 units in the table are called
-    "Washington". Join on `shapeID`.
+    `shapeName` is not unique. 31 units in the table are called "Washington", and
+    26 each are called "Jefferson" and "Franklin". Join on `shapeID`. The
+    claim check below is the count.
   - >
     843 of the 49,349 geometries were repaired from upstream invalidity
     before publication. One repair, Sabaya in Bolivia, changed the measured
@@ -57,17 +62,19 @@ quirks:
       are first-level units wearing an ADM2 slot.
   - title: Sorted in space, so a bbox predicate prunes
     text: >
-      The source was written in 193 row groups of 256 rows in spatial order,
-      and the conversion kept that. A bounding-box filter reads a handful of
-      row groups rather than all 98 MB. A reader that drops the statistics
+      The source was written in 193 row groups of 256 rows in spatial order. The
+      Iceberg conversion kept the row order but rewrote the row groups: the
+      four data files here hold 54 row groups of 30 to 3,719 rows. A
+      bounding-box filter still reads some of them rather than all 98 MB, at a
+      coarser grain than the source's. A reader that drops the statistics
       gets the right answer at full cost.
   - title: What separates this from the ADM0 table
     text: >
       Both are geoBoundaries CGAZ, same release, nearly the same columns.
       This level has a `shapeID` and many rows of simplified geometry, and it
       needs a `shapeType` filter before the rows mean what their name says.
-      ADM0 has no `shapeID`, 218 rows of unsimplified geometry at about
-      250 kB each, and every row is already a country or a disputed area. Use
+      ADM0 has no `shapeID`, 218 rows of much denser geometry averaging about 430 kB
+      each on disk, and every row is already a country or a disputed area. Use
       this one for subnational work; use ADM0 when a country outline has to
       be detailed.
 

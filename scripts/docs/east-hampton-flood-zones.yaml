@@ -63,10 +63,10 @@ limitations:
 quirks:
   - title: The bounds in the manifest are feet, not degrees
     text: >
-      `proj:code` is `EPSG:2263`. The geometry coordinates run in the
-      hundreds of thousands, and a client that reads the manifest's geometry
-      bounds as longitude and latitude places this county in the Gulf of
-      Guinea. `ST_Area` returns square US survey feet, so divide by 43,560
+      `proj:code` is `EPSG:2263`. The eastings run past a million feet and the northings in the hundreds of
+      thousands, so a client that reads the manifest's geometry bounds as
+      longitude and latitude gets coordinates off the globe rather than a
+      county on Long Island. `ST_Area` returns square US survey feet, so divide by 43,560
       for acres.
   - title: A spatial predicate has to project the other side
     text: >
@@ -77,10 +77,10 @@ quirks:
       comparing feet to degrees and matches nothing.
   - title: Eight columns, and three of them encode absence
     text: >
-      This is the narrowest table in the catalog. Two of its eight columns
-      (`V_DATUM`, `LEN_UNIT`) carry a blank space in place of a value and one
-      (`STATIC_BFE`) carries a sentinel number, so a quarter of the schema
-      needs a filter before use.
+      Only `mangrove-extent-annual`, at five columns, is narrower, and
+      `nhdplus-catchment` is the catalog's other eight-column table. Two of its eight columns
+      (`V_DATUM`, `LEN_UNIT`) carry a blank space in place of a value and one (`STATIC_BFE`) carries a sentinel number, so three of the eight need a
+      filter before use.
 
 recipes:
   - id: zones-and-sentinels
@@ -102,8 +102,9 @@ recipes:
     title: How many acres are inside the Special Flood Hazard Area
     intro: >
       `ST_Area` on an EPSG:2263 geometry returns square US survey feet;
-      43,560 of those are an acre. The polygons overlap in places, so this is
-      a sum of polygon areas rather than a measured footprint.
+      43,560 of those are an acre. The polygons tile the county without overlapping: summing their areas and
+      unioning them first give the same answer, so this is the mapped
+      footprint.
     code: |
       INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
 

@@ -14,7 +14,7 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 **The coordinates are feet on a different state plane.** `proj:code` is `EPSG:3566`, NAD83(HARN) / Utah Central in US survey feet. The x range of this table runs from about 1,508,891 to 1,572,026 and the y from about 7,349,985 to 7,405,666. `east-hampton-flood-zones` is also in feet but on `EPSG:2263`, so the two cannot be compared without projecting both.
 
-**84 columns, and a query should touch few.** This is the widest table in the catalog, and the one where column pruning is most visible: naming three columns reads three column chunks out of 48 row groups in a single 21.8 MB file.
+**84 columns, and a query should touch few.** At 84 columns this is sandy-parcels, the catalog's widest table, and the one where column pruning is most visible: naming three columns reads three column chunks out of 48 row groups in a single 21.8 MB file.
 
 **The simple property type is not the property type.** `property_type` is the county's code, `Property_Type_Desc` its text, and `Property_Type_Simple_Desc` a rolled-up grouping. The rolled-up column is the one to group by, and it holds a category the upstream guide omits.
 

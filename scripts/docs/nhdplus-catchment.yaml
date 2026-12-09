@@ -1,10 +1,11 @@
 # Authored content for hydrography/nhdplus-catchment.
 
 lede: >
-  The piece of land that drains to each flowline, as a polygon. Together
-  they tile region 18: every square metre of California's surface belongs to
-  the catchment of some reach, which is what makes this the table a
-  rainfall, land-cover or population raster gets summarised against.
+  The piece of land that drains to each flowline, as a polygon. Together they tile region 18, summing to 421,954 square kilometres, so almost
+  every square metre of California's surface belongs to the local drainage
+  area of some reach, or, for 1,865 of them, of a sink point. That is what
+  makes this the table a rainfall, land-cover or population raster gets
+  summarised against.
 
 world: >
   A catchment is the answer to "where does rain that falls here go first".
@@ -16,7 +17,7 @@ world: >
   in `nhdplus-eromma` is computed per catchment and routed downstream.
 
 
-  The polygons are small, around a square kilometre on average, and there
+  The polygons are small, 0.23 square kilometres on average, and there
   are 1.8 million of them in this region alone. That is why this is by far
   the largest table in the group on disk even though the flowlines have more
   rows.
@@ -109,7 +110,7 @@ suggested_uses:
     Aggregating a raster or a point layer to the local drainage area of
     each flowline, which is what the catchment is.
   - >
-    Testing a reader on 1.8 million polygons with 2,665 invalid
+    Testing a reader on {nhdplus_catchment_rows} polygons with 3,746 invalid
     geometries among them.
 
 inappropriate_uses:

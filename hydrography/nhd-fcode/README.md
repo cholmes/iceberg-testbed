@@ -22,7 +22,7 @@ This table is reachable two ways. Through the group's static Iceberg REST catalo
 
 ### Five codes and what they mean
 
-One data file, one row group, 15.8 kB: the whole table arrives in a single read.
+One data file, one row group, 5.9 kB: the whole table arrives in a single read.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
@@ -139,7 +139,7 @@ The collection's own `keywords`: `single-snapshot`, `no-geometry`, `tiny`, `attr
 
 ## Known limitations
 
-- This holds the codes used in region 18, not the whole national NHD domain. A code from another region will not resolve here.
+- This holds the codes shipped with region 18, not the whole national NHD domain, and only 90 of them occur on a feature in this release. A code from another region will not resolve here.
 - `OperationalStatus` is a single space on all 95 of its non-null rows and null on the other 27, so no code in this release carries a decoded operational status. Its real value set could not be confirmed against any data, and the column is published as a stated gap.
 - `Stage` carries a value only for the codes that have a stage. Unlike the other sentinel columns here it uses no blank marker at all: it is a true null on every other row.
 

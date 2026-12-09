@@ -14,7 +14,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys
 
 A flowline on its own is a line with a name. What makes a drainage network usable is knowing, for each reach, what is upstream of it. NHDPlus computes that once, for the whole country, and stores it as these value-added attributes. `StreamOrde` is the Strahler order, so a 1 is a headwater; the highest in region 18 is 10, on the lower Sacramento. `TotDASqKm` is the total area draining to the downstream end of the reach, which is the number a hydrologist reaches for first. `HydroSeq` is a sort order with the property that a reach always has a higher value than everything downstream of it, which turns "walk the network" into "sort and scan".
 
-None of it is mappable on its own. This table has no geometry; it joins to `nhd-flowline` one for one on `NHDPlusID`, and that is the join the group exists to demonstrate.
+None of it is mappable on its own. This table has no geometry; every row joins to exactly one `nhd-flowline` row on `NHDPlusID`, though 71,538 flowlines have no row here, so join from this side or take a LEFT JOIN from the flowlines. That is the join the group exists to demonstrate.
 
 This table is reachable two ways. Through the group's static Iceberg REST catalog at `https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest`, namespace `nhdplus_hr`, which is how the joins below are written; or on its own, by handing [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-flowline-vaa/table/metadata/v1.metadata.json) to a reader that takes one. Neither needs a credential.
 

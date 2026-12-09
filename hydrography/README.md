@@ -10,7 +10,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the attach re
 
 ## What is in it
 
-The National Hydrography Dataset Plus High Resolution is the United States' surface water network: a mapped line for each stream reach, a polygon for each waterbody, and a directed graph saying which reach flows into which. This group holds hydrologic region 18, which is nearly all of California plus the closed basins east of the Sierra. Region 18 is where the question "what is upstream of this point" has the most practical weight in the country: the state moves much of its water hundreds of kilometres through the network these tables describe, and the same `NHDPlusID` that joins a flowline to its catchment here is the identifier the federal water agencies use to attach gauge readings, water rights and modelled flows.
+The National Hydrography Dataset Plus High Resolution is the United States' surface water network: a mapped line for each stream reach, a polygon for each waterbody, and a directed graph saying which reach flows into which. This group holds hydrologic region 18, which USGS defines as the drainage that discharges to the Pacific within California together with the closed basins draining into California: most of the state, and parts of Nevada and Oregon with it. Region 18 is a good place to ask "what is upstream of this point": the state moves much of its water hundreds of kilometres through the network these tables describe, and the same `NHDPlusID` that joins a flowline to its catchment here is the identifier the federal water agencies use to attach gauge readings, water rights and modelled flows.
 
 The ten HU4 units that make up region 18 were downloaded as separate file geodatabases and merged, so a query crosses unit boundaries without a union.
 
@@ -38,7 +38,7 @@ The ten HU4 units that make up region 18 were downloaded as separate file geodat
 
 ### Read one table through the catalog
 
-The three region-level watershed polygons the group covers, by name and area. It is the cheapest statement that proves the attach works and that geometry arrives typed.
+The three region-level watershed polygons the group covers, by name and area. It is the shortest statement that proves the attach works and that geometry arrives typed.
 
 ```sql
 INSTALL iceberg; LOAD iceberg; LOAD spatial;
@@ -59,13 +59,13 @@ Returns 3 rows; the first is Name = Pacific Northwest Region, HUC2 = 17, area_sq
 - Geometry is 2D. The source carries an M measure on the flowlines, which is the distance along the reach that linear referencing needs, and DuckDB 2.0.1 cannot write one: an XYM or XYZM geometry copied to Parquet with the spatial extension loaded comes back as a plain `BLOB` that the GeoParquet metadata does not list as a geometry column at all. The build forced every layer to 2D so that the 15 tables agree. Events cannot be located by measure from these tables.
 - Coordinates are NAD83 (`EPSG:4269`), as USGS published them. Nothing was reprojected. Against a WGS 84 layer the two differ by about a metre in this region, which is below the resolution of the data and above the tolerance of an exact spatial join.
 - Some geometries fail `ST_IsValid` in DuckDB 2.0.1 because the source has them so, and nothing was repaired: 3,746 of `nhdplus-catchment`'s 1,829,200, 25 of `nhd-waterbody`'s 112,407 and 12 of `nhd-area`'s 13,245.
-- This is hydrologic region 18 only. A flowline that leaves the region, and the network above a reach whose headwaters are in Oregon or Nevada, are not here.
+- The hydrographic features are hydrologic region 18 only. A flowline that leaves the region, and the network above a reach whose headwaters are in Oregon or Nevada, are not here. The watershed boundary tables are not restricted that way: they carry the whole of any unit that touches the region, so `wbd-hu2` through `wbd-hu10` also hold rows for regions 16 and 17.
 - `OBJECTID` was dropped from every table, and the identifier columns the source stores as DOUBLE were cast to BIGINT after checking on every row that no value differs from its own floor.
 
 ## Suggested uses
 
 - Testing an Iceberg client against related tables: whether it can attach a REST catalog with no credentials, resolve a namespace, and join across tables it discovers rather than ones it was told about.
-- Tracing a stream network: `nhdplus-flow` gives the upstream and downstream flowline of every reach, which is the graph a "what is above this point" query walks.
+- Tracing a stream network: `nhdplus-flow` gives the upstream and downstream flowline of each reach it covers, which is the graph a "what is above this point" query walks. 71,538 flowlines have no row in it.
 - Summarising anything that carries a reach code or a HUC to a watershed, at any of the six WBD levels.
 
 ## Uses this data does not support
@@ -81,7 +81,7 @@ USGS states the resolution rather than an error figure: every flowline, waterbod
 ## Known biases
 
 - Mapping effort is not uniform. `VisibilityFilter` records the smallest map scale at which USGS draws a feature, and 1,792,730 of the 1,943,065 flowlines carry 0, which means "not evaluated" rather than "always visible": a client that filters on it will silently drop most of the network.
-- `GNIS_Name` is populated only where a feature has an official name. Named reaches are longer and more studied than unnamed ones, so any analysis restricted to named features is an analysis of larger streams.
+- `GNIS_Name` is populated only where a feature has an official name. 267,146 of the 1,943,065 flowlines carry one. Named reaches are the ones somebody has catalogued, so an analysis restricted to named features is an analysis of a curated seventh of the network rather than of the network. Length is not the difference: mean `LengthKM` is 0.4496 named against 0.4331 unnamed.
 - 2,576 flowlines (0.14% of the VAA table) carry placeholder values across several value-added attributes at once, because their processing unit was finished before its downstream neighbour existed. They are a non-random subset: they sit at unit boundaries.
 
 ## Sources

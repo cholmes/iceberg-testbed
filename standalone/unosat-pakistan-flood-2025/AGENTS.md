@@ -24,7 +24,7 @@ Each one was run against the published table and states what it returned.
 
 ### Which source layer each row came from
 
-The merge, visible: one Sentinel-1 Punjab layer contributes 23 of the 45 features and the rest arrive in threes. Attribute columns only, so this is a fast query on a slow table.
+The merge, visible: one Sentinel-1 Punjab layer contributes 23 of the 45 features, six more layers contribute three each and four contribute one. Attribute columns only, so this is a fast query on a slow table.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;

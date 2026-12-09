@@ -31,13 +31,14 @@ limitations:
     should read as 0, so the all-zero result is published as measured rather
     than interpreted.
   - >
-    There is no geometry here and no length. The distance between two
-    connected reaches is `GapDistKm`, which is non-zero only where the
-    connection bridges a gap.
+    There is no geometry here and no length. `GapDistKm` would carry the distance
+    where a connection bridges a gap, but it is 0 on every one of the
+    {nhdplus_flow_rows} rows, so it distinguishes nothing in this region.
   - >
-    The network is cut at the region boundary. A reach whose upstream
-    neighbour is in Oregon has a 0 on that side here, which is
-    indistinguishable from a true headwater.
+    The network is cut at the region boundary. A reach whose upstream neighbour lies outside region 18 has a 0 on that side
+    here, which is indistinguishable from a true headwater: only two rows in
+    the value-added attributes carry `VPUIn = 1`, so nothing in the data
+    separates the two cases.
 
 quirks:
   - title: Zero means "nothing on this side"
@@ -46,11 +47,12 @@ quirks:
       `<> 0` filter for that reason. An unfiltered join on `FromNHDPID`
       silently drops the headwaters and an unfiltered join on `ToNHDPID`
       drops the outlets, and neither raises an error.
-  - title: It is the largest attribute table and the cheapest to scan
+  - title: It has the most rows in the group and is cheap for its size
     text: >
       2.7 million rows in 95.6 MB, because every column is a number or a
-      short string and there is no geometry. A whole-table aggregate here
-      costs less than reading one row group of the catchments.
+      short string and there is no geometry. The whole table is about twenty-five average catchment row groups, so a full
+      aggregate here is cheap next to anything touching the catchment
+      geometry.
 
 quickstart:
   - id: edges-and-ends
