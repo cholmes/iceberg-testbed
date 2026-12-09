@@ -47,7 +47,9 @@ def test_nothing_is_written_inside_a_tables_location(tmp_path, monkeypatch):
         assert "/table/" not in p
 
 
-def test_a_missing_tippecanoe_fails_by_name(monkeypatch):
+def test_a_missing_tippecanoe_fails_by_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
     monkeypatch.setattr(hydro_tiles.shutil, "which", lambda x: None)
     with pytest.raises(SystemExit, match="tippecanoe"):
         hydro_tiles.cut("nhd-flowline")
@@ -91,12 +93,15 @@ def _init_fake(cmd, **kwargs):
     return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
 
 
-def _make_add_fake(*, create=("pmtiles", "style", "thumbnail"), returncode=0, record=None):
+def _make_add_fake(*, create=("pmtiles", "style", "thumbnail"), empty=(), returncode=0, record=None):
     """A fake `subprocess.run` reply to `portolan add <dest> ...`.
 
     Writes whichever of the three artifacts are named in `create` beside
     `dest`, named after `dest`'s stem, and records every command handed to
-    it (as `Path` for the file argument) in `record` when given.
+    it (as `Path` for the file argument) in `record` when given. An
+    artifact named in `empty` is written zero bytes long -- a stand-in for
+    what an earlier run interrupted mid-write would leave -- rather than
+    its usual stand-in content.
     """
     def fake_run(cmd, **kwargs):
         if cmd[:2] == ["portolan", "init"]:
@@ -106,12 +111,12 @@ def _make_add_fake(*, create=("pmtiles", "style", "thumbnail"), returncode=0, re
             record.append(dest)
         item_dir = dest.parent
         if "pmtiles" in create:
-            (item_dir / f"{dest.stem}.pmtiles").write_bytes(b"pm")
+            (item_dir / f"{dest.stem}.pmtiles").write_bytes(b"" if "pmtiles" in empty else b"pm")
         if "style" in create:
             (item_dir / "styles").mkdir(exist_ok=True)
-            (item_dir / "styles" / "default.json").write_text("{}")
+            (item_dir / "styles" / "default.json").write_text("" if "style" in empty else "{}")
         if "thumbnail" in create:
-            (item_dir / f"{dest.stem}.thumb.jpg").write_bytes(b"jpg")
+            (item_dir / f"{dest.stem}.thumb.jpg").write_bytes(b"" if "thumbnail" in empty else b"jpg")
         return subprocess.CompletedProcess(cmd, returncode, stdout="", stderr="boom" if returncode else "")
     return fake_run
 
@@ -242,6 +247,7 @@ def test_cut_removes_its_copy_even_when_portolan_fails(tmp_path, monkeypatch):
 
 def test_a_second_unforced_cut_runs_no_subprocess(tmp_path, monkeypatch):
     monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
     item_dir = hydro_tiles.WORK / "nhd-flowline"
     item_dir.mkdir(parents=True)
     (item_dir / "nhd-flowline.pmtiles").write_bytes(b"pm")
@@ -288,6 +294,47 @@ def test_cut_fails_by_name_when_portolan_add_leaves_an_artifact_missing(tmp_path
     monkeypatch.setattr(
         hydro_tiles.subprocess, "run",
         _make_add_fake(create=("pmtiles", "style")),  # no thumbnail
+    )
+
+    with pytest.raises(SystemExit) as excinfo:
+        hydro_tiles.cut("nhd-flowline")
+
+    assert "nhd-flowline" in str(excinfo.value)
+    assert "thumbnail" in str(excinfo.value)
+
+
+# ---------------------------------------------------------------------------
+# Round 2 fix: a zero-byte artifact left by an interrupted earlier run is
+# not "up to date" -- it is re-cut, and if `portolan add` itself leaves one
+# empty it is a named failure, same as a missing one.
+# ---------------------------------------------------------------------------
+
+def test_an_empty_artifact_is_not_treated_as_up_to_date(tmp_path, monkeypatch):
+    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
+    item_dir = hydro_tiles.WORK / "nhd-flowline"
+    item_dir.mkdir(parents=True)
+    (item_dir / "nhd-flowline.pmtiles").write_bytes(b"")  # interrupted earlier run
+    (item_dir / "styles").mkdir()
+    (item_dir / "styles" / "default.json").write_text("{}")
+    (item_dir / "nhd-flowline.thumb.jpg").write_bytes(b"jpg")
+    _stub_tippecanoe(monkeypatch)
+    handed = []
+    monkeypatch.setattr(hydro_tiles.subprocess, "run", _make_add_fake(record=handed))
+
+    artifacts = hydro_tiles.cut("nhd-flowline")
+
+    assert handed == [item_dir / "nhd-flowline.parquet"]
+    assert artifacts["pmtiles"].stat().st_size > 0
+
+
+def test_cut_fails_by_name_when_portolan_add_leaves_an_empty_artifact(tmp_path, monkeypatch):
+    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
+    _stub_tippecanoe(monkeypatch)
+    monkeypatch.setattr(
+        hydro_tiles.subprocess, "run",
+        _make_add_fake(empty=("thumbnail",)),
     )
 
     with pytest.raises(SystemExit) as excinfo:

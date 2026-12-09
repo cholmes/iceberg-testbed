@@ -57,8 +57,20 @@ def _scratch_artifacts(name: str) -> dict[str, Path]:
     }
 
 
-def _all_exist(artifacts: dict[str, Path]) -> bool:
-    return all(p.exists() for p in artifacts.values())
+def _all_present(artifacts: dict[str, Path]) -> bool:
+    """``True`` if every artifact exists and is not zero bytes.
+
+    An earlier run interrupted mid-write can leave an empty ``.pmtiles`` or
+    thumbnail; that is not "up to date".
+    """
+    return all(p.exists() and p.stat().st_size > 0 for p in artifacts.values())
+
+
+def _missing_or_empty(artifacts: dict[str, Path]) -> list[str]:
+    return [
+        kind for kind, path in artifacts.items()
+        if not path.exists() or path.stat().st_size == 0
+    ]
 
 
 def cut(name: str, *, force: bool = False) -> dict[str, Path]:
@@ -70,17 +82,17 @@ def cut(name: str, *, force: bool = False) -> dict[str, Path]:
     `kind` argument.
 
     Unless ``force``, a table whose three artifacts already exist in the
-    scratch catalog is returned as is, with no copy and no subprocess, so a
-    re-run after one table failed costs nothing for the ones that worked.
-    The copy of the Parquet is removed in a ``finally`` once `portolan add`
-    returns, whether it succeeded or not, so the scratch directory never
-    holds more than one copy at a time.
+    scratch catalog, each with some content, is returned as is, with no
+    copy and no subprocess, so a re-run after one table failed costs
+    nothing for the ones that worked. The copy of the Parquet is removed in
+    a ``finally`` once `portolan add` returns, whether it succeeded or not,
+    so the scratch directory never holds more than one copy at a time.
     """
     if shutil.which("tippecanoe") is None:
         raise SystemExit("tippecanoe not found on PATH: install it to cut PMTiles")
 
     artifacts = _scratch_artifacts(name)
-    if not force and _all_exist(artifacts):
+    if not force and _all_present(artifacts):
         return artifacts
 
     init_catalog()
@@ -102,11 +114,11 @@ def cut(name: str, *, force: bool = False) -> dict[str, Path]:
             tail = (result.stderr or result.stdout)[-2000:]
             raise SystemExit(f"portolan add failed for {name!r}: {tail}")
 
-        missing = [kind for kind, path in artifacts.items() if not path.exists()]
-        if missing:
+        bad = _missing_or_empty(artifacts)
+        if bad:
             raise SystemExit(
                 f"portolan add reported success for {name!r} but left "
-                f"{', '.join(missing)} missing"
+                f"{', '.join(bad)} missing or empty"
             )
     finally:
         dest.unlink(missing_ok=True)
@@ -148,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     failed: list[str] = []
     for name in names:
         start = time.monotonic()
-        already = not args.force and _all_exist(_scratch_artifacts(name))
+        already = not args.force and _all_present(_scratch_artifacts(name))
         try:
             artifacts = cut(name, force=args.force)
             install(name, artifacts)
