@@ -86,15 +86,22 @@ def content_type(path: Path | str) -> str:
     return CONTENT_TYPES.get(path.suffix, "application/octet-stream")
 
 
-def _cp(path: Path, dest: str, content_type: str, *, dry_run: bool = False) -> None:
+def _cp(
+    path: Path, dest: str, content_type: str, *, dry_run: bool = False, note: str | None = None
+) -> None:
     """Upload one file, retrying a failed attempt up to ``UPLOAD_ATTEMPTS`` times.
 
     A re-upload of the same key is safe: every object here is written
     whole, never appended to. Each caller composes its own destination and
     content type and calls this; none shells out to ``aws`` itself, so the
     retry covers every upload in this module.
+
+    ``note``, when given, is appended to the printed line -- the reason an
+    extras upload decided a skip did not apply, so that line and a skipped
+    file's own cover the same file with the same shape of explanation.
     """
-    print(f"upload {dest}{' (dry run)' if dry_run else ''}")
+    suffix = f" ({note})" if note else ""
+    print(f"upload {dest}{suffix}{' (dry run)' if dry_run else ''}")
     if dry_run:
         return
     argv = ["aws", "s3", "cp", str(path), dest, "--content-type", content_type]
@@ -462,6 +469,102 @@ def _md5(path: Path) -> str:
     return digest.hexdigest()
 
 
+# `upload_group_extras` can skip a file whose published copy is already the
+# same one, so a 2 GB PMTiles archive this catalog already hosts is not sent
+# through the gateway's flaky large-multipart path a second time. Above this
+# size (the PMTiles' own territory -- the smallest hydrography archive is
+# still tens of MB) a size match is treated as a match: downloading the
+# published copy to hash it would cost exactly what skipping the upload is
+# for. At or under it (styles, thumbnails, a semantic model) a size match is
+# not enough -- a changed file can land on the same byte count by
+# coincidence -- so the published copy is downloaded and hashed too.
+EXTRAS_HASH_LIMIT = 16_000_000
+
+
+def published_file_size(url: str) -> int | None:
+    """The ``Content-Length`` already published at ``url``, or ``None``.
+
+    A plain, anonymous HTTPS HEAD, like ``published_document``'s GET: this is
+    what any reader already sees, no credentials needed. ``None`` covers
+    every way the probe could fail to answer -- a non-2xx status, a missing
+    header, a timeout, a connection error -- because "could not tell" must
+    never read as "matches" and skip an upload that needs to happen.
+    """
+    try:
+        request = urllib.request.Request(url, method="HEAD")
+        with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:  # noqa: S310 - https URL from our own config
+            length = response.headers.get("Content-Length")
+            return int(length) if length is not None else None
+    except (urllib.error.URLError, OSError, ValueError):
+        return None
+
+
+def published_md5(url: str) -> str | None:
+    """MD5 of the bytes already published at ``url``, or ``None`` if they could not be read.
+
+    Only called at or under ``EXTRAS_HASH_LIMIT``, so downloading it to hash
+    is cheap. Any failure -- network, non-2xx -- answers ``None``, which
+    ``_extras_should_skip`` treats the same way: not a match, upload it.
+    """
+    try:
+        with urllib.request.urlopen(url, timeout=HTTP_TIMEOUT) as response:  # noqa: S310 - https URL from our own config
+            digest = hashlib.md5()  # noqa: S324 - comparison only, not a security use
+            while True:
+                chunk = response.read(_CHUNK)
+                if not chunk:
+                    break
+                digest.update(chunk)
+            return digest.hexdigest()
+    except (urllib.error.URLError, OSError):
+        return None
+
+
+def _extras_should_skip(local: Path, url: str) -> tuple[bool, str]:
+    """Whether ``upload_group_extras`` can skip this file, and why (or why not).
+
+    A failed or inconclusive size probe never skips. A size match above
+    ``EXTRAS_HASH_LIMIT`` skips on size alone; at or under it, the published
+    copy is also downloaded and hashed before the skip is agreed to.
+    """
+    local_size = local.stat().st_size
+    remote_size = published_file_size(url)
+    if remote_size is None:
+        return False, "no published copy could be measured"
+    if remote_size != local_size:
+        return False, f"size differs (local {local_size}, published {remote_size})"
+    if local_size > EXTRAS_HASH_LIMIT:
+        return True, f"published copy is the same size ({local_size} bytes)"
+    remote_md5 = published_md5(url)
+    if remote_md5 is None:
+        return False, "same size, but the published copy could not be read to checksum"
+    if remote_md5 != _md5(local):
+        return False, "same size, but the checksum differs"
+    return True, f"published copy is the same size and checksum ({local_size} bytes)"
+
+
+def _upload_local_extra(rel: str, *, root: str, dry_run: bool) -> str | None:
+    """Upload one extras file under ``layout.REPO``, unless the published copy already matches.
+
+    Mirrors ``_upload_local``'s handling of a file that is not on disk yet
+    (one ``skip`` line, ``None``, no failure): a group's semantic model or
+    one spatial table's tiles may not be built. For a file that is on disk,
+    ``_extras_should_skip`` decides, and either way exactly one line is
+    printed naming the file and the reason.
+    """
+    local = layout.REPO / rel
+    if not local.is_file():
+        print(f"skip {rel} (not built)")
+        return None
+    url = layout.published_json_url(rel)
+    skip, reason = _extras_should_skip(local, url)
+    if skip:
+        print(f"skip {rel} ({reason})")
+        return None
+    dest = f"{root}/{rel}"
+    _cp(local, dest, content_type(local), dry_run=dry_run, note=reason)
+    return dest
+
+
 def compare_table(name: str) -> list[str]:
     """One line per difference between the build and what is published.
 
@@ -557,12 +660,18 @@ def upload_group_extras(group: str, *, dry_run: bool = False) -> list[str]:
     Any of these not present on disk is skipped (one `skip` line each)
     rather than failing: tiles are generated separately from the tables
     themselves and may not exist yet.
+
+    A file that is on disk is still skipped when the published copy already
+    matches it (`_upload_local_extra`, by way of `_extras_should_skip`), so a
+    re-run with nothing changed does not re-send PMTiles archives this
+    catalog already hosts -- the gateway's large-multipart path is the one
+    that has needed retries.
     """
     root = layout.s3_root()
     keys: list[str] = []
 
     rel = layout.semantic_model_path(group)
-    dest = _upload_local(rel, root=root, dry_run=dry_run)
+    dest = _upload_local_extra(rel, root=root, dry_run=dry_run)
     if dest is not None:
         keys.append(dest)
 
@@ -571,7 +680,7 @@ def upload_group_extras(group: str, *, dry_run: bool = False) -> list[str]:
             continue
         for kind in ("pmtiles", "style", "thumbnail"):
             rel = layout.tiles_path(name, kind)
-            dest = _upload_local(rel, root=root, dry_run=dry_run)
+            dest = _upload_local_extra(rel, root=root, dry_run=dry_run)
             if dest is not None:
                 keys.append(dest)
 

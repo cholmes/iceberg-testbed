@@ -728,6 +728,239 @@ def test_the_extras_skip_a_missing_tile_instead_of_failing(tmp_path, monkeypatch
     assert not any("nhd-flowline.pmtiles" in k for k in keys)    # nothing on disk in this fixture
 
 
+# -------------------------------------------- extras skip published copies
+class _HeadResponse:
+    def __init__(self, headers: dict):
+        self.headers = headers
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class _GetResponse:
+    def __init__(self, body: bytes):
+        self._chunks = [body]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self, _size=None):
+        if not self._chunks:
+            return b""
+        return self._chunks.pop(0)
+
+
+def test_published_file_size_reads_content_length(monkeypatch):
+    def fake_urlopen(request, timeout=None):
+        assert request.get_method() == "HEAD"
+        return _HeadResponse({"Content-Length": "1234"})
+
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fake_urlopen)
+    assert publish.published_file_size("https://example/x") == 1234
+
+
+def test_published_file_size_is_none_on_a_missing_header(monkeypatch):
+    monkeypatch.setattr(
+        publish.urllib.request, "urlopen", lambda request, timeout=None: _HeadResponse({})
+    )
+    assert publish.published_file_size("https://example/x") is None
+
+
+def test_published_file_size_is_none_on_a_network_error(monkeypatch):
+    def fail(request, timeout=None):
+        raise OSError("name resolution failed")
+
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fail)
+    assert publish.published_file_size("https://example/x") is None
+
+
+def test_published_file_size_is_none_on_a_404(monkeypatch):
+    def fail(request, timeout=None):
+        raise publish.urllib.error.HTTPError("https://example/x", 404, "not found", {}, None)
+
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fail)
+    assert publish.published_file_size("https://example/x") is None
+
+
+def test_published_md5_hashes_the_response_body(monkeypatch):
+    body = b"hello world"
+    monkeypatch.setattr(
+        publish.urllib.request, "urlopen", lambda url, timeout=None: _GetResponse(body)
+    )
+    assert publish.published_md5("https://example/x") == publish.hashlib.md5(body).hexdigest()
+
+
+def test_published_md5_is_none_on_a_network_error(monkeypatch):
+    def fail(url, timeout=None):
+        raise OSError("boom")
+
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fail)
+    assert publish.published_md5("https://example/x") is None
+
+
+def test_extras_should_skip_a_large_file_on_size_alone(tmp_path, monkeypatch):
+    big = tmp_path / "big.pmtiles"
+    big.write_bytes(b"x" * (publish.EXTRAS_HASH_LIMIT + 1))
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: big.stat().st_size)
+
+    def fail(url):
+        raise AssertionError("a file above EXTRAS_HASH_LIMIT must not be downloaded to hash")
+
+    monkeypatch.setattr(publish, "published_md5", fail)
+
+    skip, reason = publish._extras_should_skip(big, "https://example/big.pmtiles")
+    assert skip
+    assert "same size" in reason
+
+
+def test_extras_should_skip_refuses_on_a_size_mismatch_without_hashing(tmp_path, monkeypatch):
+    f = tmp_path / "small.json"
+    f.write_bytes(b"x" * 10)
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: 99)
+
+    def fail(url):
+        raise AssertionError("a size mismatch is conclusive; no need to hash")
+
+    monkeypatch.setattr(publish, "published_md5", fail)
+
+    skip, reason = publish._extras_should_skip(f, "https://example/small.json")
+    assert not skip
+    assert "size differs" in reason
+
+
+def test_extras_should_skip_a_small_file_only_when_the_checksum_also_matches(tmp_path, monkeypatch):
+    f = tmp_path / "style.json"
+    f.write_bytes(b"same bytes")
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: f.stat().st_size)
+    monkeypatch.setattr(publish, "published_md5", lambda url: publish._md5(f))
+
+    skip, reason = publish._extras_should_skip(f, "https://example/style.json")
+    assert skip
+    assert "checksum" in reason
+
+
+def test_extras_does_not_skip_a_small_file_with_the_same_size_but_different_content(
+    tmp_path, monkeypatch
+):
+    """A changed style or thumbnail that happens to land on the same byte
+    count as the published copy must still upload: a size match alone is
+    not enough evidence below EXTRAS_HASH_LIMIT.
+    """
+    f = tmp_path / "style.json"
+    f.write_bytes(b"new content")
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: f.stat().st_size)
+    monkeypatch.setattr(publish, "published_md5", lambda url: publish.hashlib.md5(b"old content").hexdigest())
+
+    skip, reason = publish._extras_should_skip(f, "https://example/style.json")
+    assert not skip
+    assert "checksum differs" in reason
+
+
+def test_extras_does_not_skip_when_the_checksum_cannot_be_read(tmp_path, monkeypatch):
+    f = tmp_path / "style.json"
+    f.write_bytes(b"x" * 10)
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: f.stat().st_size)
+    monkeypatch.setattr(publish, "published_md5", lambda url: None)
+
+    skip, reason = publish._extras_should_skip(f, "https://example/style.json")
+    assert not skip
+
+
+def test_extras_does_not_skip_when_no_published_copy_can_be_measured(tmp_path, monkeypatch):
+    f = tmp_path / "style.json"
+    f.write_bytes(b"x" * 10)
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: None)
+
+    skip, reason = publish._extras_should_skip(f, "https://example/style.json")
+    assert not skip
+    assert "no published copy" in reason
+
+
+def test_upload_group_extras_skips_a_file_that_matches_published_and_uploads_the_rest(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_group_extras(tmp_path)
+
+    pmtiles_rel = layout.tiles_path("nhd-flowline", "pmtiles")
+    style_rel = layout.tiles_path("nhd-flowline", "style")
+
+    def fake_should_skip(local, url):
+        if local == tmp_path / pmtiles_rel:
+            return True, "same size (fixture)"
+        return False, "fixture says upload"
+
+    monkeypatch.setattr(publish, "_extras_should_skip", fake_should_skip)
+
+    calls = []
+    monkeypatch.setattr(
+        publish.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or _ok()
+    )
+
+    keys = publish.upload_group_extras("hydrography")
+
+    assert not any(k.endswith(pmtiles_rel) for k in keys)
+    assert any(k.endswith(style_rel) for k in keys)
+    # the skipped PMTiles must never reach the AWS CLI
+    assert not any(pmtiles_rel in str(c) for c in calls)
+
+
+def test_upload_group_extras_prints_one_line_per_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_group_extras(tmp_path)
+
+    pmtiles_rel = layout.tiles_path("nhd-flowline", "pmtiles")
+
+    def fake_should_skip(local, url):
+        if local == tmp_path / pmtiles_rel:
+            return True, "same size (fixture)"
+        return False, "fixture says upload"
+
+    monkeypatch.setattr(publish, "_extras_should_skip", fake_should_skip)
+
+    publish.upload_group_extras("hydrography", dry_run=True)
+    out = capsys.readouterr().out.splitlines()
+
+    skip_lines = [line for line in out if line.startswith(f"skip {pmtiles_rel}")]
+    assert len(skip_lines) == 1
+    assert "same size (fixture)" in skip_lines[0]
+
+    upload_lines = [line for line in out if "upload" in line and pmtiles_rel not in line]
+    assert upload_lines  # every other extras file still prints an upload line
+    assert all("fixture says upload" in line for line in upload_lines)
+
+
+def test_a_failed_head_probe_does_not_block_an_upload(tmp_path, monkeypatch):
+    """A HEAD that cannot be answered must upload, not skip -- the safe
+    default when the published copy cannot be measured at all.
+    """
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_group_extras(tmp_path)
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: None)
+
+    calls = []
+    monkeypatch.setattr(
+        publish.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or _ok()
+    )
+
+    keys = publish.upload_group_extras("hydrography")
+    assert keys  # nothing was wrongly skipped
+    assert calls
+
+
 def test_listing_a_prefix_with_more_than_a_thousand_keys_reads_every_page(monkeypatch):
     page1 = {
         "Contents": [{"Key": f"p/k{i:04d}", "Size": 1, "ETag": '"aa"'} for i in range(1000)],
