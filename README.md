@@ -616,6 +616,12 @@ uv run --no-project --with pyyaml python scripts/semantic_model.py hydrography
 uv run --no-project --with "duckdb==2.0.1" --with fastavro python scripts/static_catalog.py --render hydrography
 ```
 
+## Checks
+
+Pull requests run the tests, the document generator and `rashid`; a weekly job
+checks the documented queries and the published tree. What each verifies, and
+the one command that runs it locally: [docs/checks.md](docs/checks.md).
+
 ## What building it has shown so far
 
 These came from converting real data. They are being fixed in
