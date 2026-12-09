@@ -263,10 +263,11 @@ def test_a_failed_attach_is_a_failure_not_a_skip(monkeypatch):
         def execute(self, sql):
             raise RuntimeError("HTTP 403")
 
-    failures = readback.check_joins(Boom(), "hydrography", expected=layout.read_expected())
+    failures, checked = readback.check_joins(Boom(), "hydrography", expected=layout.read_expected())
     assert len(failures) == 1
     assert "hydrography" in failures[0] and "iceberg-rest" in failures[0]
     assert "403" in failures[0]
+    assert checked == 0
 
 
 def test_every_relation_has_a_committed_expected_count():
@@ -309,3 +310,207 @@ def test_updating_one_tables_expectation_keeps_the_joins(tmp_path, monkeypatch):
 
     layout.update_expected("nhd-fcode", rows=122, snapshots=[{"snapshot_id": "1", "rows": 122}])
     assert readback.read_joins(layout.read_expected())["hu4_to_hu2"] == 13
+
+
+# -- fix round 1 --
+
+
+def _fake_connection():
+    class FakeConnection:
+        def execute(self, *args, **kwargs):
+            return self
+
+    return FakeConnection()
+
+
+def test_local_root_without_joins_is_an_argument_error(monkeypatch):
+    # Finding 1: --local-root must not be silently ignored when --joins
+    # is absent -- that would read gigabytes from the real published root.
+    # duckdb.connect is stubbed so an unfixed implementation cannot fall
+    # through to a real network read while this test is RED.
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+    with pytest.raises(SystemExit):
+        readback.main(["--local-root", "http://127.0.0.1:1"])
+
+
+def test_local_root_with_joins_is_accepted(monkeypatch):
+    def fake_check_joins(con, group, *, expected, alias="hydro", root=None):
+        assert root == "http://127.0.0.1:1"
+        return [], 0
+
+    monkeypatch.setattr(readback, "check_joins", fake_check_joins)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+
+    exit_code = readback.main(["--joins", "hydrography", "--local-root", "http://127.0.0.1:1"])
+    assert exit_code == 0
+
+
+def test_names_with_joins_runs_both_checks(monkeypatch):
+    # Finding 2: table names must not be discarded just because --joins
+    # was also given.
+    calls = []
+
+    def fake_check_table(con, name, *, expected):
+        calls.append(("table", name))
+        return []
+
+    def fake_check_joins(con, group, *, expected, alias="hydro", root=None):
+        calls.append(("joins", group))
+        return [], 0
+
+    monkeypatch.setattr(readback, "check_table", fake_check_table)
+    monkeypatch.setattr(readback, "check_joins", fake_check_joins)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+
+    exit_code = readback.main(["airports-edits", "--joins"])
+
+    assert ("table", "airports-edits") in calls
+    assert ("joins", "hydrography") in calls
+    assert exit_code == 0
+
+
+def test_a_failure_from_either_branch_fails_the_run_when_both_checks_ran(monkeypatch):
+    def fake_check_table(con, name, *, expected):
+        return ["table failure"]
+
+    def fake_check_joins(con, group, *, expected, alias="hydro", root=None):
+        return [], 0
+
+    monkeypatch.setattr(readback, "check_table", fake_check_table)
+    monkeypatch.setattr(readback, "check_joins", fake_check_joins)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+
+    exit_code = readback.main(["airports-edits", "--joins"])
+    assert exit_code == 1
+
+
+def test_bare_joins_with_no_names_checks_only_the_joins(monkeypatch):
+    calls = []
+
+    def fake_check_table(con, name, *, expected):
+        calls.append(("table", name))
+        return []
+
+    def fake_check_joins(con, group, *, expected, alias="hydro", root=None):
+        calls.append(("joins", group))
+        return [], 0
+
+    monkeypatch.setattr(readback, "check_table", fake_check_table)
+    monkeypatch.setattr(readback, "check_joins", fake_check_joins)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+
+    readback.main(["--joins"])
+
+    assert calls == [("joins", "hydrography")]
+
+
+def test_the_summary_line_for_tables_only_matches_the_original_wording(monkeypatch, capsys):
+    # Finding 3: restore the exact pre-task-10 wording when only tables ran.
+    def fake_check_table(con, name, *, expected):
+        return []
+
+    monkeypatch.setattr(readback, "check_table", fake_check_table)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+
+    exit_code = readback.main(["airports-edits", "sandy-parcels"])
+    out = capsys.readouterr().out
+
+    assert "OK: 2 table(s), no failures" in out
+    assert exit_code == 0
+
+
+def test_the_failure_summary_line_for_tables_only_matches_the_original_wording(monkeypatch, capsys):
+    def fake_check_table(con, name, *, expected):
+        return ["boom"] if name == "sandy-parcels" else []
+
+    monkeypatch.setattr(readback, "check_table", fake_check_table)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+
+    exit_code = readback.main(["airports-edits", "sandy-parcels"])
+    out = capsys.readouterr().out
+
+    assert "1 failure(s) across 2 table(s)" in out
+    assert exit_code == 1
+
+
+def test_the_summary_line_for_joins_only_counts_groups_and_relations(monkeypatch, capsys):
+    def fake_check_joins(con, group, *, expected, alias="hydro", root=None):
+        return [], 26
+
+    monkeypatch.setattr(readback, "check_joins", fake_check_joins)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+
+    exit_code = readback.main(["--joins"])
+    out = capsys.readouterr().out
+
+    assert "OK: 1 group(s), 26 relation(s), no failures" in out
+    assert exit_code == 0
+
+
+def test_the_summary_line_when_both_tables_and_joins_ran(monkeypatch, capsys):
+    def fake_check_table(con, name, *, expected):
+        return []
+
+    def fake_check_joins(con, group, *, expected, alias="hydro", root=None):
+        return [], 26
+
+    monkeypatch.setattr(readback, "check_table", fake_check_table)
+    monkeypatch.setattr(readback, "check_joins", fake_check_joins)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+
+    exit_code = readback.main(["airports-edits", "--joins"])
+    out = capsys.readouterr().out
+
+    assert "OK: 1 table(s), 1 group(s), 26 relation(s), no failures" in out
+    assert exit_code == 0
+
+
+def test_joins_with_no_group_having_a_rest_catalog_is_a_failure_not_ok(monkeypatch, capsys):
+    monkeypatch.setattr(layout, "has_rest_catalog", lambda group, cfg=None: False)
+    monkeypatch.setattr(readback.duckdb, "connect", lambda: _fake_connection())
+
+    exit_code = readback.main(["--joins"])
+    out = capsys.readouterr().out
+
+    assert exit_code == 1
+    assert "OK" not in out
+    assert "REST catalog" in out
+
+
+def test_a_relation_query_that_raises_is_a_failure_and_the_rest_still_run():
+    # Finding 4: one relation's query raising must not stop the others,
+    # and must be counted as a failure, never silently skipped.
+    class Flaky:
+        def __init__(self):
+            self.calls = 0
+
+        def execute(self, sql):
+            self.calls += 1
+            if self.calls == 2:
+                raise RuntimeError("boom")
+            return self
+
+        def fetchone(self):
+            return (42,)
+
+    failures, checked = readback.check_joins(Flaky(), "hydrography", expected=layout.read_expected())
+    assert checked == 26
+    assert any("flowline_vaa_to_flowline" in f and "boom" in f for f in failures)
+
+
+def test_attach_names_the_uri_it_was_given_not_a_recomputed_one(monkeypatch):
+    # Finding 6: attach must use the URI it is given rather than
+    # recomputing it, so a failure line can never name a different URI
+    # than the one actually attached.
+    seen = []
+    readback.attach(FakeCon(seen), "hydrography", uri="http://example.test/override")
+    sql = " ".join(seen[0].split())
+    assert "URI 'http://example.test/override'" in sql
+
+
+def test_a_duplicate_relation_name_is_reported_not_collapsed():
+    # Finding 7: dict(observed) would silently collapse two entries with
+    # the same name; it must be reported as a failure instead.
+    out = readback.diff_joins({"a": 1}, [("a", 1), ("a", 1)])
+    assert len(out) == 1
+    assert "a" in out[0]
