@@ -45,8 +45,8 @@ Every description below was read from [www.usgs.gov: watershed-boundary-dataset-
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `TNMID` | `string` | A unique 40-character identifier for this element in The National Map database. |
-| `MetaSourceID` | `string` | A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically. |
+| `TNMID` | `string` | A unique 38-character brace-wrapped GUID for this element in The National Map database. |
+| `MetaSourceID` | `string` | The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature. |
 | `SourceDataDesc` | `string` | A free-text description of the base data used to update or change this polygon. |
 | `SourceOriginator` | `string` | The agency that created the base data used to improve this polygon. |
 | `SourceFeatureID` | `string` | A unique code identifying the parent feature if this polygon resulted from a split or merge of an earlier one. |

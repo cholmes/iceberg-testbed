@@ -71,7 +71,7 @@
     {
       "name": "NHDPlusID",
       "type": "long",
-      "description": "The flowline this row of modeled runoff and streamflow estimates (EROM) describes; joins one-to-one to nhd-flowline."
+      "description": "The flowline this row of modeled runoff and streamflow estimates (EROM) describes: one row per in-network flowline, joining to nhd-flowline on NHDPlusID. A flowline with InNetwork=0 has no row here."
     },
     {
       "name": "QAMA",

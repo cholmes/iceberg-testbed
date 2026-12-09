@@ -24,7 +24,7 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 ## Quirks
 
-**This is the only WBD level here with a GNIS_ID.** All three rows carry a non-null, distinct `GNIS_ID`. Every row of `wbd-hu4`, `wbd-hu6`, `wbd-hu8`, `wbd-hu10` and `wbd-hu12` in this release has `GNIS_ID = NULL`, even though the WBD data dictionary defines the field for all six classes.
+**This is the only WBD level here with a populated GNIS_ID.** All three rows carry a non-null, distinct `GNIS_ID`. Every row of `wbd-hu4`, `wbd-hu6`, `wbd-hu8`, `wbd-hu10` and `wbd-hu12` in this release has `GNIS_ID = NULL`, which is consistent with the WBD data dictionary: it lists the field for the HU2, HU4 and HU8 classes only, and records that it was removed from the WBD as of the 2.3 schema. The claim check below is both halves.
 
 **HUC2 is a string, not a number.** `'18'`, not `18`. Every HUC in the WBD is a fixed-width zero-padded string, and casting one to an integer loses the leading zero that the region 01 through 09 codes depend on.
 

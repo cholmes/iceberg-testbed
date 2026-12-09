@@ -75,12 +75,12 @@
     {
       "name": "TNMID",
       "type": "string",
-      "description": "A unique 40-character identifier for this element in The National Map database."
+      "description": "A unique 38-character brace-wrapped GUID for this element in The National Map database."
     },
     {
       "name": "MetaSourceID",
       "type": "string",
-      "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically."
+      "description": "The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature."
     },
     {
       "name": "SourceDataDesc",
@@ -150,7 +150,7 @@
     {
       "name": "HUMod",
       "type": "string",
-      "description": "Two-character abbreviation(s), comma-separated when more than one (most-to-least predominant), for a modification to natural overland flow affecting this subwatershed's boundary, or a special condition; 548 distinct combinations occur in this release. Not confirmed: As with wbd-hu10.HUMod, the code 'AW' occurs in the data but is not in the TM 11-A3 1st-edition domain list; left undecoded rather than guessed. Other 2-letter tokens in the 548 combinations are all within the documented 27-code list above."
+      "description": "Two-character abbreviation(s), comma-separated when more than one (most-to-least predominant), for a modification to natural overland flow affecting this subwatershed's boundary, or a special condition; 548 distinct combinations occur in this release."
     },
     {
       "name": "ToHUC",
@@ -170,7 +170,7 @@
     {
       "name": "NHDPlusID",
       "type": "long",
-      "description": "An NHDPlus-assigned identifier for this WBDHU12 polygon, distinct from a flowline's NHDPlusID and unique per row here. It is the identifier used when this HU12's minimum point or centroid is recorded as an 'SH' sink in nhdplus-sink: 18 of this release's 4,453 HU12 polygons have a matching nhdplus-sink row by this identifier, exactly the 18 sinks with PurpCode=SH. Not confirmed: This field is not documented in the NHDPlus HR User's Guide, the NHD data dictionary or the WBD data dictionary/TM 11-A3 — none of those sources mention an NHDPlusID on a WBDHU12 feature. The description above is derived entirely from querying the live tables (uniqueness, non-match to nhd-flowline, exact match to the 18 PurpCode=SH sinks) and from Table 30's definition of the SH purpose code."
+      "description": "An NHDPlus-assigned identifier for this WBDHU12 polygon, distinct from a flowline's NHDPlusID and unique per row here. It is the identifier used when this HU12's minimum point or centroid is recorded as an 'SH' sink in nhdplus-sink: the 18 sinks with PurpCode=SH all carry an identifier from this column, and those 18 carry 15 distinct values, so they point at 15 of this release's 4,453 HU12 polygons. Not confirmed: Neither the NHD data dictionary nor the WBD data dictionary and TM 11-A3 define an NHDPlusID on a WBDHU12 feature. The NHDPlus HR User's Guide comes closest: its table 30 lists the SH purpose code against the WBD HU12 feature class, and its hydroenforcement step for a closed HU12 records the sink's FeatureID as the HU12 polygon's NHDPlusID. That the sinks' own NHDPlusID matches this column, and the counts above, were measured by querying the published tables."
     },
     {
       "name": "VPUID",

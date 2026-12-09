@@ -75,12 +75,12 @@
     {
       "name": "TNMID",
       "type": "string",
-      "description": "A unique 40-character identifier for this element in The National Map database."
+      "description": "A unique 38-character brace-wrapped GUID for this element in The National Map database."
     },
     {
       "name": "MetaSourceID",
       "type": "string",
-      "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically."
+      "description": "The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature."
     },
     {
       "name": "SourceDataDesc",

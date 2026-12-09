@@ -25,7 +25,7 @@ This table has no geometry column. To map it, join it to one that has (see the j
 
 **Zero means "nothing on this side".** Every declared join from this table to `nhd-flowline` carries a `<> 0` filter for that reason. An unfiltered join on `FromNHDPID` silently drops the headwaters and an unfiltered join on `ToNHDPID` drops the outlets, and neither raises an error.
 
-**It is the largest attribute table and the cheapest to scan.** 2.7 million rows in 95.6 MB, because every column is a number or a short string and there is no geometry. A whole-table aggregate here costs less than reading one row group of the catchments.
+**It has the most rows in the group and is cheap for its size.** 2.7 million rows in 95.6 MB, because every column is a number or a short string and there is no geometry. The whole table is about twenty-five average catchment row groups, so a full aggregate here is cheap next to anything touching the catchment geometry.
 
 ## Recipes
 

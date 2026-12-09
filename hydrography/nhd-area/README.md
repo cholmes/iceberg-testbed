@@ -14,7 +14,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys
 
 Where a river in the Central Valley spreads across a gravel bed hundreds of metres wide, a single line through the middle of it is a poor description. NHD draws those stretches as polygons instead and keeps the flowline through them as an artificial path. The same treatment covers features that are water-adjacent rather than water: the structure of a dam, a levee-protected inundation area, the wash below a rapid.
 
-It is the smallest geometry table in the group, and in practice it is consulted rather than analysed: a flowline that names an area feature in `WBArea_Permanent_Identifier` is telling a map renderer to draw the polygon and not the line.
+It is the smallest of the three NHD feature tables, smaller than `nhd-waterbody` and far smaller than `nhd-flowline`, and in practice it is consulted rather than analysed: a flowline that names an area feature in `WBArea_Permanent_Identifier` is telling a map renderer to draw the polygon and not the line.
 
 This table is reachable two ways. Through the group's static Iceberg REST catalog at `https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest`, namespace `nhdplus_hr`, which is how the joins below are written; or on its own, by handing [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-area/table/metadata/7078876c-bf0e-4d02-abbc-978ca475a6fb.metadata.json) to a reader that takes one. Neither needs a credential.
 
@@ -22,7 +22,7 @@ This table is reachable two ways. Through the group's static Iceberg REST catalo
 
 ### What the area features are
 
-Every row grouped by its decoded feature code. Small enough that the whole table is one read.
+Every row grouped by its decoded feature code. Two narrow columns move: column pruning leaves the geometry on the server.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
@@ -49,13 +49,13 @@ Every description below was read from [www.usgs.gov: national-hydrography-datase
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `Permanent_Identifier` | `string` | USGS's 40-character globally-unique identifier for this areal water feature; not unique here because features split across a VPU boundary share one identifier. |
+| `Permanent_Identifier` | `string` | USGS's globally-unique identifier for this areal water feature, stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others; not unique here because features split across a VPU boundary share one identifier. |
 | `FDate` | `timestamp` | The date USGS last modified this feature's attribution. |
 | `Resolution` | `int` | The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product. |
 | `GNIS_ID` | `string` | The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name. |
 | `GNIS_Name` | `string` | The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name. |
 | `AreaSqKm` | `double` | The area feature's area, in square kilometers, based on an Albers Equal Area projection (not the geometry as delivered here). |
-| `Elevation` | `double` | The feature's elevation, relative to the vertical datum used for the source DEM, null when not surveyed. Only 1 of 13,245 rows here is non-null (the single AreaToBeSubmerged feature). Not confirmed: Unit not stated on the domain page; not confirmed in a source opened for this column. |
+| `Elevation` | `double` | The feature's elevation, relative to the vertical datum used for the source DEM, null when not surveyed. Non-null on 160 of 13,245 rows: 159 InundationArea features and the single AreaToBeSubmerged feature. Not confirmed: Unit not stated on the domain page; not confirmed in a source opened for this column. |
 | `FType` | `int` | The 3-digit feature-type group this area feature's FCode belongs to. |
 | `FCode` | `int` | The 5-digit feature code classifying this area feature (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table. |
 | `VisibilityFilter` | `int` | The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 11,797 of 13,245 area features here are VisibilityFilter=0 (not evaluated). |
@@ -128,7 +128,7 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `medium`, `calif
 ## Known limitations
 
 - 12 of the 13,245 geometries fail `ST_IsValid` in DuckDB 2.0.1, as published. Nothing was repaired.
-- `Elevation` is non-null on exactly 1 of the 13,245 rows, the single area-to-be-submerged feature. The column is effectively empty here, and its unit is undocumented in any USGS page opened for it.
+- `Elevation` is non-null on 160 of the 13,245 rows: 159 controlled inundation areas, FCode 40309, whose own code text reads `Stage = Flood Elevation`, and the single area-to-be-submerged feature, FCode 30700. The column is empty for every other kind of area feature, and its unit is undocumented in any USGS page opened for it. The claim check below is the split.
 - This table has no `AreaSqKm` worth trusting for small features: it is present, but these polygons are a mixture of water surface and structure, so an area sum over them is not a water-surface area.
 
 ## Suggested uses
@@ -144,3 +144,11 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `medium`, `calif
 ## Sources
 
 - [NHD Data Dictionary: feature classes (NHDArea)](https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes)
+
+<!-- claim-check: Elevation is non-null on 160 rows: 159 of FCode 40309 and one of 30700.
+SELECT count(*) FILTER (WHERE "Elevation" IS NOT NULL) AS populated,
+       count(*) FILTER (WHERE "Elevation" IS NOT NULL AND "FCode" = 40309) AS inundation,
+       count(*) FILTER (WHERE "Elevation" IS NOT NULL AND "FCode" = 30700) AS submerged
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-area/table')
+HAVING populated <> 160 OR inundation <> 159 OR submerged <> 1;
+-->

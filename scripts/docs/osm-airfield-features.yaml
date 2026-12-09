@@ -16,9 +16,10 @@ world: >
   airfield's surface, taken from the Overture Maps base theme's monthly
   republication of OSM rather than from an OSM extract directly. A runway is
   one row, the taxiway beside it is another, and the apron they meet is a
-  third; nothing in the table groups them into an airfield except
-  `aerodrome_osm_id`, which points at the aerodrome outline the feature falls
-  inside.
+  third; what groups them into an airfield is the aerodrome link, `aerodrome_osm_id`
+  with `aerodrome_name` and `ourairports_id` beside it, pointing at the
+  aerodrome outline the feature falls inside. It is null on 125,817 features,
+  which are the ones no aerodrome polygon contains.
 
 
   Because it is OSM, the table is a record of mapper attention as much as of
@@ -49,9 +50,11 @@ limitations:
     meaningless on the 114,971 areas, so a predicate or an aggregate has to
     filter `geometry_kind` first.
   - >
-    `source_tags` holds the OSM tags that were not promoted to columns. Which
-    keys those are was decided by the source conversion, so an absent key in
-    the map does not mean an absent tag in OSM.
+    `source_tags` is the OSM tag set Overture passed through, promoted keys
+    included: `aeroway` is in the map on every row, and `ref`, `surface`,
+    `width` and `length` are in it as well as in a column of their own. Which
+    keys Overture passes through is its decision, so an absent key in the map
+    does not mean an absent tag in OSM.
 
 quirks:
   - title: The tags column is a MAP, not JSON
@@ -107,8 +110,9 @@ recipes:
     title: The most common keys in the tags map
     intro: >
       `map_keys` then `unnest`, which is the only way to count keys rather
-      than whole tag sets. These are the keys the conversion left in the map
-      instead of promoting to a column.
+      than whole tag sets. These are the OSM keys Overture passed through, promoted columns included:
+      `aeroway` is on every row, and `ref`, `surface` and `width` sit in the
+      map as well as in a column of their own.
     code: |
       INSTALL iceberg; LOAD iceberg;
 
@@ -162,4 +166,7 @@ sources:
     url: https://www.openstreetmap.org/copyright
   - title: "The source collection this table was converted from"
     url: https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-airfield-features/collection.json
-    note: Documents every column, including which keys stay in the tags map.
+    note: >
+      Documents all {osm_airfield_features_columns} columns. It describes
+      `source_tags` only as the OSM tags Overture passed through, and does not
+      list the keys.

@@ -350,12 +350,76 @@ def test_a_count_an_authored_file_asks_for_is_measured():
     assert documents.counts_for("group-hydrography")["collections"] == str(
         len(layout.tables_in_group("hydrography"))
     )
-    assert documents.counts_for("nhd-flowline") == {}
 
 
 def test_an_unmeasured_count_token_fails_by_name():
     with pytest.raises(SystemExit, match="made_up"):
         documents.fill_counts({"lede": "{made_up}"}, "root")
+
+
+def test_an_unmeasured_token_with_a_digit_in_it_fails_too():
+    """`{wbd_hu2_rows}` is a measured token, so the check for a token nothing
+    measures has to read digits as part of a name. It did not, and an
+    unmeasured one passed through into a document as literal braces.
+    """
+    with pytest.raises(SystemExit, match="wbd_hu2_made_up"):
+        documents.fill_counts({"lede": "{wbd_hu2_made_up}"}, "root")
+
+
+def test_every_collection_offers_its_row_and_column_count_as_a_token():
+    """So a sentence that needs a count interpolates the measured one rather
+    than carrying a typed figure that the next conversion makes wrong.
+    """
+    for stem in ("root", "group-standalone", "nhd-flowline"):
+        counts = documents.counts_for(stem)
+        for name in layout.table_names():
+            key = name.replace("-", "_")
+            doc = documents.collection(name)
+            assert counts[f"{key}_rows"] == f"{doc['table:row_count']:,}", (stem, name)
+            assert counts[f"{key}_columns"] == str(len(doc["table:columns"])), (stem, name)
+
+
+def test_the_catalogs_extremes_are_measured_over_every_collection():
+    """A superlative has to name its measure and be counted over all 28,
+    which is what the four unqualified "smallest table" claims did not do.
+    """
+    counts = documents.counts_for("root")
+    by_rows = {n: documents.collection(n)["table:row_count"] for n in layout.table_names()}
+    by_columns = {n: len(documents.collection(n)["table:columns"]) for n in layout.table_names()}
+    assert counts["fewest_rows_table"] == min(by_rows, key=lambda n: (by_rows[n], n))
+    assert counts["fewest_rows"] == f"{min(by_rows.values()):,}"
+    assert counts["most_rows_table"] == max(by_rows, key=lambda n: (by_rows[n], n))
+    assert counts["most_rows"] == f"{max(by_rows.values()):,}"
+    assert counts["fewest_columns_table"] == min(by_columns, key=lambda n: (by_columns[n], n))
+    assert counts["fewest_columns"] == str(min(by_columns.values()))
+    assert counts["most_columns_table"] == max(by_columns, key=lambda n: (by_columns[n], n))
+    assert counts["most_columns"] == str(max(by_columns.values()))
+
+
+def test_the_tables_with_no_geometry_are_counted_per_group():
+    counts = documents.counts_for("root")
+    for group in layout.group_names():
+        expected = [
+            n for n in layout.tables_in_group(group)
+            if not documents.collection(n).get("table:primary_geometry")
+        ]
+        assert counts[f"{group}_no_geometry"] == str(len(expected)), group
+
+
+def test_the_borrowed_visuals_that_differ_are_counted_not_typed():
+    """The root and the group both said "four of them"; five standalone
+    collections disclose that their borrowed tiles show other data. The
+    count is read from the asset descriptions that disclose it.
+    """
+    differing = documents.standalone_assets_differing()
+    assert differing == [
+        "airports-edits",
+        "census-blocks-ca",
+        "firms-detections-2025",
+        "firms-detections-live",
+        "mangrove-extent-annual",
+    ]
+    assert documents.counts_for("root")["borrowed_visuals_differing"] == str(len(differing))
 
 
 def test_the_column_sources_reach_the_documents(rendered):

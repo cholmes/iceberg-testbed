@@ -145,7 +145,7 @@
     {
       "name": "EventCode",
       "type": "string",
-      "description": "UNOSAT event code (or a Copernicus EMSR id), as recorded on the feature. It does not always equal the code of the event subcatalog."
+      "description": "UNOSAT event code (or a Copernicus EMSR id), as recorded on the feature. Every row of this collection carries 'FL20250630PAK'."
     },
     {
       "name": "Confidence_ID_label",

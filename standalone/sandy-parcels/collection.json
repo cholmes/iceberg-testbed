@@ -154,7 +154,7 @@
     {
       "name": "own_country_code",
       "type": "string",
-      "description": "Country of the owner's mailing address. Blank for most rows; USA where set explicitly. Measured in the published file: 6,080 USA, 7 HKG/CAN/BMU/DEU/JPN/THA/GBR combined, 98,854 blank, 1,135 null."
+      "description": "Country of the owner's mailing address. Blank for most rows; USA where set explicitly. Measured in the published file: 6,080 USA, 18 rows across ten other countries (HKG 5, CAN 5, and one each of AUS, BMU, DEU, GBR, ISR, JPN, PHL, THA), 98,854 blank, 1,135 null."
     },
     {
       "name": "own_zip",
@@ -379,7 +379,7 @@
     {
       "name": "year_built",
       "type": "double",
-      "description": "Year the principal building was constructed. Zero or null where the parcel carries no building."
+      "description": "Year the principal building was constructed. 0 on 7,764 rows and null on 4,397. That usually means no building, but 1,287 of those rows still carry assessed floor area in `total_sq_ft`, so read it as missing rather than as proof of a vacant parcel."
     },
     {
       "name": "total_sq_ft",
@@ -424,7 +424,7 @@
     {
       "name": "tax_class3",
       "type": "string",
-      "description": "Third tax class code. Not confirmed: Third tax-class code, same pattern as tax_class1; populated on very few rows."
+      "description": "Third tax class code. Not confirmed: Third tax-class code, same pattern as tax_class1. Empty in this release: blank on all 104,952 non-null rows."
     },
     {
       "name": "Tax_Class3_Desc",

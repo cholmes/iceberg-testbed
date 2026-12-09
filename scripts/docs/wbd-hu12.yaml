@@ -6,9 +6,10 @@ lede: >
   shares an identifier with an NHDPlus table.
 
 world: >
-  A twelve-digit hydrologic unit is a few tens of square kilometres, small
-  enough that a farm, a town or a reservoir sits inside one rather than
-  spanning twenty. It is the level at which conservation programmes are
+  A twelve-digit hydrologic unit here has a median area of 76 square
+  kilometres, small enough that a farm, a town or a reservoir sits inside
+  one rather than spanning twenty. It is the level at which conservation
+  programmes are
   targeted and at which a nutrient or sediment budget is usually computed.
 
 
@@ -27,26 +28,33 @@ limitations:
     exclude the sentinels or it silently drops the coast and the closed
     basins, which is most of what is hydrologically interesting here.
   - >
-    `NHDPlusID` on this table is not documented by USGS anywhere checked:
-    not the NHDPlus HR User's Guide, not the NHD data dictionary, not the
-    WBD data dictionary, not TM 11-A3. What it is was worked out by
-    querying the published tables, and the collection says so rather than
-    asserting a definition.
+    `NHDPlusID` on this table is not defined in the WBD data dictionary or
+    in TM 11-A3. The NHDPlus HR User's Guide comes closest: its table 30
+    lists the `SH` purpose code against the WBD HU12 feature class, and its
+    hydroenforcement steps record a sink's `FeatureID` as the HU12 polygon's
+    `NHDPlusID`. In this release the sinks' `FeatureID` matches no row here,
+    so the join that works is `NHDPlusID` to `NHDPlusID`, which was found by
+    running it rather than read anywhere.
   - >
-    `HUMod` carries the same undocumented `AW` token as `wbd-hu10`.
+    `HUMod` carries the same `AW` token as `wbd-hu10`: "artificial
+    waterway", added by the fifth edition of TM 11-A3, alongside codes the
+    same edition retired into it. The schema table says which is which.
   - >
     `NonContributingAreaSqKm` is the part of the unit that does not drain to
     the outlet. Subtracting it from `AreaSqKm` gives the contributing area,
     and ignoring it overstates the drainage of every closed-basin unit.
 
 quirks:
-  - title: Eighteen of these polygons are also sink points
+  - title: Fifteen of these polygons are also sink points
     text: >
-      `NHDPlusID` here matches `nhdplus-sink` for exactly 18 rows, and those
-      18 are precisely the sinks whose `PurpCode` is `SH`, which the User's
-      Guide table 30 defines as a HU12 polygon's minimum point or centroid.
-      It never matches `nhd-flowline`. That is the whole of what the column
-      means, and it was found by joining rather than read anywhere.
+      Every `nhdplus-sink` row whose `PurpCode` is `SH` carries an
+      `NHDPlusID` from this column, which the User's Guide table 30 defines
+      as a HU12 polygon's minimum point or centroid. There are 18 such
+      sinks and they share 15 distinct identifiers, so they point at 15 of
+      the subwatersheds here. No `NHDPlusID` in this table matches
+      `nhd-flowline`. That is the whole of what the column means, and it was
+      found by joining rather than read anywhere. The claim checks below are
+      both halves.
   - title: VPUID is here and nowhere else in the WBD tables
     text: >
       `wbd-hu2` through `wbd-hu10` have no `VPUID`. This table does, almost
@@ -75,11 +83,13 @@ quickstart:
 
 recipes:
   - id: hu12-sinks
-    title: The eighteen subwatersheds that are also sinks
+    title: The subwatersheds that are also sinks
     intro: >
-      The join that explains this table's undocumented `NHDPlusID`. Every
-      match has `PurpCode = 'SH'`, and nothing else in the group links a WBD
-      row to an NHDPlus row by identifier.
+      The join that explains this table's `NHDPlusID`. Every match has
+      `PurpCode = 'SH'`. It is the group's one join between a WBD table and
+      an NHDPlus table on a shared row identifier; the other WBD joins go
+      through `VPUID` to a `HUC4`, which identifies a download rather than a
+      feature.
     code: |
       INSTALL iceberg; LOAD iceberg;
 
@@ -103,14 +113,37 @@ claims:
       JOIN iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table') w
         ON w."NHDPlusID" = s."NHDPlusID"
       WHERE s."PurpCode" <> 'SH';
+  - about: >
+      The 18 SH sinks carry 15 distinct NHDPlusID values, and those point at
+      15 of the 4,453 subwatersheds here.
+    sql: |
+      SELECT count(*) AS sh_sinks,
+             count(DISTINCT s."NHDPlusID") AS distinct_ids
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-sink/table') s
+      WHERE s."PurpCode" = 'SH'
+      HAVING sh_sinks <> 18 OR distinct_ids <> 15;
+  - about: The median published area of a subwatershed here is 76 square kilometres.
+    sql: |
+      SELECT round(median("AreaSqKm")) AS median_sq_km
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table')
+      HAVING median_sq_km <> 76;
+  - about: No NHDPlusID in this table is a flowline NHDPlusID.
+    sql: |
+      SELECT w."NHDPlusID"
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table') w
+      WHERE w."NHDPlusID" IN (
+        SELECT "NHDPlusID"
+        FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table')
+      )
+      LIMIT 5;
 
 suggested_uses:
   - >
     Working at the scale conservation programmes and nutrient budgets
     use, and following `ToHUC` as a coarse drainage network.
   - >
-    Joining to `nhdplus-sink` on `NHDPlusID` for the 18 subwatersheds
-    that are also sink reference points.
+    Joining to `nhdplus-sink` on `NHDPlusID` for the subwatersheds that
+    are also sink reference points.
 
 inappropriate_uses:
   - >

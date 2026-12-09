@@ -1,0 +1,643 @@
+[
+  {
+    "file": "airports-edits.yaml",
+    "phrases": [
+      "3,006",
+      "52,487",
+      "527,293"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "census-blocks-ca.yaml",
+    "phrases": [
+      "1%",
+      "142,132",
+      "142,339",
+      "3,000,000",
+      "519,723",
+      "6,284"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "census-blocks-ca.yaml",
+    "phrases": [
+      "densest",
+      "exactly",
+      "smallest"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "ch-aerodromes.yaml",
+    "phrases": [
+      "cheapest",
+      "largest"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "columns.json",
+    "phrases": [
+      "1,052,361",
+      "1,052,392",
+      "1,135",
+      "1,287",
+      "1,438",
+      "1,457",
+      "1,634",
+      "1,673",
+      "1,792,730",
+      "1,868,951",
+      "1,871,527",
+      "1,943,065",
+      "1000",
+      "104,789",
+      "104,952",
+      "106,087",
+      "11,797",
+      "112,407",
+      "12653393",
+      "13,245",
+      "142,132",
+      "142,339",
+      "155,397",
+      "2,230",
+      "2,576",
+      "2,726,386",
+      "20 percent",
+      "26,466",
+      "29%",
+      "29,270",
+      "3,284",
+      "31%",
+      "331,449,281",
+      "35%",
+      "37,644",
+      "37,674",
+      "4,397",
+      "4,453",
+      "4,941",
+      "4,993",
+      "49,015",
+      "5,570",
+      "5,574",
+      "519,723",
+      "6,080",
+      "6,697",
+      "7,319",
+      "7,764",
+      "7,887",
+      "71,538",
+      "73%",
+      "79,614",
+      "8,174,955",
+      "9,689",
+      "90,206",
+      "9000",
+      "95,156",
+      "98,854",
+      "99%",
+      "99,728",
+      "99,944",
+      "9999"
+    ],
+    "why": "Measured against the published table by the columns honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "columns.json",
+    "phrases": [
+      "Highest",
+      "Lowest",
+      "Never",
+      "all but",
+      "always",
+      "exactly",
+      "largest",
+      "lowest",
+      "smallest",
+      "the most",
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the columns honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "east-hampton-flood-zones.yaml",
+    "phrases": [
+      "1%",
+      "2,148",
+      "2,172",
+      "4,796",
+      "43,560"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "east-hampton-flood-zones.yaml",
+    "phrases": [
+      "exactly"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "firms-detections-2025.yaml",
+    "phrases": [
+      "1,584"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "firms-detections-2025.yaml",
+    "phrases": [
+      "highest",
+      "largest",
+      "never",
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "firms-detections-live.yaml",
+    "phrases": [
+      "always",
+      "never",
+      "none of",
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "gem-oil-ngl-pipelines.yaml",
+    "phrases": [
+      "1,255",
+      "1,533",
+      "1,787",
+      "1,926",
+      "5,000,000"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "gem-oil-ngl-pipelines.yaml",
+    "phrases": [
+      "largest",
+      "none of",
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "geoboundaries-adm0.yaml",
+    "phrases": [
+      "334,663",
+      "417,837",
+      "49,349",
+      "528,021",
+      "94 MB"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "geoboundaries-adm0.yaml",
+    "phrases": [
+      "largest",
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "geoboundaries-adm2.yaml",
+    "phrases": [
+      "10%",
+      "2,370",
+      "2,457",
+      "3,231",
+      "3,235",
+      "3,719",
+      "430 kB",
+      "49,015",
+      "49,349",
+      "5,570",
+      "98 MB"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "geoboundaries-adm2.yaml",
+    "phrases": [
+      "always",
+      "exactly",
+      "the most"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "group-hydrography.yaml",
+    "phrases": [
+      "1,792,730",
+      "1,829,200",
+      "1,943,065",
+      "112,407",
+      "12,000",
+      "13,245",
+      "2,576",
+      "24,000",
+      "267,146",
+      "3,746",
+      "71,538"
+    ],
+    "why": "Measured against the published table by the root-and-groups honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "group-hydrography.yaml",
+    "phrases": [
+      "always",
+      "never",
+      "none of",
+      "shortest",
+      "smallest",
+      "the most"
+    ],
+    "why": "Checked over every collection in the catalog by the root-and-groups honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "group-standalone.yaml",
+    "phrases": [
+      "12 MB",
+      "2,290",
+      "3,006",
+      "94 MB"
+    ],
+    "why": "Measured against the published table by the root-and-groups honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "group-standalone.yaml",
+    "phrases": [
+      "largest",
+      "never",
+      "widest"
+    ],
+    "why": "Checked over every collection in the catalog by the root-and-groups honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "mangrove-extent-annual.yaml",
+    "phrases": [
+      "115,223",
+      "132,147",
+      "288,686",
+      "4,242,368"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "mangrove-extent-annual.yaml",
+    "phrases": [
+      "exactly",
+      "the most"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "nhd-area.yaml",
+    "phrases": [
+      "13,245",
+      "30700",
+      "40309",
+      "65,911",
+      "89,079"
+    ],
+    "why": "Measured against the published table by the nhd-hydrography honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "nhd-area.yaml",
+    "phrases": [
+      "largest",
+      "never",
+      "smallest"
+    ],
+    "why": "Checked over every collection in the catalog by the nhd-hydrography honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "nhd-fcode.yaml",
+    "phrases": [
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the nhd-hydrography honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "nhd-flowline.yaml",
+    "phrases": [
+      "1,792,730",
+      "1,943,065",
+      "115,730",
+      "71,538"
+    ],
+    "why": "Measured against the published table by the nhd-hydrography honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "nhd-flowline.yaml",
+    "phrases": [
+      "always"
+    ],
+    "why": "Checked over every collection in the catalog by the nhd-hydrography honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "nhd-waterbody.yaml",
+    "phrases": [
+      "112,407",
+      "9000"
+    ],
+    "why": "Measured against the published table by the nhd-hydrography honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "nhd-waterbody.yaml",
+    "phrases": [
+      "largest",
+      "never"
+    ],
+    "why": "Checked over every collection in the catalog by the nhd-hydrography honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-catchment.yaml",
+    "phrases": [
+      "1,827,335",
+      "1,829,200",
+      "1,865",
+      "115,730",
+      "2 GB",
+      "3,746",
+      "421,954"
+    ],
+    "why": "Measured against the published table by the nhd-hydrography honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-catchment.yaml",
+    "phrases": [
+      "largest",
+      "never",
+      "smallest"
+    ],
+    "why": "Checked over every collection in the catalog by the nhd-hydrography honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-eromma.yaml",
+    "phrases": [
+      "20 percent",
+      "71,538"
+    ],
+    "why": "Measured against the published table by the nhd-hydrography honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-eromma.yaml",
+    "phrases": [
+      "largest",
+      "never",
+      "the most"
+    ],
+    "why": "Checked over every collection in the catalog by the nhd-hydrography honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-flow.yaml",
+    "phrases": [
+      "2,726,386"
+    ],
+    "why": "Measured against the published table by the nhd-hydrography honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-flow.yaml",
+    "phrases": [
+      "the most"
+    ],
+    "why": "Checked over every collection in the catalog by the nhd-hydrography honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-flowline-vaa.yaml",
+    "phrases": [
+      "1,871,527",
+      "100,891",
+      "2,576",
+      "37,644",
+      "37,674",
+      "53,778",
+      "64,514",
+      "71,538"
+    ],
+    "why": "Measured against the published table by the nhd-hydrography honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-flowline-vaa.yaml",
+    "phrases": [
+      "None of",
+      "always",
+      "exactly",
+      "highest",
+      "never",
+      "none of",
+      "the most"
+    ],
+    "why": "Checked over every collection in the catalog by the nhd-hydrography honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-sink.yaml",
+    "phrases": [
+      "1,865",
+      "1,925",
+      "1,968",
+      "27,302"
+    ],
+    "why": "Measured against the published table by the nhd-hydrography honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "nhdplus-sink.yaml",
+    "phrases": [
+      "all but",
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the nhd-hydrography honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "osm-airfield-features.yaml",
+    "phrases": [
+      "114,971",
+      "125,817",
+      "380,880",
+      "40,658",
+      "408,659",
+      "527,293",
+      "76,904"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "osm-airfield-features.yaml",
+    "phrases": [
+      "The most",
+      "largest",
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "root.yaml",
+    "phrases": [
+      "fewest"
+    ],
+    "why": "Checked over every collection in the catalog by the root-and-groups honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "sandy-parcels.yaml",
+    "phrases": [
+      "1,135",
+      "1,457",
+      "1,508,891",
+      "1,572,026",
+      "104,952",
+      "5,223",
+      "7,349,985",
+      "7,405,666",
+      "99,944"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "sandy-parcels.yaml",
+    "phrases": [
+      "widest"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "unosat-pakistan-flood-2025.yaml",
+    "phrases": [
+      "10 MB",
+      "13 MB",
+      "500 MB"
+    ],
+    "why": "Measured against the published table by the standalone honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "unosat-pakistan-flood-2025.yaml",
+    "phrases": [
+      "exactly",
+      "no other",
+      "none of"
+    ],
+    "why": "Checked over every collection in the catalog by the standalone honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "wbd-hu10.yaml",
+    "phrases": [
+      "1807",
+      "1810"
+    ],
+    "why": "Measured against the published table by the watershed-boundary honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "wbd-hu10.yaml",
+    "phrases": [
+      "exactly"
+    ],
+    "why": "Checked over every collection in the catalog by the watershed-boundary honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "wbd-hu12.yaml",
+    "phrases": [
+      "always",
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the watershed-boundary honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "wbd-hu2.yaml",
+    "phrases": [
+      "836,517"
+    ],
+    "why": "Measured against the published table by the watershed-boundary honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "wbd-hu2.yaml",
+    "phrases": [
+      "the only"
+    ],
+    "why": "Checked over every collection in the catalog by the watershed-boundary honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "wbd-hu4.yaml",
+    "phrases": [
+      "largest"
+    ],
+    "why": "Checked over every collection in the catalog by the watershed-boundary honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  },
+  {
+    "file": "wbd-hu8.yaml",
+    "phrases": [
+      "1,943,065",
+      "13 MB"
+    ],
+    "why": "Measured against the published table by the watershed-boundary honesty audit on 2026-12-09 and recorded in the audit file. A figure not listed here has not been measured, so the check fails on it.",
+    "covered_by": "reviewed:numbers measured by the honesty audit"
+  },
+  {
+    "file": "wbd-hu8.yaml",
+    "phrases": [
+      "largest",
+      "the most"
+    ],
+    "why": "Checked over every collection in the catalog by the watershed-boundary honesty audit on 2026-12-09, which recorded the measure and the ranking. A comparison not listed here has not been checked, so the check fails on it.",
+    "covered_by": "reviewed:superlatives measured by the honesty audit"
+  }
+]

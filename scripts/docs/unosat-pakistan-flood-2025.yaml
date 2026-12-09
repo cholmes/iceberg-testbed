@@ -100,7 +100,8 @@ recipes:
     title: Which source layer each row came from
     intro: >
       The merge, visible: one Sentinel-1 Punjab layer contributes 23 of the
-      45 features and the rest arrive in threes. Attribute columns only, so this
+      {unosat_pakistan_flood_2025_rows} features, six more layers contribute
+      three each and four contribute one. Attribute columns only, so this
       is a fast query on a slow table.
     code: |
       INSTALL iceberg; LOAD iceberg;

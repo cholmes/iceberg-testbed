@@ -55,7 +55,7 @@ Every description below was read from [data.source.coop: fl20250630pak](https://
 | `SHAPE_Length` | `double` | Computed by ArcGIS in the units of the source layer's CRS (degrees for EPSG:4326), so it is not a metric measure. |
 | `SHAPE_Area` | `double` | Computed by ArcGIS in the units of the source layer's CRS (degrees for EPSG:4326), so it is not a metric measure. |
 | `StaffID` | `string` | Coded value. The source geodatabase domain gives staff initials keyed by integer code (11 = EB ... 1000 = Unknown). The decoded text is in `StaffID_label`. |
-| `EventCode` | `string` | UNOSAT event code (or a Copernicus EMSR id), as recorded on the feature. It does not always equal the code of the event subcatalog. |
+| `EventCode` | `string` | UNOSAT event code (or a Copernicus EMSR id), as recorded on the feature. Every row of this collection carries 'FL20250630PAK'. |
 | `Confidence_ID_label` | `string` | `Confidence_ID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it. |
 | `Field_Validation_label` | `string` | `Field_Validation` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it. |
 | `SenorID_old_label` | `string` | `SenorID_old` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it. |

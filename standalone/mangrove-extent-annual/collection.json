@@ -91,7 +91,7 @@
     {
       "name": "year",
       "type": "int",
-      "description": "Which annual release (1985-2025) the row's geometry belongs to. Not a column of the source GeoParquet, where the year is instead a Hive partition key (year=YYYY/ in the file path); added as a real column here because this Iceberg table holds the releases as overwrite snapshots (one per year) rather than as separate partitioned files, so the year has to be stored to tell the current snapshot's rows apart if ever queried without time-travel."
+      "description": "Which annual release the row's geometry belongs to. The producer publishes 1985 to 2025; this table carries three of those releases as snapshots, 2023, 2024 and 2025, so time travel reaches 2023 and 2024 and no earlier year. Not a column of the source GeoParquet, where the year is instead a Hive partition key (year=YYYY/ in the file path); added as a real column here because the releases arrive as whole-table snapshots rather than as separate partitioned files, so the year has to be stored to tell the current snapshot's rows apart if ever queried without time-travel."
     },
     {
       "name": "geom",

@@ -83,8 +83,8 @@ The collection's own `keywords`: `single-snapshot`, `no-geometry`, `large`, `att
 
 - `HasGeo` is 1 on every one of the 2,726,386 rows, and the Guide's own wording for it reads backwards from its alias. Whichever reading is right, region 18 records no nongeometric-connection repairs, so the column distinguishes nothing here. This catalog publishes the ambiguity rather than picking a reading.
 - `DeltaLevel` is 0 on every row. The Guide documents the field as "not reliable in divergences" and does not say whether an unpopulated field should read as 0, so the all-zero result is published as measured rather than interpreted.
-- There is no geometry here and no length. The distance between two connected reaches is `GapDistKm`, which is non-zero only where the connection bridges a gap.
-- The network is cut at the region boundary. A reach whose upstream neighbour is in Oregon has a 0 on that side here, which is indistinguishable from a true headwater.
+- There is no geometry here and no length. `GapDistKm` would carry the distance where a connection bridges a gap, but it is 0 on every one of the 2,726,386 rows, so it distinguishes nothing in this region.
+- The network is cut at the region boundary. A reach whose upstream neighbour lies outside region 18 has a 0 on that side here, which is indistinguishable from a true headwater: only two rows in the value-added attributes carry `VPUIn = 1`, so nothing in the data separates the two cases.
 
 ## Suggested uses
 

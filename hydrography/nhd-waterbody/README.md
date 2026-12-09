@@ -48,13 +48,13 @@ Every description below was read from [www.usgs.gov: national-hydrography-datase
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `Permanent_Identifier` | `string` | USGS's 40-character globally-unique identifier for this lake or reservoir polygon; not unique here because features that straddle a VPU boundary are split and the pieces share one identifier. |
+| `Permanent_Identifier` | `string` | USGS's globally-unique identifier for this lake or reservoir polygon, stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others; not unique here because features that straddle a VPU boundary are split and the pieces share one identifier. |
 | `FDate` | `timestamp` | The date USGS last modified this feature's attribution. |
 | `Resolution` | `int` | The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product. |
 | `GNIS_ID` | `string` | The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name. |
 | `GNIS_Name` | `string` | The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name. |
 | `AreaSqKm` | `double` | The waterbody's area, in square kilometers, based on an Albers Equal Area projection (not the geometry as delivered here). |
-| `Elevation` | `double` | The waterbody's water-surface elevation, relative to the vertical datum used for the source DEM (NAVD88 per the NHDPlus HR User's Guide), null when not surveyed. The documented domain runs from -400 to 9000 (units not stated on the domain page; context elsewhere in the guide implies meters). Not confirmed: The domain page gives only a min/max range (-400 to 9000) with no stated unit; the unit was not confirmed in a source actually opened for this column specifically. |
+| `Elevation` | `double` | The waterbody's water-surface elevation, relative to the vertical datum used for the source DEM (NAVD88 per the NHDPlus HR User's Guide), null when not surveyed. The documented domain runs from -400 to 9000 (units not stated on the domain page; context elsewhere in the guide implies meters), though values here reach 9,689, above that documented maximum. Not confirmed: The domain page gives only a min/max range (-400 to 9000) with no stated unit; the unit was not confirmed in a source actually opened for this column specifically. |
 | `ReachCode` | `string` | The 14-digit reach code assigned to this waterbody, whose first 8 digits are the wbd-hu8 HUC8 it falls in; null for waterbodies with no reach assignment. |
 | `FType` | `int` | The 3-digit feature-type group this waterbody's FCode belongs to. |
 | `FCode` | `int` | The 5-digit feature code classifying this waterbody (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table. |

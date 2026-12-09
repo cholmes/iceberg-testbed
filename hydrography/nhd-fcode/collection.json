@@ -71,7 +71,7 @@
     {
       "name": "FCode",
       "type": "int",
-      "description": "The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group (122 codes used across the group's spatial tables, all present here)."
+      "description": "The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group. The lookup carries 122 codes; 90 of them occur in this release's three spatial tables, and every code those tables use is present here."
     },
     {
       "name": "Description",

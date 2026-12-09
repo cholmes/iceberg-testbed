@@ -6,7 +6,7 @@ Second-level administrative units worldwide from the geoBoundaries CGAZ composit
 
 49,349 rows. Produced by [geoBoundaries, William & Mary geoLab](https://www.geoboundaries.org/). The data is dated 2024-04-20; the current snapshot was committed 2026-12-03.
 
-**Licence:** `CC-BY-4.0`. The [publisher's own terms](https://creativecommons.org/licenses/by/4.0/) are the licence. geoBoundaries states that the CGAZ release is licensed CC BY 4.0.
+**Licence:** `CC-BY-4.0`. The [publisher's own terms](https://creativecommons.org/licenses/by/4.0/) are the licence. geoBoundaries publishes no single licence for CGAZ. It states that gbOpen is "available under licenses compatible with [CC-BY 4.0] or [ODbL]", aims for full CC BY compatibility in 2027, and asks for attribution to geoBoundaries. The CC-BY-4.0 identifier here follows the Portolan source catalog this table was converted from.
 
 The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
 
@@ -41,7 +41,7 @@ Every description below was read from [data.source.coop: geoboundaries-catalog](
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `shapeName` | `string` | Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 32 second-level units are called Washington. The names collection carries a folded form for searching. |
+| `shapeName` | `string` | Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 31 second-level units are called Washington. The names collection carries a folded form for searching. |
 | `shapeID` | `string` | geoBoundaries shape identifier, and the join key back to this file from the names collection. It is the numeric part of the source boundary's geoBoundaries boundaryID, then the letter B, then an integer unique to the shape within that boundary, for example 12653393B40111500734429 against boundaryID AFG-ADM1-12653393. The prefix is therefore constant for every unit of one country at one level, and changes only when the underlying source data changes. The 20 disputed-area rows instead carry DIS001 to DIS020. Unique within this file. |
 | `shapeGroup` | `string` | ISO 3166-1 alpha-3 code of the country the unit belongs to. The 20 disputed-area rows carry a geoBoundaries-internal code instead, 111 through 129, except Western Sahara which uses ESH. All 218 values appear in all three boundary files, which is what makes the composite seamless. |
 | `shapeType` | `string` | What the polygon actually is: ADM0 a country, ADM1 a first-level unit, ADM2 a second-level unit, DISP a disputed area. It is not always ADM2 in this file. CGAZ fills gaps with the next coarser level available for a country, and carries the disputed areas in all three files. Here: 49,015 ADM2, 312 ADM1, 20 DISP and 2 ADM0. |
@@ -73,7 +73,7 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `global`, `mediu
 
 - 334 of the 49,349 units are not second-level units. 312 are first-level units standing in for countries that publish no second-level breakdown, 20 are disputed areas and 2 are whole countries. Any query that means "counties and municipalities" has to filter `shapeType = 'ADM2'`, which leaves 49,015 rows.
 - 37 rows have no `shapeName`: 24 in Japan, 12 in Turkmenistan and 1 in China. They are otherwise real rows with valid geometry.
-- `shapeName` is not unique. 32 units in the table are called "Washington". Join on `shapeID`.
+- `shapeName` is not unique. 31 units in the table are called "Washington", and 26 each are called "Jefferson" and "Franklin". Join on `shapeID`. The claim check below is the count.
 - 843 of the 49,349 geometries were repaired from upstream invalidity before publication. One repair, Sabaya in Bolivia, changed the measured area by about 10%, because a self-overlapping ring had been cancelling part of the polygon's signed area. The `area_km2` column here is therefore not always the figure the source GeoPackage would give.
 - The geometry is the CGAZ simplified composite, so unit boundaries do not close exactly against the unsimplified country outlines in `geoboundaries-adm0`.
 

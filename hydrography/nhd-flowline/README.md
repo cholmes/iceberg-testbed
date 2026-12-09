@@ -48,7 +48,7 @@ Every description below was read from [www.usgs.gov: national-hydrography-datase
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `Permanent_Identifier` | `string` | USGS's 40-character globally-unique identifier (GUID) for this flowline feature in The National Map, independent of NHDPlusID. |
+| `Permanent_Identifier` | `string` | USGS's globally-unique identifier for this flowline feature in The National Map, independent of NHDPlusID and distinct on every row here. It is stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others. |
 | `FDate` | `timestamp` | The date USGS last modified this feature's attribution. |
 | `Resolution` | `int` | The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product. |
 | `GNIS_ID` | `string` | The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name. |
@@ -56,7 +56,7 @@ Every description below was read from [www.usgs.gov: national-hydrography-datase
 | `LengthKM` | `double` | The length of the flowline, in kilometers, computed by USGS when the data were in an Albers Equal Area projection (not from the geometry as delivered here). |
 | `ReachCode` | `string` | The 14-digit reach identifier for this flowline: the first 8 digits are its wbd-hu8 HUC8, the last 6 are a sequential number assigned within that HUC8 (not necessarily in any particular order). |
 | `FlowDir` | `int` | Whether a flow direction has been established for this flowline relative to how its vertices were digitized. 71,538 flowlines (the ones with no VAA or EROM row, and InNetwork=0) are FlowDir=0. |
-| `WBArea_Permanent_Identifier` | `string` | The Permanent_Identifier of the nhd-waterbody or nhd-area polygon this flowline runs through; null when it runs through neither. |
+| `WBArea_Permanent_Identifier` | `string` | The Permanent_Identifier of the nhd-waterbody or nhd-area polygon this flowline runs through, null when it runs through neither. 407 of the 155,397 non-null values name a polygon that is not in this release. |
 | `FType` | `int` | The 3-digit feature-type group this flowline's FCode belongs to (the first 3 digits of FCode). |
 | `FCode` | `int` | The 5-digit feature code classifying this flowline (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table. |
 | `MainPath` | `int` | A legacy NHD geometric-network field marking the main path at a confluence or divergence. Every one of the 1,943,065 flowlines here is MainPath=0 (Unspecified); it is not populated in this release and StreamOrde/StreamCalc/Divergence in nhdplus-flowline-vaa are the fields NHDPlus HR actually uses for this. |
@@ -150,7 +150,7 @@ The collection's own `keywords`: `single-snapshot`, `lines`, `large`, `californi
 ## Suggested uses
 
 - Drawing or tracing the stream network of California at full resolution, and joining attributes to it by `NHDPlusID`.
-- Testing a reader on a two million row table with a line geometry and 1,079 invalid geometries in it.
+- Testing a reader on a 1,943,065 row table with a multilinestring geometry column. Every geometry here passes `ST_IsValid`, unlike the polygon tables in the group.
 
 ## Uses this data does not support
 

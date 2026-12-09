@@ -1,7 +1,8 @@
 # Authored content for hydrography/nhdplus-eromma.
 
 lede: >
-  Modelled mean annual streamflow and velocity for every flowline, from the
+  Modelled mean annual streamflow and velocity for every in-network flowline,
+  {nhdplus_eromma_rows} of the {nhd_flowline_rows}, from the
   Enhanced Runoff Method, in six successive versions of the estimate.
 
 world: >
@@ -58,8 +59,10 @@ quirks:
       release, because the transfers table it applies is empty.
   - title: It joins one for one but it is not the flowline table
     text: >
-      `NHDPlusID` is unique here and matches `nhd-flowline` exactly, so a
-      join is safe in either direction. It still has no geometry: to map a
+      `NHDPlusID` is unique here and every row matches a flowline, so a join from
+      this side neither duplicates nor drops. The other direction is not
+      total: 71,538 flowlines have no EROM row, so start from the flowlines
+      with a LEFT JOIN. The claim check below is both facts. It still has no geometry: to map a
       modelled flow you need the flowline's line.
 
 quickstart:
@@ -106,6 +109,19 @@ recipes:
       JOIN hydro.nhdplus_hr.nhdplus_eromma e ON e."NHDPlusID" = r."NHDPlusID"
       JOIN hydro.nhdplus_hr.nhdplus_flowline_vaa v ON v."NHDPlusID" = r."NHDPlusID"
       ORDER BY mean_annual_cfs DESC, r."NHDPlusID";
+
+claims:
+  - about: >
+      Every EROM row matches a flowline, and 71,538 flowlines have no EROM row.
+    sql: |
+      WITH f AS (
+        SELECT "NHDPlusID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table')
+      ), e AS (
+        SELECT "NHDPlusID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-eromma/table')
+      )
+      SELECT (SELECT count(*) FROM e WHERE "NHDPlusID" NOT IN (SELECT "NHDPlusID" FROM f)) AS erom_without_flowline,
+             (SELECT count(*) FROM f WHERE "NHDPlusID" NOT IN (SELECT "NHDPlusID" FROM e)) AS flowlines_without_erom
+      HAVING erom_without_flowline <> 0 OR flowlines_without_erom <> 71538;
 
 suggested_uses:
   - >

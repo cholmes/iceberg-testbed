@@ -2,7 +2,7 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-catchment/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
-The piece of land that drains to each flowline, as a polygon. Together they tile region 18: every square metre of California's surface belongs to the catchment of some reach, which is what makes this the table a rainfall, land-cover or population raster gets summarised against.
+The piece of land that drains to each flowline, as a polygon. Together they tile region 18, summing to 421,954 square kilometres, so almost every square metre of California's surface belongs to the local drainage area of some reach, or, for 1,865 of them, of a sink point. That is what makes this the table a rainfall, land-cover or population raster gets summarised against.
 
 1,829,200 rows. Produced by [U.S. Geological Survey](https://www.usgs.gov/national-hydrography). The data starts at 2025-02-01 and has no stated end; the current snapshot was committed 2026-12-09.
 
@@ -14,7 +14,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys
 
 A catchment is the answer to "where does rain that falls here go first". NHDPlus derives one for each flowline by running a flow-direction grid off a digital elevation model and collecting every cell that drains into that reach before any other. The result is the smallest unit of the national water accounting system: upstream drainage area in `nhdplus-flowline-vaa` is a sum of these polygons, and the modelled runoff in `nhdplus-eromma` is computed per catchment and routed downstream.
 
-The polygons are small, around a square kilometre on average, and there are 1.8 million of them in this region alone. That is why this is by far the largest table in the group on disk even though the flowlines have more rows.
+The polygons are small, 0.23 square kilometres on average, and there are 1.8 million of them in this region alone. That is why this is by far the largest table in the group on disk even though the flowlines have more rows.
 
 This table is reachable two ways. Through the group's static Iceberg REST catalog at `https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest`, namespace `nhdplus_hr`, which is how the joins below are written; or on its own, by handing [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-catchment/table/metadata/c4ae10b9-444e-4ada-83f2-bd0574c6bffb.metadata.json) to a reader that takes one. Neither needs a credential.
 
@@ -93,7 +93,7 @@ The collection's own `keywords`: `single-snapshot`, `polygons`, `large`, `califo
 ## Suggested uses
 
 - Aggregating a raster or a point layer to the local drainage area of each flowline, which is what the catchment is.
-- Testing a reader on 1.8 million polygons with 2,665 invalid geometries among them.
+- Testing a reader on 1,829,200 polygons with 3,746 invalid geometries among them.
 
 ## Uses this data does not support
 

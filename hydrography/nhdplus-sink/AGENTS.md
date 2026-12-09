@@ -25,7 +25,7 @@ The geometry is 2D. No table in this catalog carries a Z or an M coordinate: the
 
 ## Quirks
 
-**Eighteen of these sinks are watershed centroids.** The sinks with `PurpCode = 'SH'` are HU12 polygon minimum points or centroids, per the User's Guide table 30, and they carry the same `NHDPlusID` as the `wbd-hu12` row they stand for. That is the only place in this group where a WBD table and an NHDPlus table share an identifier, and it is not documented anywhere USGS publishes; it was found by joining the two.
+**Eighteen of these sinks are watershed centroids.** The sinks with `PurpCode = 'SH'` are HU12 polygon minimum points or centroids, per the User's Guide table 30, and they carry the same `NHDPlusID` as the `wbd-hu12` row they stand for. That is the only place in this group where a WBD table and an NHDPlus table share an identifier, The User's Guide documents a link through other columns, setting `SourceFC = 'WBD_Subwatershed'` and `FeatureID` to the HU12 polygon's NHDPlusID on the rows its closed-HU12 step adds. That these rows' own `NHDPlusID` matches `wbd-hu12` was found by joining the two.
 
 **Burn and Catchment are flags, not measurements.** `Burn` says whether the sink was burned into the elevation grid during processing and `Catchment` whether a catchment was delineated for it. Neither is a property of the landscape.
 

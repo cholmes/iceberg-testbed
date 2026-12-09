@@ -1,10 +1,9 @@
 # Authored content for standalone/firms-detections-live.
 
 lede: >
-  The table that is still being written. A scheduled workflow appends a
-  snapshot of newer NASA FIRMS fire detections to it on most days, so its
-  snapshot list, its row count and its temporal extent are different every
-  time somebody looks.
+  The table that is still being written. A scheduled workflow appends a snapshot of newer NASA FIRMS fire detections
+  whenever it runs, so its snapshot list, its row count and its temporal
+  extent are different every time somebody looks.
 
 licence_note: >
   `CC0-1.0` is a practical mapping rather than a quote. NASA's Earth Science

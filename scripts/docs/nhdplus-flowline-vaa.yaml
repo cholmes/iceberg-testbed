@@ -17,8 +17,9 @@ world: >
   turns "walk the network" into "sort and scan".
 
 
-  None of it is mappable on its own. This table has no geometry; it joins to
-  `nhd-flowline` one for one on `NHDPlusID`, and that is the join the group
+  None of it is mappable on its own. This table has no geometry; every row joins to exactly one `nhd-flowline` row
+  on `NHDPlusID`, though 71,538 flowlines have no row here, so join from this
+  side or take a LEFT JOIN from the flowlines. That is the join the group
   exists to demonstrate.
 
 limitations:
@@ -46,8 +47,8 @@ quirks:
   - title: Minus nine is not a stream order
     text: >
       Any aggregate over `StreamOrde`, `StreamCalc`, `RtnDiv` or `Thinner`
-      has to exclude -9 or it is wrong by a small, systematic amount. The
-      rows are not randomly placed: they sit at processing-unit boundaries.
+      has to exclude -9 or it is wrong by a small, systematic amount. The User's Guide attributes them to a processing unit finished before its
+      downstream neighbour existed. Where they sit was not measured here.
   - title: StreamOrde and StreamCalc differ on purpose
     text: >
       On the minor path of a divergence, `StreamOrde` is held at the value of
@@ -56,7 +57,8 @@ quirks:
   - title: Drainage area comes in two flavours
     text: >
       `TotDASqKm` is the total drainage area and `DivDASqKm` is the divergence
-      routed version. They differ only where the network splits, and the
+      routed version. They differ on 100,891 rows: the 64,514 divergence reaches themselves and,
+      below 53,778 of them, reaches that inherit the routed area. The
       difference is the whole point of the pair.
 
 quickstart:

@@ -56,7 +56,7 @@ Returns 5 rows; the first is surface_class = not tagged, features = 408659.
 
 ### The most common keys in the tags map
 
-`map_keys` then `unnest`, which is the only way to count keys rather than whole tag sets. These are the keys the conversion left in the map instead of promoting to a column.
+`map_keys` then `unnest`, which is the only way to count keys rather than whole tag sets. These are the OSM keys Overture passed through, promoted columns included: `aeroway` is on every row, and `ref`, `surface` and `width` sit in the map as well as in a column of their own.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;

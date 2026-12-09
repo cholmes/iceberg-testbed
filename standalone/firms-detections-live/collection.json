@@ -86,12 +86,12 @@
     {
       "name": "sensor",
       "type": "string",
-      "description": "MODIS, VIIRS_SNPP, VIIRS_NOAA20 or VIIRS_NOAA21. The single most important grouping column: resolution, confidence encoding and the brightness columns all differ by sensor, so a query that mixes them without saying so is usually wrong. MODIS runs from November 2000, VIIRS from January 2012. See the [MODIS](https://www.earthdata.nasa.gov/data/instruments/modis) and [VIIRS](https://www.earthdata.nasa.gov/data/instruments/viirs) instrument pages."
+      "description": "MODIS, VIIRS_SNPP, VIIRS_NOAA20 or VIIRS_NOAA21, of which the live window as published carries all but VIIRS_SNPP. The single most important grouping column: resolution, confidence encoding and the brightness columns all differ by sensor, so a query that mixes them without saying so is usually wrong. MODIS runs from November 2000, VIIRS from January 2012. See the [MODIS](https://www.earthdata.nasa.gov/data/instruments/modis) and [VIIRS](https://www.earthdata.nasa.gov/data/instruments/viirs) instrument pages."
     },
     {
       "name": "satellite",
       "type": "string",
-      "description": "Platform name: Terra, Aqua, Suomi-NPP, NOAA-20 or NOAA-21. Expanded here from the short codes FIRMS publishes. Each platform has its own overpass times, which is what makes detection counts a function of how many satellites were flying that year as much as of how much burned."
+      "description": "Platform name: Terra, Aqua, Suomi-NPP, NOAA-20 or NOAA-21. Which of them appear depends on the window the live table holds; as published it carries all but Suomi-NPP. Expanded here from the short codes FIRMS publishes. Each platform has its own overpass times, which is what makes detection counts a function of how many satellites were flying that year as much as of how much burned."
     },
     {
       "name": "instrument",
@@ -101,7 +101,7 @@
     {
       "name": "quality",
       "type": "string",
-      "description": "`sp` for science-quality, `nrt` for near-real-time. NRT rows are published within hours and are later replaced by SP rows, roughly three to four months behind. NRT geolocation is less accurate and NRT rows carry no `type`. Filter on this column whenever consistency matters more than freshness."
+      "description": "`sp` for science-quality, `nrt` for near-real-time. Every row in this live window is `nrt`. NRT rows are published within hours and are later replaced by SP rows, roughly three to four months behind. NRT geolocation is less accurate and NRT rows carry no `type`. Filter on this column whenever consistency matters more than freshness."
     },
     {
       "name": "version",
@@ -131,12 +131,12 @@
     {
       "name": "scan",
       "type": "double",
-      "description": "Along-scan footprint of the pixel at the detection. Kilometres for MODIS, metres for VIIRS -- the units differ by sensor. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does."
+      "description": "Along-scan footprint of the pixel at the detection, in kilometres for both sensors: MODIS about 1.0 to 4.8 km, VIIRS 0.32 to 0.8 km. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does."
     },
     {
       "name": "track",
       "type": "double",
-      "description": "Along-track footprint of the pixel. Kilometres for MODIS, metres for VIIRS, as `scan`. Multiply the two for the approximate ground area the detection represents."
+      "description": "Along-track footprint of the pixel, in kilometres for both sensors as `scan` is. Multiply the two for the approximate ground area the detection represents."
     },
     {
       "name": "frp",

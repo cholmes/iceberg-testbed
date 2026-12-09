@@ -74,7 +74,7 @@
     {
       "name": "Permanent_Identifier",
       "type": "string",
-      "description": "USGS's 40-character globally-unique identifier for this lake or reservoir polygon; not unique here because features that straddle a VPU boundary are split and the pieces share one identifier."
+      "description": "USGS's globally-unique identifier for this lake or reservoir polygon, stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others; not unique here because features that straddle a VPU boundary are split and the pieces share one identifier."
     },
     {
       "name": "FDate",
@@ -104,7 +104,7 @@
     {
       "name": "Elevation",
       "type": "double",
-      "description": "The waterbody's water-surface elevation, relative to the vertical datum used for the source DEM (NAVD88 per the NHDPlus HR User's Guide), null when not surveyed. The documented domain runs from -400 to 9000 (units not stated on the domain page; context elsewhere in the guide implies meters). Not confirmed: The domain page gives only a min/max range (-400 to 9000) with no stated unit; the unit was not confirmed in a source actually opened for this column specifically."
+      "description": "The waterbody's water-surface elevation, relative to the vertical datum used for the source DEM (NAVD88 per the NHDPlus HR User's Guide), null when not surveyed. The documented domain runs from -400 to 9000 (units not stated on the domain page; context elsewhere in the guide implies meters), though values here reach 9,689, above that documented maximum. Not confirmed: The domain page gives only a min/max range (-400 to 9000) with no stated unit; the unit was not confirmed in a source actually opened for this column specifically."
     },
     {
       "name": "ReachCode",

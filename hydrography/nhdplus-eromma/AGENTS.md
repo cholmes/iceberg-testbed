@@ -25,7 +25,7 @@ This table has no geometry column. To map it, join it to one that has (see the j
 
 **Six flows, one reach.** `QAMA` through `QFMA` are not alternatives to choose between; they are a pipeline. Comparing two of them on the same row measures the size of one correction. `QDMA` equals `QCMA` on every row nationwide in this release, because the transfers table it applies is empty.
 
-**It joins one for one but it is not the flowline table.** `NHDPlusID` is unique here and matches `nhd-flowline` exactly, so a join is safe in either direction. It still has no geometry: to map a modelled flow you need the flowline's line.
+**It joins one for one but it is not the flowline table.** `NHDPlusID` is unique here and every row matches a flowline, so a join from this side neither duplicates nor drops. The other direction is not total: 71,538 flowlines have no EROM row, so start from the flowlines with a LEFT JOIN. The claim check below is both facts. It still has no geometry: to map a modelled flow you need the flowline's line.
 
 ## Recipes
 

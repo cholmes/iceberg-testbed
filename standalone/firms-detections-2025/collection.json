@@ -105,7 +105,7 @@
     {
       "name": "version",
       "type": "string",
-      "description": "Collection and processing designation exactly as published, for example `2.0NRT` or `6.1`. Changes here mark upstream algorithm revisions, so a long time series can span more than one."
+      "description": "Collection and processing designation exactly as published, for example `2.0NRT` or `61.03`. Changes here mark upstream algorithm revisions, so a long time series can span more than one."
     },
     {
       "name": "brightness",
@@ -130,12 +130,12 @@
     {
       "name": "scan",
       "type": "double",
-      "description": "Along-scan footprint of the pixel at the detection. Kilometres for MODIS, metres for VIIRS -- the units differ by sensor. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does."
+      "description": "Along-scan footprint of the pixel at the detection, in kilometres for both sensors: MODIS runs 1.0 to 4.8 km, VIIRS 0.32 to 0.8 km. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does."
     },
     {
       "name": "track",
       "type": "double",
-      "description": "Along-track footprint of the pixel. Kilometres for MODIS, metres for VIIRS, as `scan`. Multiply the two for the approximate ground area the detection represents."
+      "description": "Along-track footprint of the pixel, in kilometres for both sensors as `scan` is: MODIS 1.0 to 2.0 km, VIIRS 0.36 to 0.78 km. Multiply the two for the approximate ground area the detection represents."
     },
     {
       "name": "frp",

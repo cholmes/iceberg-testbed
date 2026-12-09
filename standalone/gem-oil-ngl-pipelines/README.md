@@ -2,17 +2,17 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
-Global Energy Monitor's oil and natural gas liquids pipeline projects, one row per project or segment, carried here as the second widest table in the catalog: 54 columns, including a DATE and a BOOLEAN beside the routes.
+Global Energy Monitor's oil and natural gas liquids pipeline projects, one row per project or segment, carried here in 54 columns, second only to `sandy-parcels` among the table in the catalog: 54 columns, including a DATE and a BOOLEAN beside the routes.
 
 1,926 rows. Produced by [Global Energy Monitor](https://globalenergymonitor.org/). The data is dated 2026-06-01; the current snapshot was committed 2026-12-03.
 
-**Licence:** `CC-BY-4.0`. The [publisher's own terms](https://creativecommons.org/licenses/by/4.0/) are the licence. Global Energy Monitor states: "Licensed CC BY 4.0. Attribute Global Energy Monitor."
+**Licence:** `CC-BY-4.0`. The [publisher's own terms](https://creativecommons.org/licenses/by/4.0/) are the licence. The Portolan source catalog publishes this tracker under CC BY 4.0. GEM's own tracker page carries no licence text, only the recommended citation "Global Oil Infrastructure Tracker, Global Energy Monitor, June 2026 release".
 
 The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
 
 ## What this describes
 
-A row is a pipeline project as GEM's researchers describe it, not a surveyed pipe. It carries a status (operating, proposed, construction, cancelled, retired, idle, mothballed), a fuel, owners and parents, start and end places, a capacity in whatever unit the source reported and again in barrels of oil equivalent per day, and a route where GEM could establish one.
+A row is a pipeline project as GEM's researchers describe it, not a surveyed pipe. It carries a status (operating, proposed, construction, cancelled, retired, idle, shelved, mothballed), a fuel, owners and parents, start and end places, a capacity in whatever unit the source reported and again in barrels of oil equivalent per day, and a route where GEM could establish one.
 
 GEM researches from government filings, company reports and press, so the table is a reading of the public record. The `route_accuracy` column is GEM's own statement of how literally the line should be taken: some routes are traced alignments and others are a straight line between two endpoints.
 
@@ -42,7 +42,7 @@ Every description below was read from [data.source.coop: oil-and-gas](https://da
 | Column | Type | What it holds |
 | --- | --- | --- |
 | `project_id` | `string` | A unique ID for each project (all the phases, segments, expansions, etc. belonging to the same overall pipeline do not necessarily share a ProjectID, but they should share the same PipelineName) Source column: "ProjectID". |
-| `fuel` | `string` | Oil, Gas, NGL, or other fuel types Source column: "Fuel". |
+| `fuel` | `string` | GEM's fuel classification (Oil, Gas, NGL, or other fuel types). This oil-and-NGL extract carries only Oil, on 1,634 rows, and NGL, on 292. Source column: "Fuel". |
 | `start_state_province` | `string` | State or province pipeline starts in Source column: "StartState/Province". |
 | `start_prefecture_district` | `string` | Prefecture or district the pipeline starts in Source column: "StartPrefecture/District". |
 | `end_state_province` | `string` | State or province the pipeline ends in Source column: "EndState/Province". |
@@ -53,7 +53,7 @@ Every description below was read from [data.source.coop: oil-and-gas](https://da
 | `status` | `string` | Operating, Proposed, Retired, Construction, Shelved, Cancelled, Idle, or Mothballed If there have been no development updates in the two years following the project's proposal, then the status is assumed to be "Shelved". If there have been no development updates in the 4 years following the project's proposal or longer, the status is assumed to be "Cancelled". If Shelved, Cancelled, or Retired, these are associated with ShelvedYear, CancelledYear, and StopYear Lower case in the data. Source column: "Status". |
 | `owner` | `string` | Auto-filled: direct owner name(s), percent ownership if available; here "owner" means lowest level of ownership that we're able to find in our research. Source column: "Owner". |
 | `parent` | `string` | Parent company name(s) and percent ownership where available, based on owner list. Data from the GEM Ownership Tracker. Source column: "Parent". |
-| `owner_entity_ids` | `string` | Specific owner entity ID from the GEM Ownership Tracker. Separated by semicolons; a few rows hold text such as unknown or a government ministry name instead of an ID. Source column: "OwnerEntityIDs". |
+| `owner_entity_ids` | `string` | Specific owner entity ID from the GEM Ownership Tracker. Separated by semicolons. 282 rows hold text instead of an ID: 'unknown' on 281 and 'Iraq Ministry of Oil' on one. Source column: "OwnerEntityIDs". |
 | `proposal_year` | `int` | Year the project was first proposed Source column: "ProposalYear". |
 | `construction_year` | `int` | Year construction began, or (if Status="Proposed") expected to begin Source column: "ConstructionYear". |
 | `diameter` | `string` | Pipeline's diameter (without units); when multiple values are reported, they are separated by a comma Text, because it can hold several values separated by a comma; use diameter_max_mm for a single number. Source column: "Diameter". |
@@ -89,7 +89,7 @@ Every description below was read from [data.source.coop: oil-and-gas](https://da
 | `route_type` | `string` | Identifies the type of route; choose from: Mapped route (at any accuracy); Not mapped (but could be — route or endpoints are known); Capacity expansion only; Bidirectionality upgrade only; Unavailable (cannot find route). Source column: "RouteType". |
 | `route_accuracy` | `string` | low: basic point A to point B connection medium: route is not a straight line, but hasn't been traced high: route has been digitally traced in GIS software or the shapefile has been obtained from a reliable source very high (within meters): route has been traced to within meters of the actual alignment no route: we don't have a route for it, either because it's unavailabe/unknown or is a capacity/directionality expansion Lower case in the data. Source column: "RouteAccuracy". |
 | `cost` | `double` | Cost of the project (either estimated or actual) Number as reported, in the currency given by cost_units; GEM's thousands-separator commas are stripped before casting. Source column: "Cost". |
-| `cost_units` | `string` | Cost units/currency 3-letter code name (USD, EUR, etc.) Source column: "CostUnits". |
+| `cost_units` | `string` | Cost units/currency. Normally a 3-letter code (USD, EUR, RMB); one row carries the free-text 'AUPound', and 1,673 rows are null. Source column: "CostUnits". |
 | `last_updated` | `date` | Date this was last checked/updated (filled in by Researcher) Source column: "LastUpdated". |
 | `diameter_max_mm` | `double` | Derived. The largest number found in diameter, converted to millimetres (inches times 25.4) when diameter_units is in or mm; NULL otherwise, including when units are blank. Source column: "Diameter" with "DiameterUnits". |
 | `crosses_border` | `boolean` | Derived. True when countries_or_areas lists more than one country or area (it contains a comma), false when it lists one. GEM does not publish this flag. Source column: "CountriesOrAreas". |

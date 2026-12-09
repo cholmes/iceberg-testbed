@@ -14,7 +14,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys
 
 A flowline on its own is a line with a name. What makes a drainage network usable is knowing, for each reach, what is upstream of it. NHDPlus computes that once, for the whole country, and stores it as these value-added attributes. `StreamOrde` is the Strahler order, so a 1 is a headwater; the highest in region 18 is 10, on the lower Sacramento. `TotDASqKm` is the total area draining to the downstream end of the reach, which is the number a hydrologist reaches for first. `HydroSeq` is a sort order with the property that a reach always has a higher value than everything downstream of it, which turns "walk the network" into "sort and scan".
 
-None of it is mappable on its own. This table has no geometry; it joins to `nhd-flowline` one for one on `NHDPlusID`, and that is the join the group exists to demonstrate.
+None of it is mappable on its own. This table has no geometry; every row joins to exactly one `nhd-flowline` row on `NHDPlusID`, though 71,538 flowlines have no row here, so join from this side or take a LEFT JOIN from the flowlines. That is the join the group exists to demonstrate.
 
 This table is reachable two ways. Through the group's static Iceberg REST catalog at `https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest`, namespace `nhdplus_hr`, which is how the joins below are written; or on its own, by handing [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-flowline-vaa/table/metadata/v1.metadata.json) to a reader that takes one. Neither needs a credential.
 
@@ -49,7 +49,7 @@ Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://p
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `NHDPlusID` | `long` | The flowline this row of value-added attributes describes; joins one-to-one to nhd-flowline. |
+| `NHDPlusID` | `long` | The flowline this row of value-added attributes describes: one row per in-network flowline, joining to nhd-flowline on NHDPlusID. A flowline with InNetwork=0 has no row here. |
 | `StreamLeve` | `int` | Stream level: a measure of a flowline's position in the drainage hierarchy, with lower numbers for trunk streams. May be a temporary value; see Thinner/StreamOrde note. |
 | `StreamOrde` | `int` | The modified Strahler stream order of this flowline (how many tributary confluences lie upstream). |
 | `StreamCalc` | `int` | A further modification of StreamOrde used for display and some calculations: StreamCalc differs from StreamOrde on minor paths of a divergence, where StreamOrde is held at the value of the divergence while StreamCalc is set lower. Not confirmed: 2,576 flowlines (StreamLeve=0, all other VPU-boundary attributes placeholder) carry temporary values here: the User's Guide explains that when a VPU is processed before its downstream VPU exists, several VAA fields are given temporary values pending a later national-release update; this release has not had that update applied. |
@@ -62,7 +62,7 @@ Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://p
 | `ArbolateSu` | `double` | The arbolate sum: the total length of all digitized flowlines upstream from the downstream end of this flowline, in kilometers. |
 | `Divergence` | `int` | Whether this flowline is on a divergence (a place where flow splits into more than one downstream path), and if so which path it is. |
 | `StartFlag` | `int` | Whether this flowline starts a headwater (has no flowline upstream of it). |
-| `TerminalFl` | `int` | Whether this flowline is the end of its network (has no flowline downstream of it). Matches exactly the 37,644 (of 37,674) rows where DnLevel=-1. |
+| `TerminalFl` | `int` | Whether this flowline is the end of its network (has no flowline downstream of it). Every one of the 37,644 rows with DnLevel=-1 is TerminalFl=1, and 30 further TerminalFl=1 rows carry some other DnLevel. |
 | `UpLevelPat` | `long` | The level-path identifier of the main path immediately upstream of this flowline. |
 | `UpHydroSeq` | `long` | The HydroSeq of the main-path flowline immediately upstream of this flowline. |
 | `DnLevel` | `int` | The stream level of the flowline immediately downstream of this one on the main path. DnLevel=-1 marks a network end (there is no downstream flowline): confirmed here, 37,644 of the 37,674 rows with TerminalFl=1 are DnLevel=-1. May otherwise be a temporary value; see note. |
@@ -87,7 +87,7 @@ Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://p
 | `Slope` | `double` | The slope of this flowline, computed from the smoothed elevations over SlopeLenKm; unitless (rise over run, not a percentage or degrees). |
 | `SlopeLenKm` | `double` | The flowline length actually used to calculate Slope, in kilometers; less than nhd-flowline.LengthKM when the flowline was trimmed during hydro-enforcement. |
 | `ElevFixed` | `int` | Whether this flowline's downstream elevation was held fixed (not changed) during elevation smoothing. |
-| `HWType` | `int` | For headwater flowlines (StartFlag=1) only, whether the headwater is real or an artifact of how the network was built; null for the 1,052,392 non-headwater rows, matching StartFlag=0 exactly. |
+| `HWType` | `int` | For headwater flowlines (StartFlag=1) only, whether the headwater is real or an artifact of how the network was built; null on 1,052,392 rows: all 1,052,361 with StartFlag=0, and 31 rows with StartFlag=1. Every non-null value in this release is 0, a real headwater; the artifact value 1 does not occur. |
 | `HWNodeSqKm` | `double` | The drainage area contributing to the headwater node of this flowline, in square kilometers. |
 | `StatusFlag` | `string` | A flag reserved for the NHDPlus HR production process. Every one of the 1,871,527 rows here is StatusFlag=A. |
 | `VPUID` | `string` | The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18). |

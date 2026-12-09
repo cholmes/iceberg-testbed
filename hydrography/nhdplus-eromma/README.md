@@ -2,7 +2,7 @@
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-eromma/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
-Modelled mean annual streamflow and velocity for every flowline, from the Enhanced Runoff Method, in six successive versions of the estimate.
+Modelled mean annual streamflow and velocity for every in-network flowline, 1,871,527 of the 1,943,065, from the Enhanced Runoff Method, in six successive versions of the estimate.
 
 1,871,527 rows. Produced by [U.S. Geological Survey](https://www.usgs.gov/national-hydrography). The data starts at 2025-02-01 and has no stated end; the current snapshot was committed 2026-12-09.
 
@@ -47,7 +47,7 @@ Every description below was read from [pubs.usgs.gov: sir20255031.pdf](https://p
 
 | Column | Type | What it holds |
 | --- | --- | --- |
-| `NHDPlusID` | `long` | The flowline this row of modeled runoff and streamflow estimates (EROM) describes; joins one-to-one to nhd-flowline. |
+| `NHDPlusID` | `long` | The flowline this row of modeled runoff and streamflow estimates (EROM) describes: one row per in-network flowline, joining to nhd-flowline on NHDPlusID. A flowline with InNetwork=0 has no row here. |
 | `QAMA` | `double` | Mean annual flow estimated from catchment runoff alone (EROM step 1, before any adjustment). |
 | `VAMA` | `double` | Mean annual flow velocity corresponding to QAMA, from the Jobson (1996) method. |
 | `QIncrAMA` | `double` | The incremental (this catchment's own) contribution to QAMA, before accumulation downstream. |
@@ -115,3 +115,14 @@ The model publishes its own accuracy check as data. `QFMA` is the flow computed 
 ## Sources
 
 - [Moore and others, 2025, User's Guide for the NHDPlus HR, table 17 (NHDPlusEROMMA)](https://doi.org/10.3133/sir20255031). Defines every Q, V and QIncr column and the stage each letter stands for.
+
+<!-- claim-check: Every EROM row matches a flowline, and 71,538 flowlines have no EROM row.
+WITH f AS (
+  SELECT "NHDPlusID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table')
+), e AS (
+  SELECT "NHDPlusID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-eromma/table')
+)
+SELECT (SELECT count(*) FROM e WHERE "NHDPlusID" NOT IN (SELECT "NHDPlusID" FROM f)) AS erom_without_flowline,
+       (SELECT count(*) FROM f WHERE "NHDPlusID" NOT IN (SELECT "NHDPlusID" FROM e)) AS flowlines_without_erom
+HAVING erom_without_flowline <> 0 OR flowlines_without_erom <> 71538;
+-->

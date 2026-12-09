@@ -14,7 +14,7 @@ The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the join keys
 
 Most of a drainage network eventually reaches the sea. In the south east of region 18 much of it does not: the Amargosa drains into Death Valley, the Mojave into a dry lake, and smaller washes into their own basins. NHDPlus marks each of those terminations with a sink point, so that the flow-direction grid has somewhere to send the water and the catchment delineation has an outlet to work towards.
 
-`PurpCode` says why a sink is there, and the mixture tells you something about the terrain: a karst sinkhole is a different kind of ending from a playa, and a HU12 centroid is not a hydrologic feature at all but a processing device.
+`PurpCode` says why a sink is there, and the mixture tells you something about the terrain: 27,302 are simply where the mapped network ends, 1,925 are playas, 17 are closed lakes, 3 are topographic depressions, and 18 are HU12 reference points, which are not hydrologic features at all but a processing device. The domain's karst-sinkhole code does not occur in region 18.
 
 This table is reachable two ways. Through the group's static Iceberg REST catalog at `https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest`, namespace `nhdplus_hr`, which is how the joins below are written; or on its own, by handing [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-sink/table/metadata/d76951b7-6bb3-4787-bbd1-d536fbe31140.metadata.json) to a reader that takes one. Neither needs a credential.
 
@@ -116,7 +116,7 @@ The collection's own `keywords`: `single-snapshot`, `points`, `medium`, `califor
 
 ## Known limitations
 
-- A sink's catchment is in `nhdplus-catchment` with `SourceFC = 'NHDPlusSink'`, 1,865 rows. Joining this table to `nhd-flowline` on `NHDPlusID` matches nothing, by design: a sink is where there is no flowline.
+- A sink's catchment is in `nhdplus-catchment` with `SourceFC = 'NHDPlusSink'`, 1,865 rows. Joining this table to `nhd-flowline` on `NHDPlusID` matches 27,302 of the 29,270 sinks: every `PurpCode = 'SE'` sink carries the identifier of the flowline whose network ends there. The other 1,968, the playas, closed lakes, depressions and HU12 points, match no flowline. The claim check below is that split.
 - `FeatureID` is stored as DOUBLE in the source and was left as DOUBLE here, unlike `NHDPlusID`, which was cast to BIGINT after checking every row. Comparing a `FeatureID` for equality is comparing floating point.
 - This is region 18 only, so a sink here is a termination within California's hydrologic boundary, not necessarily a termination of the national network.
 
@@ -128,8 +128,24 @@ The collection's own `keywords`: `single-snapshot`, `points`, `medium`, `califor
 ## Uses this data does not support
 
 - Treating a sink as a physical feature. Most are a modelling decision recorded as a point, and `PurpCode` says which kind.
-- Expecting a sink to join to a flowline. It does not; sinks are where the network stops.
+- Reading the flowline a sink joins to as the sink's outlet. Most sinks share an `NHDPlusID` with the flowline whose network ends there, but the sink is the termination, not a reach the water flows on into.
 
 ## Sources
 
 - [Moore and others, 2025, User's Guide for the NHDPlus HR, tables 8 and 30](https://doi.org/10.3133/sir20255031). Table 8 is the NHDPlusSink feature class; table 30 is the PurpCode domain.
+
+<!-- claim-check: 27,302 sinks carry a flowline's NHDPlusID and are exactly the SE sinks; the other 1,968 match no flowline.
+WITH s AS (
+  SELECT "NHDPlusID", "PurpCode" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-sink/table')
+), f AS (
+  SELECT DISTINCT "NHDPlusID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table')
+), j AS (
+  SELECT s."PurpCode" AS purpose, f."NHDPlusID" IS NOT NULL AS matched
+  FROM s LEFT JOIN f USING ("NHDPlusID")
+)
+SELECT count(*) FILTER (WHERE matched) AS matched_sinks,
+       count(*) FILTER (WHERE matched AND purpose <> 'SE') AS matched_not_se,
+       count(*) FILTER (WHERE NOT matched AND purpose = 'SE') AS se_unmatched
+FROM j
+HAVING matched_sinks <> 27302 OR matched_not_se <> 0 OR se_unmatched <> 0;
+-->
