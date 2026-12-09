@@ -27,9 +27,9 @@ def test_collection_path_sits_beside_the_table():
     assert layout.collection_path("airports-edits") == "standalone/airports-edits/collection.json"
 
 
-def test_every_table_is_in_one_group_named_standalone():
-    assert {layout.group_of(n) for n in layout.table_names()} == {"standalone"}
-    assert len(layout.table_names()) == 13
+def test_every_table_is_in_one_of_the_two_groups():
+    assert {layout.group_of(n) for n in layout.table_names()} == {"standalone", "hydrography"}
+    assert len(layout.table_names()) == 28
 
 
 def test_is_versioned_comes_from_the_flag_not_the_group_name():

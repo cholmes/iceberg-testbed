@@ -5,7 +5,21 @@
   "groups": {
     "standalone": {
       "title": "Standalone tables",
+      "namespace": "testbed",
       "description": "Independent tables, each exercising one reader case. Ten were converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY; three were written by DuckDB through a small local REST catalog so they could gain a snapshot history. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and three coordinate reference systems. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it every day, without rewriting any file it has already published."
+    },
+    "hydrography": {
+      "title": "Hydrography: NHDPlus HR for California",
+      "namespace": "nhdplus_hr",
+      "iceberg_rest": true,
+      "semantic_model": "nhdplus-hr.osi.yaml",
+      "license": "public-domain",
+      "temporal": ["2025-02-01T00:00:00Z", null],
+      "providers": [
+        {"name": "U.S. Geological Survey", "roles": ["producer", "licensor"],
+         "url": "https://www.usgs.gov/national-hydrography"}
+      ],
+      "description": "Fifteen tables from USGS NHDPlus High Resolution for hydrologic region 18 (California), published so that one `ATTACH` reaches all of them and the joins between them are written down. Eleven carry geometry in EPSG:4269; four are attribute tables with none. A static tree of JSON files under `iceberg-rest/` answers the read endpoints of the Iceberg REST catalog protocol, so a client attaches to plain object storage with no credentials and no running service. The keys and the relations are recorded in one Apache Ossie semantic model and summarised on each collection."
     }
   },
   "wild": [
@@ -215,6 +229,186 @@
         ]
       },
       "tiles_note": "They hold the mirror's most recent detections, which overlap this table's window but are not the same rows."
+    },
+    {
+      "name": "nhd-flowline",
+      "group": "hydrography",
+      "source_layer": "NHDFlowline",
+      "keywords": [
+        "lines",
+        "large",
+        "california"
+      ],
+      "tests": "1,943,065 flowline segments: the largest geometry table in the group, and the one most other tables join against."
+    },
+    {
+      "name": "nhdplus-catchment",
+      "group": "hydrography",
+      "source_layer": "NHDPlusCatchment",
+      "keywords": [
+        "polygons",
+        "large",
+        "california"
+      ],
+      "tests": "1,829,200 catchment polygons, one per flowline, joined to it by COMID."
+    },
+    {
+      "name": "nhd-waterbody",
+      "group": "hydrography",
+      "source_layer": "NHDWaterbody",
+      "keywords": [
+        "polygons",
+        "medium",
+        "california"
+      ],
+      "tests": "112,407 lake and reservoir polygons."
+    },
+    {
+      "name": "nhd-area",
+      "group": "hydrography",
+      "source_layer": "NHDArea",
+      "keywords": [
+        "polygons",
+        "medium",
+        "california"
+      ],
+      "tests": "13,245 polygons for areal water features too wide to draw as a flowline, such as braided streams and inundation areas."
+    },
+    {
+      "name": "nhdplus-sink",
+      "group": "hydrography",
+      "source_layer": "NHDPlusSink",
+      "keywords": [
+        "points",
+        "medium",
+        "california"
+      ],
+      "tests": "29,270 points marking where a flow network terminates without reaching a flowline, such as a sinkhole or terminal basin."
+    },
+    {
+      "name": "nhdplus-flowline-vaa",
+      "group": "hydrography",
+      "no_geometry": true,
+      "source_layer": "NHDPlusFlowlineVAA",
+      "keywords": [
+        "no-geometry",
+        "large",
+        "attribute-table",
+        "california"
+      ],
+      "tests": "1,871,527 rows of value-added attributes (stream order, slope, mean annual flow) keyed by COMID, with no geometry of its own: a client must join it to nhd-flowline to map it."
+    },
+    {
+      "name": "nhdplus-flow",
+      "group": "hydrography",
+      "no_geometry": true,
+      "source_layer": "NHDPlusFlow",
+      "keywords": [
+        "no-geometry",
+        "large",
+        "attribute-table",
+        "network",
+        "california"
+      ],
+      "tests": "2,726,386 rows of the upstream/downstream flow network between flowlines, with no geometry: the largest attribute-only table in the group."
+    },
+    {
+      "name": "nhdplus-eromma",
+      "group": "hydrography",
+      "no_geometry": true,
+      "source_layer": "NHDPlusEROMMA",
+      "keywords": [
+        "no-geometry",
+        "large",
+        "attribute-table",
+        "california"
+      ],
+      "tests": "1,871,527 rows of modeled runoff and streamflow estimates (EROM) keyed by COMID, with no geometry."
+    },
+    {
+      "name": "nhd-fcode",
+      "group": "hydrography",
+      "no_geometry": true,
+      "source_layer": "NHDFCode",
+      "keywords": [
+        "no-geometry",
+        "tiny",
+        "attribute-table",
+        "lookup-table"
+      ],
+      "tests": "122 rows: the lookup table decoding every FCode used elsewhere in the group into a feature type and description."
+    },
+    {
+      "name": "wbd-hu2",
+      "group": "hydrography",
+      "source_layer": "WBDHU2",
+      "keywords": [
+        "polygons",
+        "tiny",
+        "watershed-boundary",
+        "california"
+      ],
+      "tests": "3 region-level watershed boundary polygons, the coarsest level of the WBD hierarchy."
+    },
+    {
+      "name": "wbd-hu4",
+      "group": "hydrography",
+      "source_layer": "WBDHU4",
+      "keywords": [
+        "polygons",
+        "tiny",
+        "watershed-boundary",
+        "california"
+      ],
+      "tests": "13 subregion watershed boundary polygons."
+    },
+    {
+      "name": "wbd-hu6",
+      "group": "hydrography",
+      "source_layer": "WBDHU6",
+      "keywords": [
+        "polygons",
+        "tiny",
+        "watershed-boundary",
+        "california"
+      ],
+      "tests": "19 basin watershed boundary polygons."
+    },
+    {
+      "name": "wbd-hu8",
+      "group": "hydrography",
+      "source_layer": "WBDHU8",
+      "keywords": [
+        "polygons",
+        "small",
+        "watershed-boundary",
+        "california"
+      ],
+      "tests": "131 subbasin watershed boundary polygons."
+    },
+    {
+      "name": "wbd-hu10",
+      "group": "hydrography",
+      "source_layer": "WBDHU10",
+      "keywords": [
+        "polygons",
+        "small",
+        "watershed-boundary",
+        "california"
+      ],
+      "tests": "1,024 watershed boundary polygons."
+    },
+    {
+      "name": "wbd-hu12",
+      "group": "hydrography",
+      "source_layer": "WBDHU12",
+      "keywords": [
+        "polygons",
+        "medium",
+        "watershed-boundary",
+        "california"
+      ],
+      "tests": "4,453 subwatershed boundary polygons, the finest level of the WBD hierarchy in this group."
     }
   ]
 }

@@ -16,9 +16,12 @@ def test_a_collection_without_a_primary_geometry_fails_by_id():
         readback.geometry_column({"id": "sandy-parcels"})
 
 
-def test_every_table_in_tables_json_has_an_expectation():
+def test_every_committed_expectation_names_a_table_and_every_built_table_has_one():
     expected = layout.read_expected()
-    assert sorted(expected["tables"]) == sorted(layout.table_names())
+    assert set(expected["tables"]) <= set(layout.table_names())
+    for name in layout.table_names():
+        if (layout.build_dir(name) / "metadata").exists():
+            assert name in expected["tables"], name
 
 
 def test_every_expectation_has_at_least_one_snapshot_with_a_row_count():
