@@ -45,6 +45,19 @@ import range_server  # noqa: E402
 
 KEYS_FILE = "keys.json"
 
+
+def rehearsal_dir(group: str) -> Path:
+    """Where a local rehearsal renders: beside the publishable tree, never into it.
+
+    ``serve`` renders against ``http://127.0.0.1:<port>``, so its output
+    must not land in the directory ``scripts/publish.py`` uploads from --
+    one rehearsal there and the next ``--catalog`` upload would publish a
+    tree full of localhost URLs. This is a local build path, composed here
+    rather than in ``layout.py``, which only composes published paths.
+    """
+    build = layout.catalog_build_dir(group)
+    return build.with_name(build.name + "-rehearsal")
+
 ENDPOINTS: list[str] = [
     "GET /v1/{prefix}/namespaces",
     "GET /v1/{prefix}/namespaces/{namespace}",
@@ -200,16 +213,26 @@ def _under(value: object, prefix: str) -> bool:
     return isinstance(value, str) and (value == prefix or value.startswith(prefix + "/"))
 
 
-def _check_urls(problems: list[str], where: str, value: object) -> None:
+def _check_urls(problems: list[str], where: str, value: object, root: str | None = None) -> None:
+    """Flag a localhost or ``file://`` URL anywhere nested in a rendered body.
+
+    With ``root`` ``None`` -- the published tree -- every such URL is a
+    problem. With a ``root`` given, the tree was rendered for a local
+    rehearsal against that root, so a URL under it is exactly what belongs
+    there and is allowed; a localhost or ``file://`` URL pointing anywhere
+    else is still caught.
+    """
     if isinstance(value, str):
         if value.startswith("http://127.0.0.1") or value.startswith("file://"):
+            if root is not None and _under(value, root):
+                return
             problems.append(f"{where}: disallowed URL left in a rendered body -> {value}")
     elif isinstance(value, dict):
         for k, v in value.items():
-            _check_urls(problems, f"{where}.{k}", v)
+            _check_urls(problems, f"{where}.{k}", v, root)
     elif isinstance(value, list):
         for i, v in enumerate(value):
-            _check_urls(problems, f"{where}[{i}]", v)
+            _check_urls(problems, f"{where}[{i}]", v, root)
 
 
 def _check_under_root(problems: list[str], where: str, value: object, expected_location: str) -> None:
@@ -230,9 +253,29 @@ def _check_under_root(problems: list[str], where: str, value: object, expected_l
             _check_under_root(problems, f"{where}[{i}]", v, expected_location)
 
 
-def verify_tree(group: str, *, dest: Path | None = None, root: str | None = None) -> list[str]:
+def verify_tree(
+    group: str,
+    *,
+    dest: Path | None = None,
+    root: str | None = None,
+    tables_dir: Path | None = None,
+) -> list[str]:
+    """Problems with the rendered tree under ``dest``, one line each.
+
+    Besides the shape of each body, every load-table body is compared with
+    the table it describes under ``tables_dir`` (defaulting as ``render``'s
+    does): its ``metadata-location``, ``table-uuid`` and
+    ``current-snapshot-id`` must be the ones the table on disk has now.
+    Without that, a body rendered before its table was rebuilt verifies
+    clean and then serves an old snapshot. A table with no directory under
+    ``tables_dir`` is itself a problem: a tree cannot be verified against
+    nothing.
+    """
+    import build_catalog  # local: keeps duckdb/fastavro off this module's import path
+
     _require_rest_catalog(group)
     dest = Path(dest) if dest is not None else layout.catalog_build_dir(group)
+    tables_dir = Path(tables_dir) if tables_dir is not None else (layout.REPO / "build" / "tables")
     tables = layout.tables_in_group(group)
     if not tables:
         return []  # same guard as keys(): nothing to verify, nothing to crash on
@@ -266,7 +309,7 @@ def verify_tree(group: str, *, dest: Path | None = None, root: str | None = None
             problems.append(f"{key}: body is not a JSON object")
             continue
         bodies[key] = body
-        _check_urls(problems, key, body)
+        _check_urls(problems, key, body, root)
 
     # Scan every OTHER body the tree carries too (not just the expected
     # keys), so a stray response is still checked for a disallowed URL.
@@ -281,7 +324,7 @@ def verify_tree(group: str, *, dest: Path | None = None, root: str | None = None
             body = json.loads(path.read_text())
         except json.JSONDecodeError:
             continue
-        _check_urls(problems, key, body)
+        _check_urls(problems, key, body, root)
 
     config_key = "v1/config"
     if config_key in bodies:
@@ -318,6 +361,29 @@ def verify_tree(group: str, *, dest: Path | None = None, root: str | None = None
             )
         _check_under_root(problems, f"{key}.metadata", metadata, expected_location)
 
+        # The body against the table it describes: a body rendered before
+        # the table was rebuilt is well-formed and wrong.
+        table_dir = tables_dir / name
+        if not (table_dir / "metadata").is_dir():
+            problems.append(
+                f"{key}: no table directory for {name} at {table_dir}, "
+                f"so this body cannot be verified against it"
+            )
+        else:
+            disk_name, disk = build_catalog.current_metadata(table_dir)
+            disk_metadata_location = f"{expected_location}/metadata/{disk_name}"
+            if metadata_location != disk_metadata_location:
+                problems.append(
+                    f"{key}: metadata-location {metadata_location!r} is not {name}'s "
+                    f"current {disk_metadata_location!r} -- re-render the tree"
+                )
+            for field in ("table-uuid", "current-snapshot-id"):
+                if metadata.get(field) != disk.get(field):
+                    problems.append(
+                        f"{key}: metadata[{field!r}] is {metadata.get(field)!r}, but {name} "
+                        f"on disk has {disk.get(field)!r} -- re-render the tree"
+                    )
+
         if "current-snapshot-id" in metadata and "snapshots" in metadata:
             snapshot_ids = {
                 s.get("snapshot-id") for s in metadata["snapshots"] if isinstance(s, dict)
@@ -351,7 +417,9 @@ def serve(
     port = port or range_server.free_port()
     base = f"http://127.0.0.1:{port}"
     root = root or base
-    dest = Path(dest) if dest is not None else layout.catalog_build_dir(group)
+    # Not layout.catalog_build_dir(group): that is what publish uploads from,
+    # and this render stamps every URL with `base`. See rehearsal_dir.
+    dest = Path(dest) if dest is not None else rehearsal_dir(group)
     tables_dir = Path(tables_dir) if tables_dir is not None else (layout.REPO / "build" / "tables")
 
     key_map = render(group, dest=dest, root=root, tables=tables, tables_dir=tables_dir)

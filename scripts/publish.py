@@ -309,6 +309,14 @@ def _catalog_key_map(group: str) -> dict[str, str]:
 def upload_catalog_tree(group: str, *, dry_run: bool = False) -> list[str]:
     """Upload the group's rendered Iceberg REST catalog tree.
 
+    The tree is verified first -- in a dry run too -- with
+    `static_catalog.verify_tree(group)` against the published root, and a
+    `SystemExit` listing every problem refuses the upload. That is what
+    turns a stale `keys.json` (a key with no file rendered for it, or a
+    load-table key for a table no longer in the group) and a body rendered
+    before its table was rebuilt into named errors rather than a `KeyError`
+    or a silently published old snapshot.
+
     Order: each table's load-table response first, one per table in
     `layout.tables_in_group(group)` order, then the list-tables response,
     then the namespace, then the namespaces listing, then `v1/config` last
@@ -319,6 +327,14 @@ def upload_catalog_tree(group: str, *, dry_run: bool = False) -> list[str]:
     """
     build_dir = layout.catalog_build_dir(group)
     key_map = _catalog_key_map(group)
+
+    problems = static_catalog.verify_tree(group)
+    if problems:
+        raise SystemExit(
+            f"{group}: the rendered catalog tree under {build_dir} does not verify; "
+            f"re-render it before uploading:\n"
+            + "\n".join(f"  {p}" for p in problems)
+        )
 
     all_keys = static_catalog.keys(group, layout.tables_in_group(group))
     listing_keys, table_keys = all_keys[:4], all_keys[4:]

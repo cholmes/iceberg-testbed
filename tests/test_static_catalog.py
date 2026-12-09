@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -47,24 +48,52 @@ def _fixture_metadata(name: str, location: str) -> dict:
     }
 
 
-def fixture_tables(tmp_path, *, location=None):
+def fixture_tables(tmp_path, *, location=None, root=None):
     """Write one hand-made ``<name>/metadata/v1.metadata.json`` per hydrography
-    table under ``tmp_path / "tables"`` and return that directory."""
+    table under ``tmp_path / "tables"`` and return that directory.
+
+    ``location`` pins the same location on every table (for the relocation
+    guard); ``root`` gives each table its own location under that root, as a
+    local rehearsal's tables have.
+    """
     tables_dir = tmp_path / "tables"
     for name in layout.tables_in_group("hydrography"):
         meta_dir = tables_dir / name / "metadata"
         meta_dir.mkdir(parents=True)
-        doc = _fixture_metadata(name, location or layout.table_location(name))
+        doc = _fixture_metadata(name, location or layout.table_location(name, root=root))
         (meta_dir / "v1.metadata.json").write_text(json.dumps(doc))
     return tables_dir
 
 
-def render_fixture(tmp_path, *, tables=None):
+def tree(tmp_path):
+    """Where ``render_fixture`` renders: a subdirectory, not ``tmp_path`` itself.
+
+    ``render`` removes and recreates its ``dest``, so the fixture tables
+    cannot sit under it -- and the verifier now reads them.
+    """
+    return tmp_path / "tree"
+
+
+def render_fixture(tmp_path, *, tables=None, root=None):
     return static_catalog.render(
         "hydrography",
-        dest=tmp_path,
-        tables_dir=fixture_tables(tmp_path),
+        dest=tree(tmp_path),
+        root=root,
+        tables_dir=fixture_tables(tmp_path, root=root),
         tables=tables or layout.tables_in_group("hydrography"),
+    )
+
+
+def verify_fixture(tmp_path, **kwargs):
+    """``verify_tree`` against the fixture tree AND the fixture tables.
+
+    Never the real ``build/tables``: these bodies describe hand-made
+    metadata, and since the verifier compares each body with the table it
+    describes, it has to be pointed at the same fixtures ``render_fixture``
+    read.
+    """
+    return static_catalog.verify_tree(
+        "hydrography", dest=tree(tmp_path), tables_dir=tmp_path / "tables", **kwargs
     )
 
 
@@ -98,7 +127,7 @@ def test_verify_tree_does_not_crash_on_a_group_with_no_tables(tmp_path, monkeypa
     # Minor finding 3: keys() already guards an empty table list; verify_tree
     # must do the same instead of indexing tables[0].
     monkeypatch.setattr(layout, "tables_in_group", lambda group, cfg=None: [])
-    assert static_catalog.verify_tree("hydrography", dest=tmp_path) == []
+    assert verify_fixture(tmp_path) == []
 
 
 def test_the_config_response_carries_the_two_mandatory_objects_and_no_prefix():
@@ -110,20 +139,20 @@ def test_the_config_response_carries_the_two_mandatory_objects_and_no_prefix():
 
 def test_verify_reports_a_config_body_that_sets_a_prefix(tmp_path):
     keys = render_fixture(tmp_path)
-    path = tmp_path / keys["v1/config"]
+    path = tree(tmp_path) / keys["v1/config"]
     body = json.loads(path.read_text())
     body["overrides"]["prefix"] = "sdi"
     path.write_text(json.dumps(body))
-    assert any("prefix" in p for p in static_catalog.verify_tree("hydrography", dest=tmp_path))
+    assert any("prefix" in p for p in verify_fixture(tmp_path))
 
 
 def test_verify_reports_a_load_table_body_missing_a_required_metadata_key(tmp_path):
     keys = render_fixture(tmp_path)
-    path = tmp_path / keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]
+    path = tree(tmp_path) / keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]
     body = json.loads(path.read_text())
     del body["metadata"]["current-snapshot-id"]
     path.write_text(json.dumps(body))
-    problems = static_catalog.verify_tree("hydrography", dest=tmp_path)
+    problems = verify_fixture(tmp_path)
     assert any("current-snapshot-id" in p for p in problems)
 
 
@@ -167,7 +196,7 @@ def test_three_keys_are_both_an_object_and_a_prefix(tmp_path):
     assert set(both) == {"v1/namespaces", "v1/namespaces/nhdplus_hr",
                          "v1/namespaces/nhdplus_hr/tables"}
     for k in both:
-        assert (tmp_path / keys[k]).is_file()
+        assert (tree(tmp_path) / keys[k]).is_file()
 
 
 def test_rendering_refuses_a_table_relocated_somewhere_else(tmp_path):
@@ -180,10 +209,10 @@ def test_rendering_refuses_a_table_relocated_somewhere_else(tmp_path):
 
 def test_verify_reports_a_localhost_url_left_in_a_rendered_body(tmp_path):
     keys = render_fixture(tmp_path)
-    body = json.loads((tmp_path / keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]).read_text())
+    body = json.loads((tree(tmp_path) / keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]).read_text())
     body["metadata-location"] = "http://127.0.0.1:8123/hydrography/nhd-fcode/table/metadata/v1.json"
-    (tmp_path / keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]).write_text(json.dumps(body))
-    problems = static_catalog.verify_tree("hydrography", dest=tmp_path)
+    (tree(tmp_path) / keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]).write_text(json.dumps(body))
+    problems = verify_fixture(tmp_path)
     assert any("127.0.0.1" in p for p in problems)
 
 
@@ -192,11 +221,11 @@ def test_verify_reports_a_file_url_left_in_a_rendered_body(tmp_path):
     # tables recording file:///.../build/warehouse-hydro/... locations.
     keys = render_fixture(tmp_path)
     key = "v1/namespaces/nhdplus_hr/tables/nhd_fcode"
-    path = tmp_path / keys[key]
+    path = tree(tmp_path) / keys[key]
     body = json.loads(path.read_text())
     body["metadata"]["location"] = "file:///Users/x/build/warehouse-hydro/nhd-fcode/table"
     path.write_text(json.dumps(body))
-    problems = static_catalog.verify_tree("hydrography", dest=tmp_path)
+    problems = verify_fixture(tmp_path)
     assert any("file://" in p for p in problems)
 
 
@@ -205,19 +234,19 @@ def test_verify_reports_a_manifest_list_outside_the_published_root(tmp_path):
     # metadata["snapshots"][0]["manifest-list"] points somewhere else.
     keys = render_fixture(tmp_path)
     key = "v1/namespaces/nhdplus_hr/tables/nhd_fcode"
-    path = tmp_path / keys[key]
+    path = tree(tmp_path) / keys[key]
     body = json.loads(path.read_text())
     assert body["metadata"]["location"] == layout.table_location("nhd-fcode")
     body["metadata"]["snapshots"][0]["manifest-list"] = "https://example.com/elsewhere/snap-1.avro"
     path.write_text(json.dumps(body))
-    problems = static_catalog.verify_tree("hydrography", dest=tmp_path)
+    problems = verify_fixture(tmp_path)
     assert any("manifest-list" in p or "elsewhere" in p for p in problems)
 
 
 def test_verify_reports_a_missing_key(tmp_path):
     keys = render_fixture(tmp_path)
-    (tmp_path / keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]).unlink()
-    problems = static_catalog.verify_tree("hydrography", dest=tmp_path)
+    (tree(tmp_path) / keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]).unlink()
+    problems = verify_fixture(tmp_path)
     assert len(problems) >= 1
     assert any("nhd_fcode" in p for p in problems)
 
@@ -225,14 +254,122 @@ def test_verify_reports_a_missing_key(tmp_path):
 def test_verify_reports_a_table_with_no_load_table_key(tmp_path):
     # render one table, then verify against the whole 15-table group
     render_fixture(tmp_path, tables=["nhd-fcode"])
-    problems = static_catalog.verify_tree("hydrography", dest=tmp_path)
+    problems = verify_fixture(tmp_path)
     assert any("nhd_flowline" in p for p in problems)
     assert len(problems) == 14        # one per table in the group that was not rendered
 
 
 def test_verify_is_silent_on_a_good_tree(tmp_path):
     render_fixture(tmp_path)
-    assert static_catalog.verify_tree("hydrography", dest=tmp_path) == []
+    assert verify_fixture(tmp_path) == []
+
+
+# ------------------------------------------- a rehearsal renders beside, not in
+def test_serve_with_no_dest_leaves_the_publishable_tree_untouched(tmp_path, monkeypatch):
+    """Final review item 2: `serve` renders `http://127.0.0.1` URLs, so its
+    default destination must not be the directory `publish.py` uploads from."""
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    publishable = layout.catalog_build_dir("hydrography")
+    publishable.mkdir(parents=True)
+    (publishable / static_catalog.KEYS_FILE).write_text('{"published": "tree"}')
+
+    seen = {}
+
+    def fake_render(group, *, dest=None, root=None, tables=None, tables_dir=None):
+        seen["dest"] = dest
+        Path(dest).mkdir(parents=True, exist_ok=True)
+        return {}
+
+    monkeypatch.setattr(static_catalog, "render", fake_render)
+    with static_catalog.serve("hydrography") as base:
+        assert base.startswith("http://127.0.0.1:")
+
+    assert seen["dest"] == static_catalog.rehearsal_dir("hydrography")
+    assert seen["dest"] != publishable
+    assert publishable.parent == seen["dest"].parent      # beside it
+    assert (publishable / static_catalog.KEYS_FILE).read_text() == '{"published": "tree"}'
+    assert sorted(p.name for p in publishable.iterdir()) == [static_catalog.KEYS_FILE]
+
+
+# --------------------------------------------------- the URL rule is root-aware
+def test_a_rehearsal_tree_verifies_clean_against_its_own_local_root(tmp_path):
+    """Final review item 3: with a `root` given, a URL under it belongs there."""
+    root = "http://127.0.0.1:8123"
+    render_fixture(tmp_path, root=root)
+    assert verify_fixture(tmp_path, root=root) == []
+
+
+def test_a_localhost_url_outside_the_rehearsal_root_is_still_caught(tmp_path):
+    root = "http://127.0.0.1:8123"
+    keys = render_fixture(tmp_path, root=root)
+    key = "v1/namespaces/nhdplus_hr/tables/nhd_fcode"
+    path = tree(tmp_path) / keys[key]
+    body = json.loads(path.read_text())
+    body["metadata"]["snapshots"][0]["manifest-list"] = (
+        "http://127.0.0.1:9999/elsewhere/snap-1.avro"
+    )
+    path.write_text(json.dumps(body))
+    problems = verify_fixture(tmp_path, root=root)
+    assert any("127.0.0.1:9999" in p for p in problems)
+
+
+def test_a_file_url_is_still_caught_during_a_rehearsal(tmp_path):
+    root = "http://127.0.0.1:8123"
+    keys = render_fixture(tmp_path, root=root)
+    key = "v1/namespaces/nhdplus_hr/tables/nhd_fcode"
+    path = tree(tmp_path) / keys[key]
+    body = json.loads(path.read_text())
+    body["config"] = {"note": "file:///Users/x/build/warehouse-hydro/nhd-fcode/table"}
+    path.write_text(json.dumps(body))
+    assert any("file://" in p for p in verify_fixture(tmp_path, root=root))
+
+
+# ------------------------------- a body is verified against the table it describes
+def test_verify_reports_a_body_rendered_before_the_table_was_rebuilt(tmp_path):
+    """Final review item 4: the stale-snapshot case, reported by table name."""
+    render_fixture(tmp_path)
+    meta = tmp_path / "tables" / "nhd-fcode" / "metadata" / "v1.metadata.json"
+    doc = json.loads(meta.read_text())
+    doc["current-snapshot-id"] = 2
+    doc["snapshots"].append({
+        "snapshot-id": 2,
+        "timestamp-ms": 1,
+        "manifest-list": f"{doc['location']}/metadata/snap-2.avro",
+        "summary": {"operation": "append"},
+    })
+    meta.write_text(json.dumps(doc))
+
+    problems = verify_fixture(tmp_path)
+    assert any("nhd-fcode" in p and "current-snapshot-id" in p for p in problems)
+
+
+def test_verify_reports_a_body_whose_table_uuid_is_not_the_tables_own(tmp_path):
+    render_fixture(tmp_path)
+    meta = tmp_path / "tables" / "nhd-fcode" / "metadata" / "v1.metadata.json"
+    doc = json.loads(meta.read_text())
+    doc["table-uuid"] = "22222222-2222-2222-2222-222222222222"
+    meta.write_text(json.dumps(doc))
+
+    problems = verify_fixture(tmp_path)
+    assert any("nhd-fcode" in p and "table-uuid" in p for p in problems)
+
+
+def test_verify_reports_a_body_pointing_at_a_metadata_file_that_is_not_current(tmp_path):
+    keys = render_fixture(tmp_path)
+    meta_dir = tmp_path / "tables" / "nhd-fcode" / "metadata"
+    (meta_dir / "v1.metadata.json").rename(meta_dir / "v2.metadata.json")
+
+    problems = verify_fixture(tmp_path)
+    assert any("nhd-fcode" in p and "v2.metadata.json" in p for p in problems)
+    assert keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]
+
+
+def test_verify_reports_a_table_that_is_not_on_disk_at_all(tmp_path):
+    render_fixture(tmp_path)
+    shutil.rmtree(tmp_path / "tables" / "nhd-fcode")
+
+    problems = verify_fixture(tmp_path)
+    assert any("nhd-fcode" in p for p in problems)
 
 
 @pytest.mark.skipif(not (layout.build_dir("nhd-fcode") / "metadata").exists(),
