@@ -227,6 +227,10 @@ def check_joins(
     One relation's query raising becomes a failure line naming that
     relation and the error; the remaining relations still run -- it is
     counted, never silently skipped.
+
+    Having checked nothing is itself a failure line naming the group: a
+    relations block with no ``relations`` key, or an empty one, would
+    otherwise attach, check zero relations and report OK.
     """
     uri = layout.catalog_base(group, root=root)
     try:
@@ -252,6 +256,12 @@ def check_joins(
         status = "OK" if expected_count == count else "MISMATCH"
         expected_display = f"{expected_count:,}" if expected_count is not None else "?"
         print(f"{rel['name']:30s} count {count:>10,} expected {expected_display:>10} {status}")
+
+    if checked == 0:
+        failures.append(
+            f"{group}: no relations were checked; "
+            f"scripts/relations.json declares none for this group"
+        )
 
     failures.extend(diff_joins(expected_joins, observed))
     return failures, checked

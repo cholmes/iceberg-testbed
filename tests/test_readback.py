@@ -270,6 +270,28 @@ def test_a_failed_attach_is_a_failure_not_a_skip(monkeypatch):
     assert checked == 0
 
 
+def test_checking_zero_relations_is_a_failure_naming_the_group(monkeypatch):
+    """Final review item 10: a relations block with no `relations` key attaches,
+    checks nothing and must never read as OK."""
+    class Attached:
+        def execute(self, sql):
+            return self
+
+        def fetchone(self):
+            raise AssertionError("no relation should have been queried")
+
+    monkeypatch.setattr(relations, "group", lambda group: {"tables": {}})
+    monkeypatch.setattr(readback, "read_joins", lambda expected: {})
+
+    failures, checked = readback.check_joins(
+        Attached(), "hydrography", expected=layout.read_expected()
+    )
+
+    assert checked == 0
+    assert len(failures) == 1
+    assert "hydrography" in failures[0]
+
+
 def test_every_relation_has_a_committed_expected_count():
     joins = readback.read_joins(layout.read_expected())
     names = [r["name"] for r in relations.group("hydrography")["relations"]]
