@@ -655,7 +655,12 @@ def upload_catalog_tree(group: str, *, dry_run: bool = False) -> list[str]:
 
 
 def upload_group_extras(group: str, *, dry_run: bool = False) -> list[str]:
-    """Upload the group's semantic model and, for each spatial table, its tiles.
+    """Upload the group's semantic model and, for each collection, its own tiles.
+
+    Only the collections `layout.has_own_visuals()` names have tiles to
+    upload: one that borrows its visuals from the collection it was
+    converted from has nothing here, because nothing of it is ours to
+    publish. Only a group with a semantic model has one of those.
 
     Any of these not present on disk is skipped (one `skip` line each)
     rather than failing: tiles are generated separately from the tables
@@ -670,14 +675,13 @@ def upload_group_extras(group: str, *, dry_run: bool = False) -> list[str]:
     root = layout.s3_root()
     keys: list[str] = []
 
-    rel = layout.semantic_model_path(group)
-    dest = _upload_local_extra(rel, root=root, dry_run=dry_run)
-    if dest is not None:
-        keys.append(dest)
+    if layout.config()["groups"][group].get("semantic_model"):
+        rel = layout.semantic_model_path(group)
+        dest = _upload_local_extra(rel, root=root, dry_run=dry_run)
+        if dest is not None:
+            keys.append(dest)
 
-    for name in layout.tables_in_group(group):
-        if not layout.is_spatial(name):
-            continue
+    for name in layout.own_visual_names(group):
         for kind in ("pmtiles", "style", "thumbnail"):
             rel = layout.tiles_path(name, kind)
             dest = _upload_local_extra(rel, root=root, dry_run=dry_run)

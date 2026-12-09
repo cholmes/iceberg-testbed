@@ -1397,3 +1397,51 @@ def test_main_exits_0_when_compare_finds_nothing(tmp_path, monkeypatch):
 
     rc = publish.main(["--table", "t", "--compare"])
     assert rc == 0
+
+
+# ------------------------------------------------------- the standalone group
+# Thirteen collections, six of which now have tiles, a style and a thumbnail
+# of their own, and no semantic model: the group is published from upstream
+# tables this repository converts, and the model is a hydrography artifact.
+
+
+def test_a_group_with_no_semantic_model_uploads_only_its_own_visuals(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    # Every standalone collection's three files on disk, including the ones
+    # that borrow their visuals and must not be published.
+    for name in layout.tables_in_group("standalone"):
+        if not layout.is_spatial(name):
+            continue
+        for kind in ("pmtiles", "style", "thumbnail"):
+            _touch(tmp_path / layout.tiles_path(name, kind))
+
+    monkeypatch.setattr(publish, "_extras_should_skip", lambda local, url: (False, "fixture"))
+    monkeypatch.setattr(publish.subprocess, "run", lambda cmd, **kw: _ok())
+
+    keys = publish.upload_group_extras("standalone", dry_run=True)
+
+    own = layout.own_visual_names("standalone")
+    assert len(own) == 6
+    assert len(keys) == 3 * len(own)
+    for name in own:
+        assert sum(1 for k in keys if f"/{name}" in k or k.endswith(f"{name}.pmtiles")) >= 1
+    for name in layout.tables_in_group("standalone"):
+        if name in own:
+            continue
+        assert not any(f"standalone/{name}/" in k for k in keys), name
+    # The semantic model is a hydrography artifact. Asking for this group's
+    # is itself an error, which is why the upload has to ask the config
+    # first rather than compose the path and look.
+    assert not any(k.endswith(".yaml") for k in keys)
+    with pytest.raises(SystemExit, match="no semantic model"):
+        layout.semantic_model_path("standalone")
+
+
+def test_the_hydrography_group_still_publishes_its_semantic_model(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_group_extras(tmp_path)
+    monkeypatch.setattr(publish, "_extras_should_skip", lambda local, url: (False, "fixture"))
+    monkeypatch.setattr(publish.subprocess, "run", lambda cmd, **kw: _ok())
+
+    keys = publish.upload_group_extras("hydrography", dry_run=True)
+    assert any(k.endswith(layout.semantic_model_path("hydrography")) for k in keys)

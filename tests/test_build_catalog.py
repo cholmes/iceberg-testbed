@@ -6,6 +6,8 @@ import pytest
 
 import build_catalog
 import layout
+import thumbs
+import visuals
 
 
 def _live_doc():
@@ -141,19 +143,32 @@ def test_the_append_jobs_own_measurement_survives_a_build_with_no_network(monkey
 def test_the_referenced_source_files_keep_their_committed_sizes_too(monkeypatch):
     """The same rule for the source collection's referenced files, whose only
     record of an earlier measurement is the committed document itself.
+
+    No live collection borrows its visuals today -- the one that did was
+    given its own -- so the borrowed assets are generated here rather than
+    read from the committed document.
     """
-    doc = _relocated_live_doc()
-    committed = json.loads(
-        (build_catalog.HERE / layout.collection_path("firms-detections-live")).read_text()
-    )
-    doc["assets"] = {**committed["assets"], "iceberg": doc["assets"]["iceberg"]}
+    monkeypatch.setattr(layout, "has_own_visuals", lambda name, cfg=None: False)
     monkeypatch.setattr(build_catalog, "remote_file_meta", lambda url: {})
+    doc = _relocated_live_doc()
+    borrowed = build_catalog.relocate_live_collection(doc, "firms-detections-live")["assets"]
+    keys = [k for k, a in borrowed.items() if build_catalog._is_visual_asset(a)]
+    assert keys, "the source collection has visuals to borrow"
+
+    # What the last append job would have committed: the same assets, with
+    # the sizes it measured.
+    checksum = "1220" + "cd" * 32
+    doc["assets"] = {
+        **doc["assets"],
+        **{
+            key: {**borrowed[key], "file:size": 100 + index, "file:checksum": checksum}
+            for index, key in enumerate(keys)
+        },
+    }
     out = build_catalog.relocate_live_collection(doc, "firms-detections-live")
-    for key in ("pmtiles", "thumbnail", "style-default"):
-        assert out["assets"][key]["file:size"] == committed["assets"][key]["file:size"]
-    assert out["assets"]["thumbnail"]["file:checksum"] == (
-        committed["assets"]["thumbnail"]["file:checksum"]
-    )
+    for index, key in enumerate(keys):
+        assert out["assets"][key]["file:size"] == 100 + index, key
+        assert out["assets"][key]["file:checksum"] == checksum, key
 
 
 def test_a_fresh_measurement_still_replaces_the_committed_one(monkeypatch):
@@ -1149,9 +1164,9 @@ def test_the_standalone_collections_table_id_does_not_change():
 
 
 def test_regenerating_leaves_the_standalone_collections_byte_identical():
-    # the spec's non-goal: no change to the 13 standalone tables' collections.
-    # `standalone` has a namespace but no iceberg_rest flag, so none of the
-    # catalog or OSI fields reach it.
+    # Regeneration is deterministic: a build on this machine writes the
+    # committed bytes. `standalone` has a namespace but no iceberg_rest
+    # flag, so none of the catalog or OSI fields reach it.
     assert layout.has_rest_catalog("standalone") is False
     for name in layout.tables_in_group("standalone"):
         if layout.is_versioned(name) or not (layout.build_dir(name) / "metadata").exists():
@@ -1544,3 +1559,188 @@ def test_all_31_published_documents_carry_the_four_navigation_targets():
     root = json.loads((layout.REPO / "catalog.json").read_text())
     root_rels = {l["rel"] for l in root["links"]}
     assert {"vcs", "issues", "alternate", "about"} <= root_rels
+
+
+# ---------------------------------------------------------------------------
+# Borrowed visuals, and the six collections that stopped borrowing them.
+#
+# A borrowed asset is a file on somebody else's catalog, and every size or
+# checksum this catalog states about one is a number that goes stale when
+# that somebody republishes -- which is what the two PTL-LIV-002 errors on
+# the FIRMS collections were. The collections whose borrowed visuals did not
+# show this table's rows now carry their own, measured from the files this
+# repository publishes.
+# ---------------------------------------------------------------------------
+
+
+def _local_visual_files(tmp_path, name):
+    """The three files `local_visual_assets` looks for, beside the collection."""
+    collection_dir = tmp_path / layout.collection_dir(name)
+    (collection_dir / "styles").mkdir(parents=True)
+    (collection_dir / f"{name}.pmtiles").write_bytes(b"pm")
+    (collection_dir / "styles" / "default.json").write_text("{}")
+    (collection_dir / f"{name}.thumb.jpg").write_bytes(b"jpg")
+    return collection_dir
+
+
+def test_a_standalone_collection_with_its_own_visuals_registers_them(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    _local_visual_files(tmp_path, "census-blocks-ca")
+
+    assets = build_catalog.local_visual_assets(layout.entry("census-blocks-ca"))
+    assert set(assets) == {"census-blocks-ca-tiles", "styles/default", "thumbnail"}
+    assert assets["census-blocks-ca-tiles"]["href"] == "./census-blocks-ca.pmtiles"
+    assert assets["census-blocks-ca-tiles"]["pmtiles:layers"] == ["census-blocks-ca"]
+    # Measured from the file this repository publishes, which is the point.
+    assert assets["thumbnail"]["file:size"] == 3
+    assert assets["thumbnail"]["file:checksum"].startswith("1220")
+
+
+def test_the_tiles_description_says_what_the_archive_holds_and_at_which_zooms(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    _local_visual_files(tmp_path, "firms-detections-2025")
+
+    said = build_catalog.local_visual_assets(layout.entry("firms-detections-2025"))
+    tiles = said["firms-detections-2025-tiles"]["description"]
+    assert "zoom 0 to 6" in tiles
+    assert "1-in-20 sample" in tiles, "a sampled archive must say so"
+    assert "58,352,900" in tiles
+    assert "tippecanoe" in tiles
+
+
+def test_the_thumbnail_description_credits_the_basemap_and_says_where_it_is_framed(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    _local_visual_files(tmp_path, "mangrove-extent-annual")
+
+    thumbnail = build_catalog.local_visual_assets(
+        layout.entry("mangrove-extent-annual")
+    )["thumbnail"]["description"]
+    assert "Esri World Light Gray" in thumbnail
+    assert "Sundarbans" in thumbnail
+
+
+def test_the_style_asset_is_titled_and_described_by_the_module_that_wrote_it(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    _local_visual_files(tmp_path, "airports-edits")
+
+    style = build_catalog.local_visual_assets(layout.entry("airports-edits"))["styles/default"]
+    assert style["title"].startswith("Edited aerodromes by class")
+    assert style["description"] == visuals.legend("airports-edits")
+
+
+def test_a_collection_that_still_borrows_gets_no_local_assets(tmp_path, monkeypatch):
+    """Every one of the seven borrowing collections, not just one of them."""
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    borrowing = [
+        n for n in layout.tables_in_group("standalone") if not layout.has_own_visuals(n)
+    ]
+    assert len(borrowing) == 7
+    for name in borrowing:
+        _local_visual_files(tmp_path, name)
+        assert build_catalog.local_visual_assets(layout.entry(name)) == {}
+
+
+@needs_tables
+def test_a_collection_with_its_own_visuals_references_no_borrowed_file(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    _local_visual_files(tmp_path, "census-blocks-ca")
+
+    doc, _ = build_catalog.build_collection(layout.entry("census-blocks-ca"))
+    remote = [
+        (key, asset["href"]) for key, asset in doc["assets"].items()
+        if not asset["href"].startswith("./")
+    ]
+    # The iceberg asset is the table's own metadata.json, in this bucket.
+    assert [key for key, _ in remote] == ["iceberg"]
+    assert remote[0][1].startswith(layout.published_root())
+    # And nothing left behind from when it borrowed: no second tileset, no
+    # five borrowed styles.
+    assert [k for k in doc["assets"] if "style" in k] == ["styles/default"]
+
+
+@needs_tables
+def test_a_borrowing_collection_still_references_the_sources_visuals(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    doc, _ = build_catalog.build_collection(layout.entry("ch-aerodromes"))
+    borrowed = [a["href"] for a in doc["assets"].values() if not a["href"].startswith("./")]
+    assert any("ch-foca-aerodromes" in href for href in borrowed)
+
+
+def test_the_tables_own_title_wins_over_the_sources():
+    """Two collections converted from one source collection cannot share a title."""
+    source = {"title": "Active Fire Detections (MODIS and VIIRS)"}
+    assert build_catalog.table_title("firms-detections-2025", source) == (
+        "Active Fire Detections, 2025 (MODIS and VIIRS)"
+    )
+    assert build_catalog.table_title("firms-detections-live", source) == (
+        "Active Fire Detections, snapshots appended daily (MODIS and VIIRS)"
+    )
+    # A collection that is the whole of its source keeps the source's title.
+    assert build_catalog.table_title("ch-aerodromes", {"title": "Aerodromes"}) == "Aerodromes"
+    # And with no source and no title of its own, the name.
+    assert build_catalog.table_title("ch-aerodromes") == "ch-aerodromes"
+
+
+def test_no_two_collections_in_the_catalog_share_a_title():
+    titles = {}
+    for name in layout.table_names():
+        committed = json.loads((layout.REPO / layout.collection_path(name)).read_text())
+        titles.setdefault(committed["title"], []).append(name)
+    shared = {t: n for t, n in titles.items() if len(n) > 1}
+    assert shared == {}, f"collections that cannot be told apart in a listing: {shared}"
+
+
+def test_every_thumbnail_description_credits_the_basemap_it_was_drawn_over(
+    tmp_path, monkeypatch
+):
+    """The terms allow the image to be published with attribution, so the
+    attribution travels with the image, in the asset that carries it."""
+    monkeypatch.setattr(build_catalog, "HERE", tmp_path)
+    for name in layout.own_visual_names():
+        _local_visual_files(tmp_path, name)
+        said = build_catalog.local_visual_assets(layout.entry(name))["thumbnail"]
+        assert thumbs.BASEMAP_CREDIT in said["description"], name
+        assert "Esri World Light Gray" in said["description"], name
+
+
+def test_the_live_collection_keeps_what_the_append_job_wrote_and_nothing_it_borrowed():
+    """The live table's collection is relocated, never rebuilt: a local build
+    has only the seed rows and would roll the last append back. But the
+    visuals are this build's -- the collection was given its own tiles, and
+    the borrowed assets the last append wrote must not survive that."""
+    committed = json.loads(
+        (layout.REPO / layout.collection_path("firms-detections-live")).read_text()
+    )
+    moved = build_catalog.relocate_live_collection(committed, "firms-detections-live")
+
+    # The append job's facts, untouched.
+    for field in ("table:row_count", "extent", "iceberg:current_snapshot_id", "updated"):
+        assert moved[field] == committed[field], field
+
+    # This build's title and visuals.
+    assert moved["title"] == layout.entry("firms-detections-live")["title"]
+    hrefs = {key: a["href"] for key, a in moved["assets"].items()}
+    assert all(
+        href.startswith("./") or key == "iceberg" for key, href in hrefs.items()
+    ), f"a borrowed asset survived: {hrefs}"
+    assert "firms-detections-live-tiles" in moved["assets"]
+
+
+def test_a_live_collection_that_borrowed_would_keep_borrowing():
+    """The branch above is `has_own_visuals`, not "live": a live collection
+    with no visuals of its own still references its source's."""
+    committed = json.loads(
+        (layout.REPO / layout.collection_path("firms-detections-live")).read_text()
+    )
+    assert layout.has_own_visuals("firms-detections-live")
+    assert build_catalog._is_visual_asset(
+        {"type": "application/vnd.pmtiles"}
+    )
+    assert build_catalog._is_visual_asset({"roles": ["thumbnail"]})
+    assert not build_catalog._is_visual_asset(committed["assets"]["iceberg"])

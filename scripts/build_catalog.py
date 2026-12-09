@@ -34,11 +34,12 @@ import fastavro
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import columns as column_descriptions  # noqa: E402
 import hydro_source  # noqa: E402
-import hydro_styles  # noqa: E402
 import file_meta  # noqa: E402
 from file_meta import local_file_meta, multihash, rfc3339  # noqa: E402
 import layout  # noqa: E402
 import relations  # noqa: E402
+import thumbs  # noqa: E402
+import visuals  # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent
 
@@ -551,9 +552,24 @@ def catalog_table(name: str) -> str:
     return layout.table_id(name).split(".")[-1]
 
 
-def table_title(name: str) -> str:
-    """The collection title for a table with no source collection to take one from."""
-    return layout.entry(name).get("title") or name
+def table_title(name: str, source: dict | None = None) -> str:
+    """The collection's title.
+
+    A `title` on the table's own `tables.json` entry wins: it is this
+    catalog's statement about what the table holds, and for a table that is
+    one partition, one year or one region of its source collection the
+    source's own title is the wrong one -- two collections converted from the
+    same source would otherwise carry the same title and be impossible to
+    tell apart in a listing. Failing that, the source collection's title, and
+    failing that (the hydrography group, which has no source collection) the
+    name.
+    """
+    own = layout.entry(name).get("title")
+    if own:
+        return own
+    if source is not None:
+        return source.get("title", name)
+    return name
 
 
 def invalid_geometry_count(name: str) -> tuple[int, int] | None:
@@ -789,20 +805,24 @@ def no_geometry_paragraph(name: str) -> str:
     )
 
 
-def local_visual_assets(entry: dict) -> dict:
+def local_visual_assets(entry: dict, source: dict | None = None) -> dict:
     """The tiles, style and thumbnail cut from this table, where they exist on disk.
 
     Unlike `source_visual_assets`, these were made from this table's own rows,
-    so each `href` is relative to the collection. A file that is not in the
-    working tree is simply absent: the PMTiles and thumbnails are published to
-    the bucket but gitignored.
+    so each `href` is relative to the collection -- and every size and
+    checksum below is measured from the file this repository publishes, which
+    is the whole point: a number about our own bytes cannot go stale when
+    somebody else republishes theirs.
 
-    Only a group whose tiles this repo cuts itself has any, so a stray local
-    file under `standalone/` can never reach one of those 13 collections.
+    A file that is not in the working tree is simply absent: the PMTiles and
+    thumbnails are published to the bucket but gitignored.
+
+    Only a collection `layout.has_own_visuals()` names has any, so a stray
+    local file under a borrowing collection's directory can never reach it.
     """
     name = entry["name"]
-    title = table_title(name)
-    if not layout.has_rest_catalog(layout.group_of(name)):
+    title = table_title(name, source)
+    if not layout.has_own_visuals(name):
         return {}
     specs = {
         f"{name}-tiles": ("pmtiles", PMTILES_MEDIA_TYPE, ["visual"]),
@@ -810,29 +830,43 @@ def local_visual_assets(entry: dict) -> dict:
         "thumbnail": ("thumbnail", THUMBNAIL_MEDIA_TYPE, ["thumbnail"]),
     }
     # One title and description per kind, so no asset is published nameless.
-    # Built per kind as the loop reaches a file that exists: only a spatial
-    # table has a style, and only a spatial table has a `hydro_styles` entry
-    # to take the style's name and legend from.
+    # Built per kind as the loop reaches a file that exists, and every
+    # sentence about the style or the tiles comes from the spec module that
+    # wrote them, so no description can outlive what it describes.
+    plan = visuals.tiling(name)
+    frame = visuals.framing(name)
+
     def said(kind: str) -> tuple[str, str]:
         if kind == "pmtiles":
+            tool = (
+                "`portolan add --pmtiles`, which drives tippecanoe"
+                if visuals.module_of(name).CUTTER == "portolan"
+                else "tippecanoe"
+            )
+            # What the archive holds, where that is not simply every row:
+            # a reader comparing the tiles with the table has to be told.
+            # "Cut from", not "holds": tippecanoe thins by density at the
+            # zooms where features overlap, so the archive is not a row
+            # count. A plan that tiles only some of the rows says so.
+            holds = plan.get("holds", "It is cut from every row of the table.")
+            minzoom, maxzoom = visuals.tile_zoom(name)
             return (
                 f"{title}: vector tiles",
-                "Vector tiles cut from this table's own rows with "
-                "`portolan add --pmtiles` and tippecanoe.",
+                f"Vector tiles cut from this table's own rows with {tool}, "
+                f"zoom {minzoom} to {maxzoom}. {holds}",
             )
         if kind == "style":
             # The legend in words, from the one module that writes the style,
             # so the description cannot describe colours the style stopped
             # using.
-            return (
-                f"{hydro_styles.SPECS[name]['name']} ({title})",
-                hydro_styles.legend(name),
-            )
+            return (f"{visuals.style_name(name)} ({title})", visuals.legend(name))
+        where = f" Framed on {frame['where']}." if frame.get("where") else ""
         return (
             f"{title}: thumbnail",
             "A still of the default style over this table's own tiles, framed 3:2 "
-            "over a pale street basemap (Esri World Light Gray, "
-            "`https://www.esri.com/en-us/legal/terms/data-attributions`).",
+            f"over a pale street basemap (Esri World Light Gray -- {thumbs.BASEMAP_CREDIT}; "
+            "`https://www.esri.com/en-us/legal/terms/data-attributions`)."
+            + where,
         )
 
     assets = {}
@@ -967,7 +1001,7 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         "stac_version": "1.1.0",
         "stac_extensions": [PORTOLAN_EXT, ICEBERG_EXT, TABLE_EXT, PROJ_EXT],
         "id": name,
-        "title": source.get("title", name) if source else table_title(name),
+        "title": table_title(name, source),
         "description": "\n\n".join(parts),
         "keywords": [layout.group_of(name), layout.history_keyword(name), *entry["keywords"]],
         "license": source.get("license", "other") if source else group_license(group),
@@ -1072,9 +1106,13 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
         collection["links"].extend(related_links)
         collection["description"] += "\n\n" + relation_prose
 
-    if source is not None:
+    if source is not None and not layout.has_own_visuals(name):
+        # Borrowed visuals, referenced in place. A collection whose own tiles
+        # this catalog cuts takes none of them: two tilesets of the same
+        # table would leave a reader to guess which one is the data, and the
+        # borrowed one is the one whose bytes somebody else republishes.
         collection["assets"].update(source_visual_assets(entry, source, source_url))
-    collection["assets"].update(local_visual_assets(entry))
+    collection["assets"].update(local_visual_assets(entry, source))
     collection["links"].extend(pmtiles_links(collection))
     if any(link["rel"] == "pmtiles" for link in collection["links"]):
         # The extension that defines the rel, declared wherever the rel is used.
@@ -1110,6 +1148,19 @@ def _with_source_description(said_here: str, asset: dict) -> str:
     return f"{said_here} {theirs}" if theirs else said_here
 
 
+def _is_visual_asset(asset: dict) -> bool:
+    """Is this asset a tileset, a style or a thumbnail?
+
+    The one test for "a picture of the data", used both to pick the assets
+    worth borrowing from a source collection and to clear the ones a live
+    collection carried before this build.
+    """
+    return (
+        asset.get("type") in (PMTILES_MEDIA_TYPE, STYLE_MEDIA_TYPE)
+        or "thumbnail" in (asset.get("roles") or [])
+    )
+
+
 def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
     """The source collection's PMTiles, styles and thumbnail, referenced in place.
 
@@ -1117,8 +1168,13 @@ def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
     collection, which also keeps the styles working: a Portolan style names
     its tiles relative to itself (`pmtiles://../x.pmtiles`).
 
-    The tiles were cut from the source collection, not from this table, so
-    where the two hold different rows `tiles_note` in tables.json says how.
+    The tiles were cut from the source collection, not from this table. All
+    seven collections that still borrow hold exactly the rows their source's
+    tiles show; `tiles_note` in tables.json is here for a difference small
+    enough to state in a sentence, and no collection uses it today. A
+    difference big enough that the picture is of other data is not a note --
+    the six collections that had one were given `own_visuals` and tiles cut
+    from their own rows instead.
 
     Nothing about the file's own bytes is copied either: `file:size` and
     `file:checksum` are re-measured against the rewritten href, because a
@@ -1132,7 +1188,7 @@ def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
     for key, asset in source.get("assets", {}).items():
         media_type = asset.get("type", "")
         roles = list(asset.get("roles", []))
-        if media_type not in (PMTILES_MEDIA_TYPE, STYLE_MEDIA_TYPE) and "thumbnail" not in roles:
+        if not _is_visual_asset(asset):
             continue
         copied = dict(asset)
         copied["href"] = urljoin(source_url, asset["href"])
@@ -1439,11 +1495,22 @@ def relocate_live_collection(doc: dict, name: str) -> dict:
         for field in ("file:size", "file:checksum"):
             iceberg.pop(field, None)
     iceberg.update(measured)
-    out["assets"] = {**doc["assets"], "iceberg": iceberg}
-    if source is not None:
+    # The visuals are this build's, whoever they belong to: a collection
+    # that has since been given its own tiles must not keep the borrowed
+    # assets the last append wrote, and a borrowed asset must not keep a
+    # size the source has since changed. Everything else the append job
+    # wrote is carried over untouched.
+    out["assets"] = {
+        key: value for key, value in doc["assets"].items() if not _is_visual_asset(value)
+    }
+    out["assets"]["iceberg"] = iceberg
+    if layout.has_own_visuals(name):
+        out["assets"].update(local_visual_assets(entry, source))
+    elif source is not None:
         out["assets"].update(
             _keep_unmeasurable(source_visual_assets(entry, source, source_url), doc["assets"])
         )
+    out["title"] = table_title(name, source)
 
     out["providers"] = provider_list(
         source.get("providers", []) if source else group_config.get("providers", [])
