@@ -4,19 +4,22 @@ A STAC catalog of **static Apache Iceberg v3 tables with native geometry
 columns**, built to test Iceberg support in
 [Portolan](https://www.portolan-sdi.org/) and in browser clients.
 
-Every table is real published data, converted from GeoParquet and hosted on
+Every table is real public data, converted from GeoParquet and hosted on
 [Source Cooperative](https://source.coop/portolan-mirrors/iceberg-testbed).
-There is no catalog server. A client needs one URL, the table's
-`metadata.json`, and reads everything else by HTTP range request.
+The status note below says which groups are there today. There is no catalog
+server. A client needs one URL, the table's `metadata.json`, and reads
+everything else by HTTP range request.
 
 It is the companion of the [wild Zarr testbed](https://github.com/cholmes/zarr-testbed).
 That one describes other people's stores. This one had to make its own data,
 because geospatial Iceberg tables that a browser can reach are still rare.
 
-> **Status, 2026-12-04.** All 13 tables are published and read back correctly
-> with DuckDB `iceberg_scan` over HTTPS, the versioned ones at every snapshot.
-> Browser outcomes are not measured yet. [`STATUS.md`](STATUS.md) has the last
-> liveness check.
+> **Status, 2026-12-09.** The 13 `standalone` tables are published and read
+> back correctly with DuckDB `iceberg_scan` over HTTPS, the versioned ones at
+> every snapshot. The 15 `hydrography` tables and their catalog tree are built
+> and checked locally but not published yet, so the attach recipe below does
+> not answer yet. Browser outcomes are not measured yet.
+> [`STATUS.md`](STATUS.md) has the last liveness check.
 
 **The catalog:**
 
@@ -56,7 +59,7 @@ second writer: DuckDB.
 | Group | Tables | Written by |
 | ----- | -----: | ---------- |
 | [`standalone`](standalone/catalog.json) | 13 | `gpio convert iceberg` (10 tables), which uses DuckDB's catalog-free `COPY ... (FORMAT iceberg)`, and DuckDB through a small REST catalog in this repository, then relocated (3 tables) |
-| [`hydrography`](hydrography/catalog.json) | 15 | `gpio convert iceberg` (11 tables) and DuckDB through the same REST catalog in this repository (4 tables), then relocated |
+| [`hydrography`](hydrography/catalog.json) | 15 | `gpio convert iceberg` (11 tables), and DuckDB through the same REST catalog in this repository, then relocated (4 tables) |
 | fixtures (external link) | 7 | iceberg-go, by Colton Loftus |
 
 The `standalone` tables are unrelated to each other and each is read from its
@@ -65,9 +68,11 @@ also have a static Iceberg REST catalog in front of them that one `ATTACH`
 reaches with no credentials.
 
 [`TABLES.md`](TABLES.md) has the measured facts for every table: rows, data
-files, row groups, size, CRS, geometry types and snapshots.
+files, row groups, size, CRS, geometry types and snapshots. It covers the 13
+`standalone` tables today; the `hydrography` rows arrive with that group's
+publish, when `scripts/build_catalog.py` next writes the file.
 
-### The tables
+### The standalone tables
 
 | Table | Rows | Size | What it tests |
 | ----- | ---: | ---: | ------------- |
@@ -183,9 +188,9 @@ carry geometry bounds.
 ### Tiles and styles
 
 Every `standalone` collection also carries the PMTiles, the styles and the
-thumbnail of the collection it came from. They are referenced in place on the source catalog,
-not copied, so the styles keep working: a Portolan style names its tiles
-relative to itself.
+thumbnail of the collection it came from. They are referenced in place on the
+source catalog, not copied, so the styles keep working: a Portolan style names
+its tiles relative to itself.
 
 This gives each table a styled reference to compare an Iceberg read against.
 For eight tables the tiles show the same features as the table. For five they
@@ -215,8 +220,8 @@ needs chiitiler, which imports `node:sqlite` and so needs Node 24.12 or newer,
 and `node --version` on the machine that built this reports v22.23.2.
 
 Each `hydrography` collection's `styles/default.json` is committed to this
-repository. The PMTiles and the thumbnails are not: they are published to the
-bucket and git-ignored here, like the tables themselves.
+repository. The PMTiles and the thumbnails are not: they are uploaded to the
+bucket and git-ignored, never committed, like the tables themselves.
 
 ## Where the data lives
 
@@ -276,10 +281,14 @@ copy this layout should pick that path once, for the same reason.
 
 ## Attaching to the catalog
 
+The `hydrography` group is not published yet, so the URI below does not answer
+yet; the tree is rendered and checked locally, and this section describes what
+it will serve.
+
 The 15 `hydrography` tables are fronted by a tree of JSON files that answers
-the Iceberg REST Catalog protocol's read endpoints. Nothing runs: every
-response body is an object in the bucket, rendered once by
-`scripts/static_catalog.py --render hydrography`.
+the Iceberg REST Catalog protocol's read endpoints. Nothing runs: each response
+body is one stored object, rendered once by
+`scripts/static_catalog.py --render hydrography` and uploaded as it is.
 
 ```
 hydrography/
@@ -428,7 +437,8 @@ Four things about this are worth knowing before copying it:
   `"patternProperties": {"^(?!table:)": {}}` with
   `"additionalProperties": false`.
 - **No relationship field was invented.** The
-  [STAC OSI extension](https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json)
+  [STAC OSI extension](https://github.com/portolan-sdi/stac-osi-extension)
+  (schema `https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json`)
   defines
   `osi:version`, `osi:semantic_model_href`, `osi:metrics` and an experimental
   `osi:spatial`, and nothing for relationships; its README routes
@@ -527,7 +537,7 @@ SOURCES=scripts/sources-hydro.tsv IN_DIR=build/hydro/prepared PRESORTED=1 script
 uv run --no-project --with "duckdb==2.0.1" python scripts/build_hydro_attribute_tables.py
 
 # 5. The PMTiles, style and thumbnail for each of the 11 spatial collections.
-uv run --no-project python scripts/hydro_tiles.py
+uv run --no-project --with "duckdb==2.0.1" python scripts/hydro_tiles.py
 
 # 6. The semantic model, and the REST catalog tree.
 uv run --no-project --with pyyaml python scripts/semantic_model.py hydrography
@@ -607,9 +617,11 @@ uv run --no-project python scripts/publish.py --compare --catalog hydrography
 
 ## Scope
 
-Vector tables served as static files and read without a catalog service. Four
-of the 28 tables have no geometry column, and they are here because the other
-tables in their group join to them. No running catalog service: the
+Vector tables served as static files and read without a catalog service. The
+13 `standalone` tables are published and checked over HTTPS; the 15
+`hydrography` tables are built and checked locally and not published yet. Four
+of the 15 have no geometry column, and they are here because the other tables
+in their group join to them. No running catalog service: the
 `hydrography` group's Iceberg REST catalog is a tree of pre-rendered JSON
 objects answering the protocol's read endpoints, and nothing can be written
 through it. No partitioned tables yet (DuckDB's catalog-free writer ignores
