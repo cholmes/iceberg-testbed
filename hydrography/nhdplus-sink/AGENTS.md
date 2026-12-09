@@ -48,7 +48,7 @@ SELECT s."PurpCode", s."StatusFlag", round(c."AreaSqKm", 3) AS catchment_sq_km
 FROM hydro.nhdplus_hr.nhdplus_sink s
 JOIN hydro.nhdplus_hr.nhdplus_catchment c
   ON c."NHDPlusID" = s."NHDPlusID" AND c."SourceFC" = 'NHDPlusSink'
-ORDER BY catchment_sq_km DESC
+ORDER BY catchment_sq_km DESC, s."NHDPlusID", s."GridCode", c."GridCode"
 LIMIT 5;
 ```
 
@@ -64,8 +64,8 @@ It was converted to exercise `single-snapshot`, `points`, `medium`, `california`
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `nhdplus-sink-tiles` | visual | [NHDPlus HR sinks, hydrologic region 18 (California): vector tiles](./nhdplus-sink.pmtiles) | 1.0 MB |
-| `styles/default` | style, default | [NHDPlus HR sinks, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 463 B |
-| `thumbnail` | thumbnail | [NHDPlus HR sinks, hydrologic region 18 (California): thumbnail](./nhdplus-sink.thumb.jpg) | 28.4 kB |
+| `styles/default` | style, default | [Sinks by purpose code (NHDPlus HR sinks, hydrologic region 18 (California))](./styles/default.json) | 2.4 kB |
+| `thumbnail` | thumbnail | [NHDPlus HR sinks, hydrologic region 18 (California): thumbnail](./nhdplus-sink.thumb.jpg) | 74.9 kB |
 
 ## Related collections
 

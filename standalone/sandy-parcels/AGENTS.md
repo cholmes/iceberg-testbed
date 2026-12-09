@@ -33,7 +33,7 @@ SELECT "Property_Type_Simple_Desc" AS kind, count(*) AS parcels
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/sandy-parcels/table')
 WHERE "Property_Type_Simple_Desc" IN ('Multi-Housing', 'Condos', 'Land')
 GROUP BY 1
-ORDER BY 2 DESC;
+ORDER BY 2 DESC, 1;
 ```
 
 Returns 3 rows; the first is kind = Condos, parcels = 5747.

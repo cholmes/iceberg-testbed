@@ -22,7 +22,7 @@ This table is reachable two ways. Through the group's static Iceberg REST catalo
 
 ### Five named reaches
 
-Reads one row group of one data file: the metadata says which file, the file's footer says which row group, and only those bytes move.
+Ordered by the key, so every reader gets the same five rows: a `LIMIT` with nothing to order by answers with whichever rows the parallel scan finished first. Three columns and the key move; the geometry does not.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
@@ -34,10 +34,11 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 SELECT "GNIS_Name", "ReachCode", round("LengthKM", 3) AS length_km
 FROM hydro.nhdplus_hr.nhd_flowline
 WHERE "GNIS_Name" IS NOT NULL
+ORDER BY "NHDPlusID"
 LIMIT 5;
 ```
 
-Returns 5 rows; the first is GNIS_Name = Eagle Creek, ReachCode = 18040010003765, length_km = 0.129.
+Returns 5 rows; the first is GNIS_Name = Dominguez Channel, ReachCode = 18070106050924, length_km = 10.182.
 
 ## Schema
 

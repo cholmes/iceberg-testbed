@@ -66,7 +66,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT icao, name, round(ourairports_distance_m, 1) AS metres_apart
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table')
 WHERE ourairports_match = 'icao code'
-ORDER BY ourairports_distance_m DESC
+ORDER BY ourairports_distance_m DESC, icao
 LIMIT 3;
 ```
 

@@ -35,7 +35,7 @@ SELECT c."Description", count(*) AS features
 FROM hydro.nhdplus_hr.nhd_area a
 JOIN hydro.nhdplus_hr.nhd_fcode c ON c."FCode" = a."FCode"
 GROUP BY 1
-ORDER BY features DESC
+ORDER BY features DESC, 1
 LIMIT 5;
 ```
 

@@ -33,7 +33,7 @@ SELECT "FLD_ZONE", count(*) AS polygons,
        count(*) FILTER (WHERE "STATIC_BFE" = -9999) AS bfe_sentinel
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table')
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 
@@ -50,7 +50,7 @@ SELECT "SFHA_TF", count(*) AS polygons,
        round(sum(ST_Area(geometry)) / 43560.0) AS acres
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table')
 GROUP BY 1
-ORDER BY acres DESC
+ORDER BY acres DESC, 1
 LIMIT 3;
 ```
 
@@ -67,6 +67,7 @@ SET geometry_always_xy = true;
 SELECT "FLD_ZONE", "STATIC_BFE", "V_DATUM", "LEN_UNIT"
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table')
 WHERE ST_Contains(geometry, ST_Transform(ST_Point(-73.402518, 40.644598), 'OGC:CRS84', 'EPSG:2263'))
+ORDER BY "OBJECTID"
 LIMIT 3;
 ```
 

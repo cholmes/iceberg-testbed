@@ -32,7 +32,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT "shapeType", count(*) AS rows, count(*) FILTER (WHERE "shapeName" IS NULL) AS unnamed
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 
@@ -49,7 +49,7 @@ SELECT "shapeGroup", count(*) AS units
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
 WHERE "shapeType" = 'ADM2'
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 
@@ -66,7 +66,7 @@ SELECT "shapeGroup", count(*) AS unnamed_units
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm2/table')
 WHERE "shapeName" IS NULL
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 

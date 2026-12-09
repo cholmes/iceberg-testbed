@@ -34,7 +34,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 SELECT "SourceFC", count(*) AS catchments
 FROM hydro.nhdplus_hr.nhdplus_catchment
 GROUP BY 1
-ORDER BY catchments DESC;
+ORDER BY catchments DESC, 1;
 ```
 
 Returns 2 rows; the first is SourceFC = NHDPlusBurnLineEvent, catchments = 1827335.

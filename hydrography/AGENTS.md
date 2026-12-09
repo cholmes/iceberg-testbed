@@ -45,7 +45,7 @@ JOIN hydro.nhdplus_hr.wbd_hu8 w
   ON SUBSTRING(f."ReachCode", 1, 8) = w."HUC8"
 WHERE v."StreamOrde" >= 5
 GROUP BY 1
-ORDER BY km_of_stream DESC
+ORDER BY km_of_stream DESC, 1
 LIMIT 5;
 ```
 

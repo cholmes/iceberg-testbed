@@ -23,7 +23,7 @@ Returns 2290.
 
 ### Find five rows in a 58 million row table
 
-The largest table in the catalog. The predicate is on a column the table is ordered by, so row-group statistics skip most of the file, and the limit stops the scan as soon as five rows match. Counting a whole day instead reads every matching row group and takes about 50 seconds, which is the difference an early stop makes.
+The largest table in the catalog. The predicate is on a column the table is ordered by, so row-group statistics skip most of the file and only one day's row groups are read. The `ORDER BY` covers every column selected, which is what lets this state a result: dropping it would return whichever five rows the parallel scan reached first, and those differ from run to run.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
@@ -31,10 +31,11 @@ INSTALL iceberg; LOAD iceberg;
 SELECT acq_datetime, satellite, confidence, frp
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table')
 WHERE acq_date = DATE '2025-08-15'
+ORDER BY acq_datetime, satellite, confidence, frp
 LIMIT 5;
 ```
 
-Returns 5 rows; the first is acq_datetime = 2025-08-15 18:11:00, satellite = NOAA-21, confidence = n, frp = 5.98.
+Returns 5 rows; the first is acq_datetime = 2025-08-15 00:04:00, satellite = Terra, confidence = 65, frp = 10.7.
 
 ## What will surprise a client
 

@@ -34,7 +34,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 SELECT "GNIS_Name", round("AreaSqKm", 2) AS area_sq_km
 FROM hydro.nhdplus_hr.nhd_waterbody
 WHERE "GNIS_Name" IS NOT NULL
-ORDER BY area_sq_km DESC
+ORDER BY area_sq_km DESC, "Permanent_Identifier", "NHDPlusID"
 LIMIT 5;
 ```
 

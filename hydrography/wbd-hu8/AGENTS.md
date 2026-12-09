@@ -54,7 +54,7 @@ SELECT b."Name" AS subbasin, count(*) AS waterbodies
 FROM hydro.nhdplus_hr.nhd_waterbody w
 JOIN hydro.nhdplus_hr.wbd_hu8 b ON SUBSTRING(w."ReachCode", 1, 8) = b."HUC8"
 GROUP BY 1
-ORDER BY waterbodies DESC
+ORDER BY waterbodies DESC, 1
 LIMIT 5;
 ```
 
@@ -70,8 +70,8 @@ It was converted to exercise `single-snapshot`, `polygons`, `small`, `watershed-
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `wbd-hu8-tiles` | visual | [Watershed Boundary Dataset HU8 subbasins, region 18 (California): vector tiles](./wbd-hu8.pmtiles) | 4.1 MB |
-| `styles/default` | style, default | [Watershed Boundary Dataset HU8 subbasins, region 18 (California): default MapLibre style](./styles/default.json) | 454 B |
-| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU8 subbasins, region 18 (California): thumbnail](./wbd-hu8.thumb.jpg) | 20.1 kB |
+| `styles/default` | style, default | [Subbasin boundaries by area (Watershed Boundary Dataset HU8 subbasins, region 18 (California))](./styles/default.json) | 1.2 kB |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU8 subbasins, region 18 (California): thumbnail](./wbd-hu8.thumb.jpg) | 71.8 kB |
 
 ## Related collections
 

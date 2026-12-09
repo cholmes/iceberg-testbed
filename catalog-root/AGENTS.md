@@ -21,7 +21,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 
 SELECT "Name", "HUC2", round("AreaSqKm") AS area_sq_km
 FROM hydro.nhdplus_hr.wbd_hu2
-ORDER BY area_sq_km DESC;
+ORDER BY area_sq_km DESC, "HUC2";
 ```
 
 Returns 3 rows; the first is Name = Pacific Northwest Region, HUC2 = 17, area_sq_km = 836517.0.

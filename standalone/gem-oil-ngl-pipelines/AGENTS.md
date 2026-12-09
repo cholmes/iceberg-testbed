@@ -32,7 +32,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT status, count(*) AS projects, count(geometry) AS with_route
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 
@@ -48,7 +48,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT pipeline_name, capacity, capacity_units, round(capacity_boed) AS boe_per_day
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
 WHERE capacity_boed IS NOT NULL
-ORDER BY capacity_boed DESC
+ORDER BY capacity_boed DESC, project_id
 LIMIT 3;
 ```
 
@@ -64,7 +64,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT crosses_border, count(*) AS projects, max(last_updated) AS newest_update
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 3;
 ```
 

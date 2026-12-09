@@ -34,7 +34,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 SELECT "PurpCode", count(*) AS sinks
 FROM hydro.nhdplus_hr.nhdplus_sink
 GROUP BY 1
-ORDER BY sinks DESC
+ORDER BY sinks DESC, 1
 LIMIT 5;
 ```
 

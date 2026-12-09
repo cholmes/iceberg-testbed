@@ -54,7 +54,7 @@ SELECT c."Description", count(*) AS waterbodies
 FROM hydro.nhdplus_hr.nhd_waterbody w
 JOIN hydro.nhdplus_hr.nhd_fcode c ON c."FCode" = w."FCode"
 GROUP BY 1
-ORDER BY waterbodies DESC
+ORDER BY waterbodies DESC, 1
 LIMIT 5;
 ```
 
@@ -70,8 +70,8 @@ It was converted to exercise `single-snapshot`, `polygons`, `medium`, `californi
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `nhd-waterbody-tiles` | visual | [NHD waterbodies, hydrologic region 18 (California): vector tiles](./nhd-waterbody.pmtiles) | 51.7 MB |
-| `styles/default` | style, default | [NHD waterbodies, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 472 B |
-| `thumbnail` | thumbnail | [NHD waterbodies, hydrologic region 18 (California): thumbnail](./nhd-waterbody.thumb.jpg) | 15.4 kB |
+| `styles/default` | style, default | [Water bodies by type (NHD waterbodies, hydrologic region 18 (California))](./styles/default.json) | 1.5 kB |
+| `thumbnail` | thumbnail | [NHD waterbodies, hydrologic region 18 (California): thumbnail](./nhd-waterbody.thumb.jpg) | 123.6 kB |
 
 ## Related collections
 

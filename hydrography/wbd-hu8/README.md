@@ -33,7 +33,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 
 SELECT "HUC8", "Name", round("AreaSqKm") AS area_sq_km
 FROM hydro.nhdplus_hr.wbd_hu8
-ORDER BY area_sq_km DESC
+ORDER BY area_sq_km DESC, "HUC8"
 LIMIT 5;
 ```
 

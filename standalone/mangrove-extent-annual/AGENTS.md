@@ -32,6 +32,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT year, count(*) AS polygons, count(DISTINCT cntry_id) AS countries
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table')
 GROUP BY 1
+ORDER BY 1
 LIMIT 5;
 ```
 
@@ -47,7 +48,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT cntry_name, count(*) AS polygons
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table')
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 3;
 ```
 

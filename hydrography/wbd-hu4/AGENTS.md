@@ -60,7 +60,7 @@ SELECT u."Name" AS subregion, count(*) AS flowlines
 FROM hydro.nhdplus_hr.nhd_flowline f
 JOIN hydro.nhdplus_hr.wbd_hu4 u ON u."HUC4" = f."VPUID"
 GROUP BY 1
-ORDER BY flowlines DESC
+ORDER BY flowlines DESC, 1
 LIMIT 5;
 ```
 
@@ -76,8 +76,8 @@ It was converted to exercise `single-snapshot`, `polygons`, `tiny`, `watershed-b
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `wbd-hu4-tiles` | visual | [Watershed Boundary Dataset HU4 subregions, region 18 (California): vector tiles](./wbd-hu4.pmtiles) | 2.8 MB |
-| `styles/default` | style, default | [Watershed Boundary Dataset HU4 subregions, region 18 (California): default MapLibre style](./styles/default.json) | 454 B |
-| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU4 subregions, region 18 (California): thumbnail](./wbd-hu4.thumb.jpg) | 14.4 kB |
+| `styles/default` | style, default | [Subregion boundaries by area (Watershed Boundary Dataset HU4 subregions, region 18 (California))](./styles/default.json) | 1.2 kB |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU4 subregions, region 18 (California): thumbnail](./wbd-hu4.thumb.jpg) | 49.5 kB |
 
 ## Related collections
 

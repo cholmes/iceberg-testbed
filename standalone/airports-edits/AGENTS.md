@@ -35,7 +35,7 @@ SELECT region, count(*) AS rows, count(military) AS military_flagged,
        count(surface) AS surface_known
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table')
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 
@@ -51,7 +51,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT coalesce(military, 'not tagged') AS military, count(*) AS rows
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table')
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 
@@ -68,7 +68,7 @@ SELECT coalesce(military, 'not tagged') AS military, count(*) AS rows
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table',
                   snapshot_from_id => 2604579925901461413)
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 
@@ -85,7 +85,7 @@ SELECT region, count(*) AS rows, min(reviewed_on) AS reviewed
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table')
 WHERE review_note IS NOT NULL
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 3;
 ```
 

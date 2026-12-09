@@ -51,15 +51,16 @@ WITH reach AS (
   SELECT "NHDPlusID", "GNIS_Name"
   FROM hydro.nhdplus_hr.nhd_flowline
   WHERE "GNIS_Name" = 'Cache Creek'
+  ORDER BY "NHDPlusID"
   LIMIT 3
 )
 SELECT r."GNIS_Name", c."SourceFC", round(c."AreaSqKm", 4) AS area_sq_km
 FROM reach r
 JOIN hydro.nhdplus_hr.nhdplus_catchment c ON c."NHDPlusID" = r."NHDPlusID"
-ORDER BY area_sq_km DESC;
+ORDER BY area_sq_km DESC, c."NHDPlusID", c."SourceFC", c."GridCode";
 ```
 
-Returns 3 rows; the first is GNIS_Name = Cache Creek, SourceFC = NHDPlusBurnLineEvent, area_sq_km = 0.0781.
+Returns 3 rows; the first is GNIS_Name = Cache Creek, SourceFC = NHDPlusBurnLineEvent, area_sq_km = 3.1198.
 
 ## Why this table is in the catalog
 
@@ -71,7 +72,8 @@ It was converted to exercise `single-snapshot`, `polygons`, `large`, `california
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `nhdplus-catchment-tiles` | visual | [NHDPlus HR catchments, hydrologic region 18 (California): vector tiles](./nhdplus-catchment.pmtiles) | 1,244.8 MB |
-| `styles/default` | style, default | [NHDPlus HR catchments, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 484 B |
+| `styles/default` | style, default | [Catchments by drainage area (NHDPlus HR catchments, hydrologic region 18 (California))](./styles/default.json) | 1.2 kB |
+| `thumbnail` | thumbnail | [NHDPlus HR catchments, hydrologic region 18 (California): thumbnail](./nhdplus-catchment.thumb.jpg) | 490.8 kB |
 
 ## Related collections
 

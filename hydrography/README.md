@@ -49,7 +49,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 
 SELECT "Name", "HUC2", round("AreaSqKm") AS area_sq_km, typeof(geometry) AS geometry_type
 FROM hydro.nhdplus_hr.wbd_hu2
-ORDER BY area_sq_km DESC;
+ORDER BY area_sq_km DESC, "HUC2";
 ```
 
 Returns 3 rows; the first is Name = Pacific Northwest Region, HUC2 = 17, area_sq_km = 836517.0, geometry_type = GEOMETRY('EPSG:4269').
@@ -94,6 +94,7 @@ USGS states the resolution rather than an error figure: every flowline, waterbod
 - [Watershed Boundary Dataset Data Dictionary](https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary)
 - [USGS Techniques and Methods 11-A3, federal guidelines for the WBD](https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf). Where the full HUType and HUMod code tables are, which neither web dictionary gives.
 - [USGS copyrights and credits](https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits). The licence statement: "USGS-authored or produced data and information are considered to be in the U.S. Public Domain."
+- [Esri World Light Gray Canvas](https://www.esri.com/en-us/legal/terms/data-attributions). The pale street basemap under every thumbnail in this group. Credit: Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community. Nothing published here is derived from it; it is context behind the water.
 
 <!-- claim-check: The value-added attributes join to the flowlines one for one: no NHDPlusID appears twice in nhdplus-flowline-vaa.
 SELECT "NHDPlusID", count(*) AS rows_sharing_this_id

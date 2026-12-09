@@ -46,16 +46,18 @@ WITH start AS (
   SELECT "NHDPlusID", "GNIS_Name"
   FROM hydro.nhdplus_hr.nhd_flowline
   WHERE "GNIS_Name" = 'Kings River'
+  ORDER BY "NHDPlusID"
   LIMIT 3
 )
 SELECT s."GNIS_Name" AS reach, e."ToNHDPID" AS flows_into, e."Direction"
 FROM start s
 JOIN hydro.nhdplus_hr.nhdplus_flow e ON e."FromNHDPID" = s."NHDPlusID"
 WHERE e."ToNHDPID" <> 0
+ORDER BY s."NHDPlusID", e."ToNHDPID"
 LIMIT 5;
 ```
 
-Returns 3 rows; the first is reach = Kings River, flows_into = 50001000068767, Direction = 709.
+Returns 3 rows; the first is reach = Kings River, flows_into = 50001000027256, Direction = 709.
 
 ## Why this table is in the catalog
 

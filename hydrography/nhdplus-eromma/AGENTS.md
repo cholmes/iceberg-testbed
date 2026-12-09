@@ -46,16 +46,17 @@ WITH reach AS (
   SELECT "NHDPlusID", "GNIS_Name"
   FROM hydro.nhdplus_hr.nhd_flowline
   WHERE "GNIS_Name" = 'Sacramento River'
+  ORDER BY "NHDPlusID"
   LIMIT 5
 )
 SELECT r."GNIS_Name", v."StreamOrde", round(e."QEMA", 1) AS mean_annual_cfs
 FROM reach r
 JOIN hydro.nhdplus_hr.nhdplus_eromma e ON e."NHDPlusID" = r."NHDPlusID"
 JOIN hydro.nhdplus_hr.nhdplus_flowline_vaa v ON v."NHDPlusID" = r."NHDPlusID"
-ORDER BY mean_annual_cfs DESC;
+ORDER BY mean_annual_cfs DESC, r."NHDPlusID";
 ```
 
-Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 8, mean_annual_cfs = 8610.1.
+Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 10, mean_annual_cfs = 37064.6.
 
 ## Why this table is in the catalog
 

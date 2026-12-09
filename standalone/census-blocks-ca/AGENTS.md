@@ -47,7 +47,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT geoid, pop_total, round(pop_density, 1) AS people_per_sq_km
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/table')
 WHERE pop_total > 0
-ORDER BY pop_density DESC
+ORDER BY pop_density DESC, geoid
 LIMIT 3;
 ```
 

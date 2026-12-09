@@ -34,7 +34,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 SELECT "HUType", count(*) AS watersheds
 FROM hydro.nhdplus_hr.wbd_hu10
 GROUP BY 1
-ORDER BY watersheds DESC
+ORDER BY watersheds DESC, 1
 LIMIT 5;
 ```
 

@@ -32,7 +32,7 @@ INSTALL iceberg; LOAD iceberg;
 
 SELECT icao, name, round(elevation) AS elevation
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table')
-ORDER BY elevation DESC NULLS LAST
+ORDER BY elevation DESC NULLS LAST, icao
 LIMIT 5;
 ```
 

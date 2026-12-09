@@ -44,10 +44,11 @@ INSTALL iceberg; LOAD iceberg;
 SELECT project_id, fuel, countries_or_areas
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/gem-oil-ngl-pipelines/table')
 WHERE fuel = 'NGL'
+ORDER BY project_id
 LIMIT 5;
 ```
 
-Returns 5 rows; the first is project_id = P6259, fuel = NGL, countries_or_areas = Chile.
+Returns 5 rows; the first is project_id = P0797, fuel = NGL, countries_or_areas = Belgium, France, Germany, Luxembourg, Netherlands.
 
 ## Known limitations
 

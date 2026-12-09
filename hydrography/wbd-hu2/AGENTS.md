@@ -47,7 +47,7 @@ SELECT r."Name" AS region, count(*) AS subregions
 FROM hydro.nhdplus_hr.wbd_hu4 s
 JOIN hydro.nhdplus_hr.wbd_hu2 r ON SUBSTRING(s."HUC4", 1, 2) = r."HUC2"
 GROUP BY 1
-ORDER BY subregions DESC;
+ORDER BY subregions DESC, 1;
 ```
 
 Returns 3 rows; the first is region = California Region, subregions = 10.
@@ -62,8 +62,8 @@ It was converted to exercise `single-snapshot`, `polygons`, `tiny`, `watershed-b
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `wbd-hu2-tiles` | visual | [Watershed Boundary Dataset HU2 regions touching region 18 (California): vector tiles](./wbd-hu2.pmtiles) | 1.5 MB |
-| `styles/default` | style, default | [Watershed Boundary Dataset HU2 regions touching region 18 (California): default MapLibre style](./styles/default.json) | 454 B |
-| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU2 regions touching region 18 (California): thumbnail](./wbd-hu2.thumb.jpg) | 9.9 kB |
+| `styles/default` | style, default | [Region boundaries by area (Watershed Boundary Dataset HU2 regions touching region 18 (California))](./styles/default.json) | 1.1 kB |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU2 regions touching region 18 (California): thumbnail](./wbd-hu2.thumb.jpg) | 47.5 kB |
 
 ## Related collections
 

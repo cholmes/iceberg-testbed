@@ -62,10 +62,11 @@ SELECT f."GNIS_Name", f."FCode", c."Description", round(f."LengthKM", 3) AS leng
 FROM hydro.nhdplus_hr.nhd_flowline f
 JOIN hydro.nhdplus_hr.nhd_fcode c ON c."FCode" = f."FCode"
 WHERE f."GNIS_Name" IS NOT NULL
+ORDER BY f."NHDPlusID"
 LIMIT 5;
 ```
 
-Returns 5 rows; the first is GNIS_Name = South Yuba River, FCode = 46000, Description = Stream/River, length_km = 0.005.
+Returns 5 rows; the first is GNIS_Name = Dominguez Channel, FCode = 55800, Description = Artificial Path, length_km = 10.182.
 
 ## Why this table is in the catalog
 
@@ -77,7 +78,8 @@ It was converted to exercise `single-snapshot`, `lines`, `large`, `california`. 
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `nhd-flowline-tiles` | visual | [NHDPlus HR flowlines, hydrologic region 18 (California): vector tiles](./nhd-flowline.pmtiles) | 617.3 MB |
-| `styles/default` | style, default | [NHDPlus HR flowlines, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 453 B |
+| `styles/default` | style, default | [Flowlines by feature type (NHDPlus HR flowlines, hydrologic region 18 (California))](./styles/default.json) | 6.2 kB |
+| `thumbnail` | thumbnail | [NHDPlus HR flowlines, hydrologic region 18 (California): thumbnail](./nhd-flowline.thumb.jpg) | 546.5 kB |
 
 ## Related collections
 

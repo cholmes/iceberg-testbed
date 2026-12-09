@@ -47,13 +47,13 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 WITH top AS (
   SELECT "NHDPlusID", "TotDASqKm", "StreamOrde"
   FROM hydro.nhdplus_hr.nhdplus_flowline_vaa
-  ORDER BY "TotDASqKm" DESC
+  ORDER BY "TotDASqKm" DESC, "NHDPlusID"
   LIMIT 5
 )
 SELECT f."GNIS_Name", t."StreamOrde", round(t."TotDASqKm") AS drainage_sq_km
 FROM top t
 JOIN hydro.nhdplus_hr.nhd_flowline f ON f."NHDPlusID" = t."NHDPlusID"
-ORDER BY drainage_sq_km DESC;
+ORDER BY drainage_sq_km DESC, t."NHDPlusID";
 ```
 
 Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 10, drainage_sq_km = 61063.0.

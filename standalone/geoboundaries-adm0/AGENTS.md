@@ -32,7 +32,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT "shapeType", count(*) AS units
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table')
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 
@@ -63,7 +63,7 @@ INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
 
 SELECT "shapeName", ST_NPoints(geometry) AS vertices
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/geoboundaries-adm0/table')
-ORDER BY vertices DESC
+ORDER BY vertices DESC, "shapeName"
 LIMIT 5;
 ```
 

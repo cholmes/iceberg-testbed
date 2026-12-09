@@ -55,7 +55,7 @@ FROM (
   WHERE "HUMod" IS NOT NULL
 )
 GROUP BY 1
-ORDER BY watersheds DESC
+ORDER BY watersheds DESC, 1
 LIMIT 5;
 ```
 
@@ -71,8 +71,8 @@ It was converted to exercise `single-snapshot`, `polygons`, `small`, `watershed-
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `wbd-hu10-tiles` | visual | [Watershed Boundary Dataset HU10 watersheds, region 18 (California): vector tiles](./wbd-hu10.pmtiles) | 11.0 MB |
-| `styles/default` | style, default | [Watershed Boundary Dataset HU10 watersheds, region 18 (California): default MapLibre style](./styles/default.json) | 457 B |
-| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU10 watersheds, region 18 (California): thumbnail](./wbd-hu10.thumb.jpg) | 22.9 kB |
+| `styles/default` | style, default | [Watershed boundaries by area (Watershed Boundary Dataset HU10 watersheds, region 18 (California))](./styles/default.json) | 1.2 kB |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU10 watersheds, region 18 (California): thumbnail](./wbd-hu10.thumb.jpg) | 95.2 kB |
 
 ## Related collections
 

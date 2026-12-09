@@ -32,7 +32,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT source_layer, count(*) AS features, min("Sensor_Date") AS first_sensor_date
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table')
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 
@@ -48,7 +48,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT source_layer, "Water_Clas", "Water_Class"
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table')
 WHERE "Water_Clas" IS NOT NULL
-ORDER BY source_layer
+ORDER BY source_layer, "Water_Clas", "Water_Class"
 LIMIT 3;
 ```
 

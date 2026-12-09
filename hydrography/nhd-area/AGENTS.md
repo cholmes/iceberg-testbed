@@ -48,7 +48,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 SELECT "GNIS_Name", round("AreaSqKm", 3) AS area_sq_km, "FCode"
 FROM hydro.nhdplus_hr.nhd_area
 WHERE "GNIS_Name" IS NOT NULL
-ORDER BY area_sq_km DESC
+ORDER BY area_sq_km DESC, "Permanent_Identifier", "NHDPlusID"
 LIMIT 5;
 ```
 
@@ -64,8 +64,8 @@ It was converted to exercise `single-snapshot`, `polygons`, `medium`, `californi
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `nhd-area-tiles` | visual | [NHD area features, hydrologic region 18 (California): vector tiles](./nhd-area.pmtiles) | 18.1 MB |
-| `styles/default` | style, default | [NHD area features, hydrologic region 18 (California): default MapLibre style](./styles/default.json) | 457 B |
-| `thumbnail` | thumbnail | [NHD area features, hydrologic region 18 (California): thumbnail](./nhd-area.thumb.jpg) | 18.5 kB |
+| `styles/default` | style, default | [Water-surface areas by type (NHD area features, hydrologic region 18 (California))](./styles/default.json) | 1.7 kB |
+| `thumbnail` | thumbnail | [NHD area features, hydrologic region 18 (California): thumbnail](./nhd-area.thumb.jpg) | 141.9 kB |
 
 ## Related collections
 

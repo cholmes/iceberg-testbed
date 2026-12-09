@@ -24,7 +24,7 @@
         "367049.0"
       ]
     ],
-    "seconds": 4.08,
+    "seconds": 2.88,
     "stated": "Returns 3 rows; the first is Name = Pacific Northwest Region, HUC2 = 17, area_sq_km = 836517.0."
   },
   ".|README.md|read-one-table": {
@@ -62,7 +62,7 @@
         "1707.0"
       ]
     ],
-    "seconds": 3.02,
+    "seconds": 4.74,
     "stated": "Returns 5 rows; the first is icao = LSWL, name = Lauberhorn, elevation = 2230.0."
   },
   "hydrography/nhd-area|AGENTS.md|named-area-features": {
@@ -100,7 +100,7 @@
         "44500"
       ]
     ],
-    "seconds": 4.57,
+    "seconds": 4.43,
     "stated": "Returns 5 rows; the first is GNIS_Name = Pacific Ocean, area_sq_km = 3738.454, FCode = 44500."
   },
   "hydrography/nhd-area|README.md|area-kinds": {
@@ -132,7 +132,7 @@
         "879"
       ]
     ],
-    "seconds": 6.9,
+    "seconds": 5.52,
     "stated": "Returns 5 rows; the first is Description = Wash, features = 6232."
   },
   "hydrography/nhd-fcode|AGENTS.md|blank-versus-null": {
@@ -202,38 +202,38 @@
     "measured": "2026-12-09",
     "rows": [
       [
-        "South Yuba River",
-        "46000",
-        "Stream/River",
-        "0.005"
-      ],
-      [
-        "South Yuba River",
+        "Dominguez Channel",
         "55800",
         "Artificial Path",
-        "0.031"
+        "10.182"
       ],
       [
-        "South Yuba River",
+        "Sweetwater River",
+        "46006",
+        "Stream/River: Hydrographic Category = Perennial",
+        "5.816"
+      ],
+      [
+        "Coyote Creek",
         "55800",
         "Artificial Path",
-        "0.149"
+        "4.059"
       ],
       [
-        "South Yuba River",
-        "46006",
-        "Stream/River: Hydrographic Category = Perennial",
-        "0.17"
+        "East Garden Grove Wintersburg Channel",
+        "46003",
+        "Stream/River: Hydrographic Category = Intermittent",
+        "6.381"
       ],
       [
-        "South Yuba River",
-        "46006",
-        "Stream/River: Hydrographic Category = Perennial",
-        "0.038"
+        "Lytle Creek",
+        "46003",
+        "Stream/River: Hydrographic Category = Intermittent",
+        "5.353"
       ]
     ],
-    "seconds": 9.97,
-    "stated": "Returns 5 rows; the first is GNIS_Name = South Yuba River, FCode = 46000, Description = Stream/River, length_km = 0.005."
+    "seconds": 7.28,
+    "stated": "Returns 5 rows; the first is GNIS_Name = Dominguez Channel, FCode = 55800, Description = Artificial Path, length_km = 10.182."
   },
   "hydrography/nhd-flowline|README.md|named-reaches": {
     "columns": [
@@ -245,33 +245,33 @@
     "measured": "2026-12-09",
     "rows": [
       [
-        "Eagle Creek",
-        "18040010003765",
-        "0.129"
+        "Dominguez Channel",
+        "18070106050924",
+        "10.182"
       ],
       [
-        "Eagle Creek",
-        "18040010003765",
-        "0.044"
+        "Sweetwater River",
+        "18070304001569",
+        "5.816"
       ],
       [
-        "Eagle Creek",
-        "18040010003765",
-        "0.158"
+        "Coyote Creek",
+        "18070106000012",
+        "4.059"
       ],
       [
-        "Eagle Creek",
-        "18040010003765",
-        "0.083"
+        "East Garden Grove Wintersburg Channel",
+        "18070201000184",
+        "6.381"
       ],
       [
-        "Eagle Creek",
-        "18040010003765",
-        "0.173"
+        "Lytle Creek",
+        "18070203002996",
+        "5.353"
       ]
     ],
-    "seconds": 11.95,
-    "stated": "Returns 5 rows; the first is GNIS_Name = Eagle Creek, ReachCode = 18040010003765, length_km = 0.129."
+    "seconds": 5.41,
+    "stated": "Returns 5 rows; the first is GNIS_Name = Dominguez Channel, ReachCode = 18070106050924, length_km = 10.182."
   },
   "hydrography/nhd-waterbody|AGENTS.md|waterbody-kinds": {
     "columns": [
@@ -302,7 +302,7 @@
         "4119"
       ]
     ],
-    "seconds": 9.81,
+    "seconds": 5.62,
     "stated": "Returns 5 rows; the first is Description = Lake/Pond: Hydrographic Category = Perennial, waterbodies = 51204."
   },
   "hydrography/nhd-waterbody|README.md|largest-waterbodies": {
@@ -334,7 +334,7 @@
         "183.32"
       ]
     ],
-    "seconds": 7.86,
+    "seconds": 3.98,
     "stated": "Returns 5 rows; the first is GNIS_Name = Salton Sea, area_sq_km = 943.31."
   },
   "hydrography/nhdplus-catchment|AGENTS.md|catchment-of-a-reach": {
@@ -349,21 +349,21 @@
       [
         "Cache Creek",
         "NHDPlusBurnLineEvent",
-        "0.0781"
+        "3.1198"
       ],
       [
         "Cache Creek",
         "NHDPlusBurnLineEvent",
-        "0.0194"
+        "1.6751"
       ],
       [
         "Cache Creek",
         "NHDPlusBurnLineEvent",
-        "0.0005"
+        "0.2891"
       ]
     ],
-    "seconds": 14.43,
-    "stated": "Returns 3 rows; the first is GNIS_Name = Cache Creek, SourceFC = NHDPlusBurnLineEvent, area_sq_km = 0.0781."
+    "seconds": 10.49,
+    "stated": "Returns 3 rows; the first is GNIS_Name = Cache Creek, SourceFC = NHDPlusBurnLineEvent, area_sq_km = 3.1198."
   },
   "hydrography/nhdplus-catchment|README.md|catchments-by-source": {
     "columns": [
@@ -382,7 +382,7 @@
         "1865"
       ]
     ],
-    "seconds": 13.8,
+    "seconds": 8.31,
     "stated": "Returns 2 rows; the first is SourceFC = NHDPlusBurnLineEvent, catchments = 1827335."
   },
   "hydrography/nhdplus-eromma|AGENTS.md|flow-by-name": {
@@ -396,32 +396,32 @@
     "rows": [
       [
         "Sacramento River",
-        "8",
-        "8610.1"
+        "10",
+        "37064.6"
       ],
       [
         "Sacramento River",
         "8",
-        "8606.9"
+        "8533.7"
       ],
       [
         "Sacramento River",
         "8",
-        "8604.5"
+        "8415.0"
       ],
       [
         "Sacramento River",
         "8",
-        "8604.4"
+        "8412.4"
       ],
       [
         "Sacramento River",
-        "8",
-        "8593.1"
+        "6",
+        "1398.0"
       ]
     ],
-    "seconds": 16.85,
-    "stated": "Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 8, mean_annual_cfs = 8610.1."
+    "seconds": 10.67,
+    "stated": "Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 10, mean_annual_cfs = 37064.6."
   },
   "hydrography/nhdplus-eromma|README.md|biggest-flows": {
     "columns": [
@@ -452,7 +452,7 @@
         "38835.6"
       ]
     ],
-    "seconds": 14.61,
+    "seconds": 6.87,
     "stated": "Returns 5 rows; the first is NHDPlusID = 50000900133268, mean_annual_cfs = 38838.1."
   },
   "hydrography/nhdplus-flowline-vaa|AGENTS.md|biggest-drainage": {
@@ -490,7 +490,7 @@
         "60993.0"
       ]
     ],
-    "seconds": 20.02,
+    "seconds": 9.82,
     "stated": "Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 10, drainage_sq_km = 61063.0."
   },
   "hydrography/nhdplus-flowline-vaa|README.md|stream-orders": {
@@ -536,22 +536,22 @@
     "rows": [
       [
         "Kings River",
-        "50001000068767",
+        "50001000027256",
         "709"
       ],
       [
         "Kings River",
-        "50001000082064",
+        "50001000052736",
         "709"
       ],
       [
         "Kings River",
-        "50001000016061",
+        "50001000014113",
         "709"
       ]
     ],
-    "seconds": 10.19,
-    "stated": "Returns 3 rows; the first is reach = Kings River, flows_into = 50001000068767, Direction = 709."
+    "seconds": 8.31,
+    "stated": "Returns 3 rows; the first is reach = Kings River, flows_into = 50001000027256, Direction = 709."
   },
   "hydrography/nhdplus-flow|README.md|edges-and-ends": {
     "columns": [
@@ -606,7 +606,7 @@
         "174.685"
       ]
     ],
-    "seconds": 12.67,
+    "seconds": 8.71,
     "stated": "Returns 5 rows; the first is PurpCode = SC, StatusFlag = N, catchment_sq_km = 354.93."
   },
   "hydrography/nhdplus-sink|README.md|sinks-by-purpose": {
@@ -638,7 +638,7 @@
         "5"
       ]
     ],
-    "seconds": 4.21,
+    "seconds": 2.92,
     "stated": "Returns 5 rows; the first is PurpCode = SE, sinks = 27302."
   },
   "hydrography/wbd-hu10|AGENTS.md|modification-tokens": {
@@ -666,11 +666,11 @@
         "3"
       ],
       [
-        "UA",
+        "SI",
         "2"
       ]
     ],
-    "seconds": 5.52,
+    "seconds": 3.32,
     "stated": "Returns 5 rows; the first is token = AW, watersheds = 16."
   },
   "hydrography/wbd-hu10|README.md|unit-types": {
@@ -702,7 +702,7 @@
         "9"
       ]
     ],
-    "seconds": 13.09,
+    "seconds": 4.03,
     "stated": "Returns 5 rows; the first is HUType = S, watersheds = 832."
   },
   "hydrography/wbd-hu12|AGENTS.md|hu12-sinks": {
@@ -740,7 +740,7 @@
         "SH"
       ]
     ],
-    "seconds": 8.62,
+    "seconds": 6.07,
     "stated": "Returns 5 rows; the first is HUC12 = 180200010500, Name = Goose Lake, PurpCode = SH."
   },
   "hydrography/wbd-hu12|README.md|where-they-drain": {
@@ -764,7 +764,7 @@
         "74"
       ]
     ],
-    "seconds": 6.88,
+    "seconds": 4.74,
     "stated": "Returns 3 rows; the first is drains_to = a HUC12, subwatersheds = 4236."
   },
   "hydrography/wbd-hu2|AGENTS.md|climb-from-hu4": {
@@ -788,7 +788,7 @@
         "1"
       ]
     ],
-    "seconds": 9.56,
+    "seconds": 4.72,
     "stated": "Returns 3 rows; the first is region = California Region, subregions = 10."
   },
   "hydrography/wbd-hu2|README.md|three-regions": {
@@ -852,7 +852,7 @@
         "166606"
       ]
     ],
-    "seconds": 12.69,
+    "seconds": 9.36,
     "stated": "Returns 5 rows; the first is subregion = Sacramento, flowlines = 474166."
   },
   "hydrography/wbd-hu4|README.md|subregions-by-size": {
@@ -890,7 +890,7 @@
         "45143.0"
       ]
     ],
-    "seconds": 3.12,
+    "seconds": 3.2,
     "stated": "Returns 5 rows; the first is HUC4 = 1604, Name = Black Rock Desert-Humboldt, area_sq_km = 74177.0."
   },
   "hydrography/wbd-hu6|AGENTS.md|basin-names": {
@@ -928,7 +928,7 @@
         "40986.0"
       ]
     ],
-    "seconds": 7.09,
+    "seconds": 4.86,
     "stated": "Returns 5 rows; the first is subregion = Northern Mojave-Mono Lake, basin = Northern Mojave, area_sq_km = 61937.0."
   },
   "hydrography/wbd-hu6|README.md|basins-per-subregion": {
@@ -992,7 +992,7 @@
         "2539"
       ]
     ],
-    "seconds": 35.11,
+    "seconds": 8.24,
     "stated": "Returns 5 rows; the first is subbasin = Middle San Joaquin-Lower Chowchilla, waterbodies = 3869."
   },
   "hydrography/wbd-hu8|README.md|largest-subbasins": {
@@ -1030,7 +1030,7 @@
         "9808.0"
       ]
     ],
-    "seconds": 18.12,
+    "seconds": 3.11,
     "stated": "Returns 5 rows; the first is HUC8 = 18100100, Name = Southern Mojave, area_sq_km = 22958.0."
   },
   "hydrography|AGENTS.md|list-the-tables": {
@@ -1082,7 +1082,7 @@
         "943.7"
       ]
     ],
-    "seconds": 16.51,
+    "seconds": 11.68,
     "stated": "Returns 5 rows; the first is subbasin = Salinas, flowlines = 3515, km_of_stream = 1263.0."
   },
   "hydrography|README.md|name-a-watershed": {
@@ -1114,7 +1114,7 @@
         "GEOMETRY('EPSG:4269')"
       ]
     ],
-    "seconds": 5.14,
+    "seconds": 2.4,
     "stated": "Returns 3 rows; the first is Name = Pacific Northwest Region, HUC2 = 17, area_sq_km = 836517.0, geometry_type = GEOMETRY('EPSG:4269')."
   },
   "standalone/airports-edits|AGENTS.md|military-before-and-after": {
@@ -1142,7 +1142,7 @@
         "1"
       ]
     ],
-    "seconds": 8.21,
+    "seconds": 6.84,
     "stated": "Returns 4 rows; the first is military = not tagged, rows = 2169."
   },
   "standalone/airports-edits|AGENTS.md|regions-and-coverage": {
@@ -1174,7 +1174,7 @@
         "68"
       ]
     ],
-    "seconds": 8.9,
+    "seconds": 6.96,
     "stated": "Returns 3 rows; the first is region = nordics, rows = 903, military_flagged = 58, surface_known = 35."
   },
   "standalone/airports-edits|AGENTS.md|the-added-columns": {
@@ -1192,7 +1192,7 @@
         "2026-12-01"
       ]
     ],
-    "seconds": 7.32,
+    "seconds": 6.89,
     "stated": "Returns 1 row; the first is region = nordics, rows = 529, reviewed = 2026-12-01."
   },
   "standalone/airports-edits|AGENTS.md|the-same-flag-earlier": {
@@ -1216,7 +1216,7 @@
         "1"
       ]
     ],
-    "seconds": 4.91,
+    "seconds": 4.85,
     "stated": "Returns 3 rows; the first is military = not tagged, rows = 1620."
   },
   "standalone/airports-edits|README.md|first-rows": {
@@ -1272,7 +1272,7 @@
         "344827.6"
       ]
     ],
-    "seconds": 5.02,
+    "seconds": 5.64,
     "stated": "Returns 3 rows; the first is geoid = 060375439051000, pop_total = 30, people_per_sq_km = 3000000.0."
   },
   "standalone/census-blocks-ca|AGENTS.md|how-many-are-empty": {
@@ -1400,7 +1400,7 @@
         "267.2"
       ]
     ],
-    "seconds": 3.4,
+    "seconds": 2.95,
     "stated": "Returns 3 rows; the first is icao = LFSB, name = Basel-Mulhouse, metres_apart = 1326.6."
   },
   "standalone/ch-aerodromes|AGENTS.md|lv95-agrees": {
@@ -1479,7 +1479,7 @@
         "74430.0"
       ]
     ],
-    "seconds": 7.57,
+    "seconds": 8.64,
     "stated": "Returns 2 rows; the first is SFHA_TF = T, polygons = 2705, acres = 116505.0."
   },
   "standalone/east-hampton-flood-zones|AGENTS.md|zone-at-a-point": {
@@ -1499,7 +1499,7 @@
         "FEET"
       ]
     ],
-    "seconds": 8.17,
+    "seconds": 5.74,
     "stated": "Returns 1 row; the first is FLD_ZONE = AE, STATIC_BFE = 8.0, V_DATUM = NAVD88, LEN_UNIT = FEET."
   },
   "standalone/east-hampton-flood-zones|AGENTS.md|zones-and-sentinels": {
@@ -1537,7 +1537,7 @@
         "24"
       ]
     ],
-    "seconds": 5.72,
+    "seconds": 5.24,
     "stated": "Returns 5 rows; the first is FLD_ZONE = 0.2 PCT ANNUAL CHANCE FLOOD HAZARD, polygons = 2082, bfe_sentinel = 2082."
   },
   "standalone/east-hampton-flood-zones|README.md|first-rows": {
@@ -1580,25 +1580,25 @@
     "rows": [
       [
         "MODIS",
+        "Aqua",
+        "100",
+        "100"
+      ],
+      [
+        "MODIS",
         "Terra",
-        "37",
-        "37"
+        "100",
+        "100"
       ],
       [
         "MODIS",
         "Aqua",
-        "64",
-        "64"
-      ],
-      [
-        "MODIS",
-        "Aqua",
-        "77",
-        "77"
+        "99",
+        "99"
       ]
     ],
-    "seconds": 14.96,
-    "stated": "Returns 3 rows; the first is sensor = MODIS, satellite = Terra, confidence = 37, confidence_pct = 37."
+    "seconds": 51.88,
+    "stated": "Returns 3 rows; the first is sensor = MODIS, satellite = Aqua, confidence = 100, confidence_pct = 100."
   },
   "standalone/firms-detections-2025|AGENTS.md|one-box-one-month": {
     "columns": [
@@ -1635,7 +1635,7 @@
         "156.0"
       ]
     ],
-    "seconds": 8.02,
+    "seconds": 6.86,
     "stated": "Returns 5 rows; the first is satellite = Suomi-NPP, detections = 90, max_fire_power = 24.7."
   },
   "standalone/firms-detections-2025|README.md|first-rows": {
@@ -1758,7 +1758,7 @@
         "2026-06-18"
       ]
     ],
-    "seconds": 4.5,
+    "seconds": 3.5,
     "stated": "Returns 2 rows; the first is crosses_border = False, projects = 1787, newest_update = 2026-06-13."
   },
   "standalone/gem-oil-ngl-pipelines|AGENTS.md|largest-by-boed": {
@@ -1790,7 +1790,7 @@
         "2500000.0"
       ]
     ],
-    "seconds": 4.54,
+    "seconds": 5.46,
     "stated": "Returns 3 rows; the first is pipeline_name = Rotterdam Rhine Pipeline, capacity = 250.0, capacity_units = mtpa, boe_per_day = 5020548.0."
   },
   "standalone/gem-oil-ngl-pipelines|AGENTS.md|routed-by-status": {
@@ -1828,7 +1828,7 @@
         "41"
       ]
     ],
-    "seconds": 6.22,
+    "seconds": 7.1,
     "stated": "Returns 5 rows; the first is status = operating, projects = 1533, with_route = 1255."
   },
   "standalone/gem-oil-ngl-pipelines|README.md|first-rows": {
@@ -1920,7 +1920,7 @@
         "265829"
       ]
     ],
-    "seconds": 19.02,
+    "seconds": 17.06,
     "stated": "Returns 5 rows; the first is shapeName = Canada, vertices = 528021."
   },
   "standalone/geoboundaries-adm0|AGENTS.md|what-the-rows-are": {
@@ -1940,7 +1940,7 @@
         "20"
       ]
     ],
-    "seconds": 5.48,
+    "seconds": 5.39,
     "stated": "Returns 2 rows; the first is shapeType = ADM0, units = 198."
   },
   "standalone/geoboundaries-adm0|README.md|first-rows": {
@@ -2000,7 +2000,7 @@
         "2370"
       ]
     ],
-    "seconds": 5.2,
+    "seconds": 4.93,
     "stated": "Returns 5 rows; the first is shapeGroup = BRA, units = 5570."
   },
   "standalone/geoboundaries-adm2|AGENTS.md|unnamed-units": {
@@ -2024,7 +2024,7 @@
         "1"
       ]
     ],
-    "seconds": 4.39,
+    "seconds": 4.44,
     "stated": "Returns 3 rows; the first is shapeGroup = JPN, unnamed_units = 24."
   },
   "standalone/geoboundaries-adm2|AGENTS.md|what-the-rows-are": {
@@ -2057,7 +2057,7 @@
         "0"
       ]
     ],
-    "seconds": 4.96,
+    "seconds": 6.97,
     "stated": "Returns 4 rows; the first is shapeType = ADM2, rows = 49015, unnamed = 37."
   },
   "standalone/geoboundaries-adm2|README.md|first-rows": {
@@ -2103,7 +2103,7 @@
         "133"
       ]
     ],
-    "seconds": 9.9,
+    "seconds": 10.67,
     "stated": "Returns 1 row; the first is year = 2025, polygons = 1551714, countries = 133."
   },
   "standalone/mangrove-extent-annual|AGENTS.md|earlier-release": {
@@ -2143,7 +2143,7 @@
         "115223"
       ]
     ],
-    "seconds": 10.13,
+    "seconds": 9.15,
     "stated": "Returns 3 rows; the first is cntry_name = Indonesia, polygons = 288686."
   },
   "standalone/mangrove-extent-annual|README.md|first-rows": {
@@ -2195,7 +2195,7 @@
         "31442"
       ]
     ],
-    "seconds": 6.29,
+    "seconds": 6.9,
     "stated": "Returns 3 rows; the first is geometry_kind = line, features = 380880."
   },
   "standalone/osm-airfield-features|AGENTS.md|surface-coverage": {
@@ -2227,7 +2227,7 @@
         "93"
       ]
     ],
-    "seconds": 7.41,
+    "seconds": 6.42,
     "stated": "Returns 5 rows; the first is surface_class = not tagged, features = 408659."
   },
   "standalone/osm-airfield-features|AGENTS.md|tag-keys": {
@@ -2259,7 +2259,7 @@
         "37485"
       ]
     ],
-    "seconds": 18.54,
+    "seconds": 16.88,
     "stated": "Returns 5 rows; the first is key = aeroway, features = 527293."
   },
   "standalone/osm-airfield-features|README.md|first-rows": {
@@ -2331,7 +2331,7 @@
         "1457"
       ]
     ],
-    "seconds": 7.9,
+    "seconds": 7.99,
     "stated": "Returns 3 rows; the first is kind = Condos, parcels = 5747."
   },
   "standalone/sandy-parcels|AGENTS.md|three-kinds-of-absent": {
@@ -2415,9 +2415,14 @@
         "2025-07-10 02:00:00+02:00"
       ],
       [
-        "S2_20250701_WaterExtent_Swat",
+        "S2_20250601_WaterExtent_CentralPAK",
         "3",
         "2025-07-01 02:00:00+02:00"
+      ],
+      [
+        "S2_20250601_WaterExtent_Swat",
+        "3",
+        "2025-06-01 02:00:00+02:00"
       ],
       [
         "S2_20250701_FloodExtent_CentralPAK",
@@ -2428,14 +2433,9 @@
         "S2_20250701_FloodExtent_Swat",
         "3",
         "2025-07-01 02:00:00+02:00"
-      ],
-      [
-        "S2_20250601_WaterExtent_Swat",
-        "3",
-        "2025-06-01 02:00:00+02:00"
       ]
     ],
-    "seconds": 5.63,
+    "seconds": 5.53,
     "stated": "Returns 5 rows; the first is source_layer = S1_20250710_FloodExtent_Punjab, features = 23, first_sensor_date = 2025-07-10 02:00:00+02:00."
   },
   "standalone/unosat-pakistan-flood-2025|AGENTS.md|two-class-columns": {
@@ -2463,7 +2463,7 @@
         "None"
       ]
     ],
-    "seconds": 4.64,
+    "seconds": 5.17,
     "stated": "Returns 3 rows; the first is source_layer = S2_20250601_WaterExtent_Swat, Water_Clas = Reference Water, Water_Class = None."
   },
   "standalone/unosat-pakistan-flood-2025|README.md|first-rows": {
@@ -2505,38 +2505,38 @@
     "measured": "2026-12-09",
     "rows": [
       [
-        "2025-08-15 18:11:00",
+        "2025-08-15 00:04:00",
+        "Terra",
+        "65",
+        "10.7"
+      ],
+      [
+        "2025-08-15 00:05:00",
         "NOAA-21",
-        "n",
-        "5.98"
+        "h",
+        "48.58"
       ],
       [
-        "2025-08-15 04:36:00",
-        "Suomi-NPP",
-        "n",
-        "1.12"
+        "2025-08-15 00:05:00",
+        "NOAA-21",
+        "h",
+        "53.24"
       ],
       [
-        "2025-08-15 04:58:00",
-        "NOAA-20",
-        "n",
-        "1.53"
+        "2025-08-15 00:05:00",
+        "Terra",
+        "100",
+        "19.1"
       ],
       [
-        "2025-08-15 04:36:00",
-        "Suomi-NPP",
-        "n",
-        "1.12"
-      ],
-      [
-        "2025-08-15 17:21:00",
-        "NOAA-20",
-        "n",
-        "9.79"
+        "2025-08-15 00:05:00",
+        "Terra",
+        "100",
+        "19.7"
       ]
     ],
-    "seconds": 8.23,
-    "stated": "Returns 5 rows; the first is acq_datetime = 2025-08-15 18:11:00, satellite = NOAA-21, confidence = n, frp = 5.98."
+    "seconds": 74.86,
+    "stated": "Returns 5 rows; the first is acq_datetime = 2025-08-15 00:04:00, satellite = Terra, confidence = 65, frp = 10.7."
   },
   "standalone|AGENTS.md|time-travel": {
     "columns": [
@@ -2562,32 +2562,32 @@
     "measured": "2026-12-09",
     "rows": [
       [
-        "P6259",
+        "P0797",
         "NGL",
-        "Chile"
+        "Belgium, France, Germany, Luxembourg, Netherlands"
       ],
       [
-        "P6260",
+        "P1896",
         "NGL",
-        "Chile"
+        "Saudi Arabia"
       ],
       [
-        "P6151",
+        "P2075",
         "NGL",
-        "Argentina"
+        "Australia"
       ],
       [
-        "P6459",
+        "P2076",
         "NGL",
-        "Brazil"
+        "Australia"
       ],
       [
-        "P7949",
+        "P2092",
         "NGL",
-        "Brazil"
+        "Canada"
       ]
     ],
-    "seconds": 6.96,
-    "stated": "Returns 5 rows; the first is project_id = P6259, fuel = NGL, countries_or_areas = Chile."
+    "seconds": 4.14,
+    "stated": "Returns 5 rows; the first is project_id = P0797, fuel = NGL, countries_or_areas = Belgium, France, Germany, Luxembourg, Netherlands."
   }
 }

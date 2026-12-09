@@ -51,7 +51,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 SELECT w."HUC12", w."Name", s."PurpCode"
 FROM hydro.nhdplus_hr.wbd_hu12 w
 JOIN hydro.nhdplus_hr.nhdplus_sink s ON s."NHDPlusID" = w."NHDPlusID"
-ORDER BY w."HUC12"
+ORDER BY w."HUC12", s."NHDPlusID", s."GridCode"
 LIMIT 5;
 ```
 
@@ -67,8 +67,8 @@ It was converted to exercise `single-snapshot`, `polygons`, `medium`, `watershed
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `wbd-hu12-tiles` | visual | [Watershed Boundary Dataset HU12 subwatersheds, region 18 (California): vector tiles](./wbd-hu12.pmtiles) | 23.6 MB |
-| `styles/default` | style, default | [Watershed Boundary Dataset HU12 subwatersheds, region 18 (California): default MapLibre style](./styles/default.json) | 457 B |
-| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU12 subwatersheds, region 18 (California): thumbnail](./wbd-hu12.thumb.jpg) | 18.9 kB |
+| `styles/default` | style, default | [Subwatershed boundaries by area (Watershed Boundary Dataset HU12 subwatersheds, region 18 (California))](./styles/default.json) | 1.2 kB |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU12 subwatersheds, region 18 (California): thumbnail](./wbd-hu12.thumb.jpg) | 98.7 kB |
 
 ## Related collections
 

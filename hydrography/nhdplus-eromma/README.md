@@ -33,7 +33,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 
 SELECT "NHDPlusID", round("QEMA", 1) AS mean_annual_cfs
 FROM hydro.nhdplus_hr.nhdplus_eromma
-ORDER BY "QEMA" DESC
+ORDER BY "QEMA" DESC, "NHDPlusID"
 LIMIT 5;
 ```
 

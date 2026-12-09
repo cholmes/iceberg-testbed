@@ -36,7 +36,7 @@ SELECT CASE WHEN "ToHUC" IN ('OCEAN', 'CLOSED BASIN') THEN "ToHUC"
        count(*) AS subwatersheds
 FROM hydro.nhdplus_hr.wbd_hu12
 GROUP BY 1
-ORDER BY subwatersheds DESC;
+ORDER BY subwatersheds DESC, 1;
 ```
 
 Returns 3 rows; the first is drains_to = a HUC12, subwatersheds = 4236.

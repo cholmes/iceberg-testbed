@@ -24,18 +24,19 @@ Each one was run against the published table and states what it returned.
 
 ### The MODIS confidence encoding
 
-MODIS rows, where `confidence` is a number from 0 to 100 and `confidence_pct` repeats it numerically. The limit stops the scan early, so this is cheap despite having no prunable predicate.
+MODIS rows, where `confidence` is a number from 0 to 100 and `confidence_pct` repeats it numerically. `DISTINCT` and an `ORDER BY` over every column selected make the three rows the same on every run; a bare `LIMIT` hands back whichever rows the parallel scan reached first, which is no result to state.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
 
-SELECT sensor, satellite, confidence, confidence_pct
+SELECT DISTINCT sensor, satellite, confidence, confidence_pct
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table')
 WHERE sensor = 'MODIS'
+ORDER BY confidence_pct DESC, satellite, confidence, sensor
 LIMIT 3;
 ```
 
-Returns 3 rows; the first is sensor = MODIS, satellite = Terra, confidence = 37, confidence_pct = 37.
+Returns 3 rows; the first is sensor = MODIS, satellite = Aqua, confidence = 100, confidence_pct = 100.
 
 ### A month of detections over one two-degree box
 
@@ -49,7 +50,7 @@ FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/sta
 WHERE acq_date BETWEEN DATE '2025-08-01' AND DATE '2025-08-31'
   AND ST_Intersects(geometry, ST_MakeEnvelope(22.0, 37.0, 24.0, 39.0))
 GROUP BY 1
-ORDER BY 2 DESC
+ORDER BY 2 DESC, 1
 LIMIT 5;
 ```
 

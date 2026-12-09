@@ -32,7 +32,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT geometry_kind, count(*) AS features
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
 GROUP BY 1
-ORDER BY features DESC
+ORDER BY features DESC, 1
 LIMIT 5;
 ```
 
@@ -48,7 +48,7 @@ INSTALL iceberg; LOAD iceberg;
 SELECT surface_class, count(*) AS features
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
 GROUP BY 1
-ORDER BY features DESC
+ORDER BY features DESC, 1
 LIMIT 5;
 ```
 
@@ -67,7 +67,7 @@ FROM (
   FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/osm-airfield-features/table')
 )
 GROUP BY 1
-ORDER BY features DESC
+ORDER BY features DESC, 1
 LIMIT 5;
 ```
 

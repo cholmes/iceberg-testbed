@@ -45,7 +45,7 @@ ATTACH 'hydro' AS hydro (TYPE iceberg,
 SELECT s."Name" AS subregion, b."Name" AS basin, round(b."AreaSqKm") AS area_sq_km
 FROM hydro.nhdplus_hr.wbd_hu6 b
 JOIN hydro.nhdplus_hr.wbd_hu4 s ON s."HUC4" = SUBSTRING(b."HUC6", 1, 4)
-ORDER BY area_sq_km DESC
+ORDER BY area_sq_km DESC, b."HUC6"
 LIMIT 5;
 ```
 
@@ -61,8 +61,8 @@ It was converted to exercise `single-snapshot`, `polygons`, `tiny`, `watershed-b
 | --- | --- | --- | ---: |
 | `semantic-model` | osi, semantic-model | [Apache Ossie semantic model for the group](https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml) | 26.9 kB |
 | `wbd-hu6-tiles` | visual | [Watershed Boundary Dataset HU6 basins, region 18 (California): vector tiles](./wbd-hu6.pmtiles) | 1.8 MB |
-| `styles/default` | style, default | [Watershed Boundary Dataset HU6 basins, region 18 (California): default MapLibre style](./styles/default.json) | 454 B |
-| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU6 basins, region 18 (California): thumbnail](./wbd-hu6.thumb.jpg) | 13.7 kB |
+| `styles/default` | style, default | [Basin boundaries by area (Watershed Boundary Dataset HU6 basins, region 18 (California))](./styles/default.json) | 1.2 kB |
+| `thumbnail` | thumbnail | [Watershed Boundary Dataset HU6 basins, region 18 (California): thumbnail](./wbd-hu6.thumb.jpg) | 49.0 kB |
 
 ## Related collections
 
