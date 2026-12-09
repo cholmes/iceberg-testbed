@@ -1,0 +1,380 @@
+{
+  "groups": {
+    "hydrography": {
+      "model_name": "nhdplus_hr",
+      "description": "The keys, derived join columns and measured relations between the fifteen NHDPlus HR tables, used to build the semantic model, the collection prose and the join checks.",
+      "keys": {
+        "nhd-flowline": ["NHDPlusID"],
+        "nhdplus-catchment": null,
+        "nhd-waterbody": null,
+        "nhd-area": null,
+        "nhdplus-sink": null,
+        "nhdplus-flowline-vaa": ["NHDPlusID"],
+        "nhdplus-flow": null,
+        "nhdplus-eromma": ["NHDPlusID"],
+        "nhd-fcode": ["FCode"],
+        "wbd-hu2": ["HUC2"],
+        "wbd-hu4": ["HUC4"],
+        "wbd-hu6": ["HUC6"],
+        "wbd-hu8": ["HUC8"],
+        "wbd-hu10": ["HUC10"],
+        "wbd-hu12": ["HUC12"]
+      },
+      "derived_columns": {
+        "nhd-flowline": {
+          "huc8": {
+            "sql": "SUBSTRING(ReachCode, 1, 8)",
+            "column": "ReachCode",
+            "description": "The HUC8 the reach code begins with."
+          }
+        },
+        "nhd-waterbody": {
+          "huc8": {
+            "sql": "SUBSTRING(ReachCode, 1, 8)",
+            "column": "ReachCode",
+            "description": "The HUC8 the reach code begins with."
+          }
+        },
+        "wbd-hu12": {
+          "huc10": {
+            "sql": "SUBSTRING(HUC12, 1, 10)",
+            "column": "HUC12",
+            "description": "The HUC10 the subwatershed code begins with."
+          }
+        },
+        "wbd-hu10": {
+          "huc8": {
+            "sql": "SUBSTRING(HUC10, 1, 8)",
+            "column": "HUC10",
+            "description": "The HUC8 the watershed code begins with."
+          }
+        },
+        "wbd-hu8": {
+          "huc6": {
+            "sql": "SUBSTRING(HUC8, 1, 6)",
+            "column": "HUC8",
+            "description": "The HUC6 the subbasin code begins with."
+          }
+        },
+        "wbd-hu6": {
+          "huc4": {
+            "sql": "SUBSTRING(HUC6, 1, 4)",
+            "column": "HUC6",
+            "description": "The HUC4 the basin code begins with."
+          }
+        },
+        "wbd-hu4": {
+          "huc2": {
+            "sql": "SUBSTRING(HUC4, 1, 2)",
+            "column": "HUC4",
+            "description": "The HUC2 the subregion code begins with."
+          }
+        }
+      },
+      "column_descriptions": {
+        "nhd-flowline": {
+          "NHDPlusID": "The unique identifier for this flowline segment (COMID), the key every VAA, EROM and catchment row joins back to.",
+          "WBArea_Permanent_Identifier": "The Permanent_Identifier of the NHDWaterbody or NHDArea polygon this flowline runs through, null when it runs through neither.",
+          "FCode": "The 5-digit feature code that classifies the flowline (stream, canal, pipeline, etc.), looked up in nhd-fcode for its name.",
+          "ReachCode": "The 14-digit reach code (an 8-digit HUC8 followed by a 6-digit sequence number) identifying the reach this flowline belongs to.",
+          "VPUID": "The NHDPlus vector processing unit this flowline was processed in, matching a wbd-hu4 HUC4 code.",
+          "Shape_Length": "The length of the flowline geometry in the units of its coordinate reference system, as computed when the source geodatabase was built.",
+          "VisibilityFilter": "The minimum map scale at which USGS cartography draws this flowline; not reprojected or recomputed here.",
+          "Permanent_Identifier": "USGS's permanent feature identifier for this flowline, independent of NHDPlusID.",
+          "FDate": "The date USGS last reviewed or updated this feature's attribution."
+        },
+        "nhdplus-flowline-vaa": {
+          "NHDPlusID": "The flowline this row of value-added attributes (stream order, slope, mean annual flow) describes; joins one-to-one to nhd-flowline.",
+          "VPUID": "The vector processing unit this VAA row was computed in, matching a wbd-hu4 HUC4 code.",
+          "ReachCode": "The 14-digit reach code of the flowline this VAA row belongs to, carried here as well as on nhd-flowline."
+        },
+        "nhdplus-eromma": {
+          "NHDPlusID": "The flowline this row of modeled runoff and streamflow estimates (EROM) describes; joins one-to-one to nhd-flowline.",
+          "VPUID": "The vector processing unit this EROM row was computed in, matching a wbd-hu4 HUC4 code."
+        },
+        "nhdplus-catchment": {
+          "NHDPlusID": "The identifier shared with the flowline, or sink, the catchment drains to; not unique here because a few catchments were split after it was assigned.",
+          "VPUID": "The vector processing unit this catchment was processed in, matching a wbd-hu4 HUC4 code.",
+          "SHAPE_Length": "The perimeter of the catchment polygon in the units of its coordinate reference system.",
+          "SHAPE_Area": "The area of the catchment polygon in the units of its coordinate reference system."
+        },
+        "nhd-waterbody": {
+          "Permanent_Identifier": "USGS's permanent feature identifier for this lake or reservoir polygon; not unique because features that straddle a processing unit boundary are split and share one identifier.",
+          "FDate": "The date USGS last reviewed or updated this feature's attribution.",
+          "ReachCode": "The 14-digit reach code assigned to the waterbody, whose first 8 digits are the HUC8 it falls in.",
+          "FCode": "The 5-digit feature code that classifies the waterbody (lake, reservoir, etc.), looked up in nhd-fcode for its name.",
+          "VisibilityFilter": "The minimum map scale at which USGS cartography draws this waterbody.",
+          "Shape_Length": "The perimeter of the waterbody polygon in the units of its coordinate reference system.",
+          "Shape_Area": "The area of the waterbody polygon in the units of its coordinate reference system.",
+          "VPUID": "The vector processing unit this waterbody was processed in, matching a wbd-hu4 HUC4 code."
+        },
+        "nhd-area": {
+          "Permanent_Identifier": "USGS's permanent feature identifier for this areal water feature; not unique because features split across a processing unit boundary share one identifier.",
+          "FDate": "The date USGS last reviewed or updated this feature's attribution.",
+          "FCode": "The 5-digit feature code that classifies the area feature (braided stream, inundation area, etc.), looked up in nhd-fcode for its name.",
+          "VisibilityFilter": "The minimum map scale at which USGS cartography draws this area feature.",
+          "Shape_Length": "The perimeter of the area polygon in the units of its coordinate reference system.",
+          "Shape_Area": "The area of the area polygon in the units of its coordinate reference system.",
+          "VPUID": "The vector processing unit this area feature was processed in, matching a wbd-hu4 HUC4 code."
+        },
+        "nhdplus-sink": {
+          "NHDPlusID": "The identifier shared with the catchment the sink drains into, when one exists; not unique because a few sinks were assigned a duplicate identifier.",
+          "VPUID": "The vector processing unit this sink was processed in, matching a wbd-hu4 HUC4 code."
+        },
+        "nhdplus-flow": {
+          "FromNHDPID": "The NHDPlusID of the upstream flowline for this edge of the flow network; 0 marks a headwater with no upstream flowline.",
+          "ToNHDPID": "The NHDPlusID of the downstream flowline for this edge of the flow network; 0 marks an outlet with no downstream flowline."
+        },
+        "nhd-fcode": {
+          "FCode": "The 5-digit feature code this row decodes into a feature type and description, shared by every flowline, waterbody and area table."
+        },
+        "wbd-hu2": {
+          "HUC2": "The 2-digit region-level watershed boundary code, the coarsest level of the WBD hierarchy.",
+          "Shape_Length": "The perimeter of the region polygon in the units of its coordinate reference system.",
+          "Shape_Area": "The area of the region polygon in the units of its coordinate reference system."
+        },
+        "wbd-hu4": {
+          "HUC4": "The 4-digit subregion watershed boundary code, matching the VPUID every NHDPlus table was processed in.",
+          "Shape_Length": "The perimeter of the subregion polygon in the units of its coordinate reference system.",
+          "Shape_Area": "The area of the subregion polygon in the units of its coordinate reference system."
+        },
+        "wbd-hu6": {
+          "HUC6": "The 6-digit basin watershed boundary code.",
+          "Shape_Length": "The perimeter of the basin polygon in the units of its coordinate reference system.",
+          "Shape_Area": "The area of the basin polygon in the units of its coordinate reference system."
+        },
+        "wbd-hu8": {
+          "HUC8": "The 8-digit subbasin watershed boundary code, matching the first 8 characters of a flowline's or waterbody's ReachCode.",
+          "Shape_Length": "The perimeter of the subbasin polygon in the units of its coordinate reference system.",
+          "Shape_Area": "The area of the subbasin polygon in the units of its coordinate reference system."
+        },
+        "wbd-hu10": {
+          "HUC10": "The 10-digit watershed boundary code.",
+          "Shape_Length": "The perimeter of the watershed polygon in the units of its coordinate reference system.",
+          "Shape_Area": "The area of the watershed polygon in the units of its coordinate reference system."
+        },
+        "wbd-hu12": {
+          "HUC12": "The 12-digit subwatershed boundary code, the finest level of the WBD hierarchy in this group.",
+          "VPUID": "The vector processing unit this subwatershed was processed in, matching a wbd-hu4 HUC4 code.",
+          "Shape_Length": "The perimeter of the subwatershed polygon in the units of its coordinate reference system.",
+          "Shape_Area": "The area of the subwatershed polygon in the units of its coordinate reference system."
+        }
+      },
+      "relations": [
+        {
+          "name": "flowline_vaa_to_flowline",
+          "from": "nhdplus-flowline-vaa", "from_columns": ["NHDPlusID"],
+          "to": "nhd-flowline", "to_columns": ["NHDPlusID"],
+          "cardinality": "OneToOne",
+          "expected_matches": 1871527,
+          "description": "Every value-added attribute row describes exactly one flowline. 71,538 flowlines have no VAA row."
+        },
+        {
+          "name": "eromma_to_flowline",
+          "from": "nhdplus-eromma", "from_columns": ["NHDPlusID"],
+          "to": "nhd-flowline", "to_columns": ["NHDPlusID"],
+          "cardinality": "OneToOne",
+          "expected_matches": 1871527,
+          "description": "Every EROM row describes exactly one flowline, the same as the VAA join. 71,538 flowlines have no EROM row."
+        },
+        {
+          "name": "flowline_to_catchment",
+          "from": "nhd-flowline", "from_columns": ["NHDPlusID"],
+          "to": "nhdplus-catchment", "to_columns": ["NHDPlusID"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 1827335,
+          "description": "Most flowlines have exactly one catchment. 115,730 flowlines have no catchment."
+        },
+        {
+          "name": "sink_to_catchment",
+          "from": "nhdplus-sink", "from_columns": ["NHDPlusID"],
+          "to": "nhdplus-catchment", "to_columns": ["NHDPlusID"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 29158,
+          "description": "A sink's NHDPlusID is a catchment's NHDPlusID. 112 of 29,270 sinks have no matching catchment."
+        },
+        {
+          "name": "flow_from_to_flowline",
+          "from": "nhdplus-flow", "from_columns": ["FromNHDPID"],
+          "to": "nhd-flowline", "to_columns": ["NHDPlusID"],
+          "cardinality": "ManyToOne",
+          "from_where": "FromNHDPID <> 0",
+          "expected_matches": 1907220,
+          "description": "Every non-zero FromNHDPID in the flow network matches a flowline; 0 marks a headwater with no upstream flowline."
+        },
+        {
+          "name": "flow_to_to_flowline",
+          "from": "nhdplus-flow", "from_columns": ["ToNHDPID"],
+          "to": "nhd-flowline", "to_columns": ["NHDPlusID"],
+          "cardinality": "ManyToOne",
+          "from_where": "ToNHDPID <> 0",
+          "expected_matches": 2690897,
+          "description": "Every non-zero ToNHDPID in the flow network matches a flowline; 0 marks an outlet with no downstream flowline."
+        },
+        {
+          "name": "flowline_to_waterbody",
+          "from": "nhd-flowline", "from_columns": ["WBArea_Permanent_Identifier"],
+          "to": "nhd-waterbody", "to_columns": ["Permanent_Identifier"],
+          "cardinality": "ManyToOne",
+          "from_where": "WBArea_Permanent_Identifier IS NOT NULL",
+          "expected_matches": 89079,
+          "description": "89,079 flowlines run through a waterbody by WBArea_Permanent_Identifier; together with the area join below, 407 flowlines that name one match neither."
+        },
+        {
+          "name": "flowline_to_area",
+          "from": "nhd-flowline", "from_columns": ["WBArea_Permanent_Identifier"],
+          "to": "nhd-area", "to_columns": ["Permanent_Identifier"],
+          "cardinality": "ManyToOne",
+          "from_where": "WBArea_Permanent_Identifier IS NOT NULL",
+          "expected_matches": 65911,
+          "description": "65,911 flowlines run through an area feature by WBArea_Permanent_Identifier; together with the waterbody join above, 407 flowlines that name one match neither."
+        },
+        {
+          "name": "flowline_to_fcode",
+          "from": "nhd-flowline", "from_columns": ["FCode"],
+          "to": "nhd-fcode", "to_columns": ["FCode"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 1943065,
+          "description": "Every flowline's FCode decodes in nhd-fcode; all 1,943,065 rows match."
+        },
+        {
+          "name": "waterbody_to_fcode",
+          "from": "nhd-waterbody", "from_columns": ["FCode"],
+          "to": "nhd-fcode", "to_columns": ["FCode"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 112407,
+          "description": "Every waterbody's FCode decodes in nhd-fcode; all 112,407 rows match."
+        },
+        {
+          "name": "area_to_fcode",
+          "from": "nhd-area", "from_columns": ["FCode"],
+          "to": "nhd-fcode", "to_columns": ["FCode"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 13245,
+          "description": "Every area feature's FCode decodes in nhd-fcode; all 13,245 rows match."
+        },
+        {
+          "name": "flowline_to_hu8",
+          "from": "nhd-flowline", "from_columns": ["huc8"],
+          "to": "wbd-hu8", "to_columns": ["HUC8"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 1943053,
+          "description": "The first 8 characters of a flowline's ReachCode match a wbd-hu8 HUC8 for all but 12 of 1,943,065 flowlines."
+        },
+        {
+          "name": "waterbody_to_hu8",
+          "from": "nhd-waterbody", "from_columns": ["huc8"],
+          "to": "wbd-hu8", "to_columns": ["HUC8"],
+          "cardinality": "ManyToOne",
+          "from_where": "ReachCode IS NOT NULL",
+          "expected_matches": 101162,
+          "description": "The first 8 characters of a waterbody's ReachCode match a wbd-hu8 HUC8 for all but 3 of 101,165 waterbodies with a non-null ReachCode."
+        },
+        {
+          "name": "hu12_to_hu10",
+          "from": "wbd-hu12", "from_columns": ["huc10"],
+          "to": "wbd-hu10", "to_columns": ["HUC10"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 4453,
+          "description": "Every subwatershed's HUC12 prefix matches its parent HUC10; all 4,453 rows match."
+        },
+        {
+          "name": "hu10_to_hu8",
+          "from": "wbd-hu10", "from_columns": ["huc8"],
+          "to": "wbd-hu8", "to_columns": ["HUC8"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 1024,
+          "description": "Every watershed's HUC10 prefix matches its parent HUC8; all 1,024 rows match."
+        },
+        {
+          "name": "hu8_to_hu6",
+          "from": "wbd-hu8", "from_columns": ["huc6"],
+          "to": "wbd-hu6", "to_columns": ["HUC6"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 131,
+          "description": "Every subbasin's HUC8 prefix matches its parent HUC6; all 131 rows match."
+        },
+        {
+          "name": "hu6_to_hu4",
+          "from": "wbd-hu6", "from_columns": ["huc4"],
+          "to": "wbd-hu4", "to_columns": ["HUC4"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 19,
+          "description": "Every basin's HUC6 prefix matches its parent HUC4; all 19 rows match."
+        },
+        {
+          "name": "hu4_to_hu2",
+          "from": "wbd-hu4", "from_columns": ["huc2"],
+          "to": "wbd-hu2", "to_columns": ["HUC2"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 13,
+          "description": "Every subregion's HUC4 prefix matches its parent HUC2; all 13 rows match."
+        },
+        {
+          "name": "flowline_vpuid_to_hu4",
+          "from": "nhd-flowline", "from_columns": ["VPUID"],
+          "to": "wbd-hu4", "to_columns": ["HUC4"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 1943065,
+          "description": "Every flowline's VPUID matches a wbd-hu4 HUC4; all 1,943,065 rows match."
+        },
+        {
+          "name": "catchment_vpuid_to_hu4",
+          "from": "nhdplus-catchment", "from_columns": ["VPUID"],
+          "to": "wbd-hu4", "to_columns": ["HUC4"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 1829200,
+          "description": "Every catchment's VPUID matches a wbd-hu4 HUC4; all 1,829,200 rows match."
+        },
+        {
+          "name": "waterbody_vpuid_to_hu4",
+          "from": "nhd-waterbody", "from_columns": ["VPUID"],
+          "to": "wbd-hu4", "to_columns": ["HUC4"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 112407,
+          "description": "Every waterbody's VPUID matches a wbd-hu4 HUC4; all 112,407 rows match."
+        },
+        {
+          "name": "area_vpuid_to_hu4",
+          "from": "nhd-area", "from_columns": ["VPUID"],
+          "to": "wbd-hu4", "to_columns": ["HUC4"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 13245,
+          "description": "Every area feature's VPUID matches a wbd-hu4 HUC4; all 13,245 rows match."
+        },
+        {
+          "name": "sink_vpuid_to_hu4",
+          "from": "nhdplus-sink", "from_columns": ["VPUID"],
+          "to": "wbd-hu4", "to_columns": ["HUC4"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 29270,
+          "description": "Every sink's VPUID matches a wbd-hu4 HUC4; all 29,270 rows match."
+        },
+        {
+          "name": "flowline_vaa_vpuid_to_hu4",
+          "from": "nhdplus-flowline-vaa", "from_columns": ["VPUID"],
+          "to": "wbd-hu4", "to_columns": ["HUC4"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 1871527,
+          "description": "Every VAA row's VPUID matches a wbd-hu4 HUC4; all 1,871,527 rows match."
+        },
+        {
+          "name": "eromma_vpuid_to_hu4",
+          "from": "nhdplus-eromma", "from_columns": ["VPUID"],
+          "to": "wbd-hu4", "to_columns": ["HUC4"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 1871527,
+          "description": "Every EROM row's VPUID matches a wbd-hu4 HUC4; all 1,871,527 rows match."
+        },
+        {
+          "name": "hu12_vpuid_to_hu4",
+          "from": "wbd-hu12", "from_columns": ["VPUID"],
+          "to": "wbd-hu4", "to_columns": ["HUC4"],
+          "cardinality": "ManyToOne",
+          "expected_matches": 4453,
+          "description": "Every subwatershed's VPUID matches a wbd-hu4 HUC4; all 4,453 rows match."
+        }
+      ]
+    }
+  }
+}
