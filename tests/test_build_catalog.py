@@ -1678,8 +1678,10 @@ def test_the_tables_own_title_wins_over_the_sources():
     assert build_catalog.table_title("firms-detections-2025", source) == (
         "Active Fire Detections, 2025 (MODIS and VIIRS)"
     )
+    # Not "appended daily": the published table gained two snapshots in six
+    # days, so the title says what the job does rather than how often.
     assert build_catalog.table_title("firms-detections-live", source) == (
-        "Active Fire Detections, snapshots appended daily (MODIS and VIIRS)"
+        "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS)"
     )
     # A collection that is the whole of its source keeps the source's title.
     assert build_catalog.table_title("ch-aerodromes", {"title": "Aerodromes"}) == "Aerodromes"

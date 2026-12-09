@@ -1758,7 +1758,10 @@ def root_description(summaries: list[dict], children: dict[str, list]) -> str:
             else f"{versioned} tables with snapshot histories"
         )
         + (
-            f", {live} of which a scheduled job appends a new snapshot to every day; its "
+            # Not "every day": the published table has gained two snapshots in
+            # six days, so the honest statement is that the job appends when it
+            # runs. Its cadence is the schedule's business, not the catalog's.
+            f", {live} of which a scheduled job appends a new snapshot to whenever it runs; its "
             "growing row count is left out of the total above."
             if live
             else "."
