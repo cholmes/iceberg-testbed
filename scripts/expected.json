@@ -66,11 +66,15 @@
       ]
     },
     "firms-detections-live": {
-      "rows": 281201,
+      "rows": 953577,
       "snapshots": [
         {
           "rows": 281201,
           "snapshot_id": "3062601579892459924"
+        },
+        {
+          "rows": 953577,
+          "snapshot_id": "1530721621403127679"
         }
       ]
     },
