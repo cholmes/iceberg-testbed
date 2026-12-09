@@ -2,6 +2,9 @@
   "root": "https://data.source.coop/portolan-mirrors/iceberg-testbed",
   "source_root": "https://data.source.coop/portolan-mirrors",
   "s3_root": "s3://portolan-mirrors/iceberg-testbed",
+  "repo": "https://github.com/cholmes/iceberg-testbed",
+  "hosting_page": "https://source.coop/portolan-mirrors/iceberg-testbed",
+  "browser_prefix": "https://browser.portolan-sdi.org/#/external/",
   "groups": {
     "standalone": {
       "title": "Standalone tables",

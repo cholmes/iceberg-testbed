@@ -60,8 +60,10 @@ STYLE_MEDIA_TYPE = "application/vnd.mapbox.style+json"
 THUMBNAIL_MEDIA_TYPE = "image/jpeg"
 MARKDOWN_MEDIA_TYPE = "text/markdown"
 
-REPO_URL = "https://github.com/cholmes/iceberg-testbed"
-ISSUES_URL = f"{REPO_URL}/issues"
+# The project URLs live in `scripts/tables.json`, so the STAC links and the
+# generated documents build them from one configuration.
+REPO_URL = layout.repo_url()
+ISSUES_URL = layout.issues_url()
 
 # The one provider that hosts these files, and the only one this catalog adds.
 # It is last in every collection's providers list and carries the only `host`
@@ -181,6 +183,33 @@ def document_links() -> list[dict]:
             "title": titles[doc],
         }
         for doc in layout.DOCUMENTS
+    ]
+
+
+def navigation_links(path: str) -> list[dict]:
+    """The navigation links every catalog and collection carries.
+
+    The profile's navigation contract asks for four targets on every object:
+    this object in a data browser, the repository that maintains the
+    metadata, that repository's issue tracker, and the page a reader visits
+    for the hosted catalog. `vcs` and `issues` are already on the root, so
+    these two complete the set at every level. `path` is the object's path
+    under the published root, `""` for the root catalog itself.
+    """
+    json_url = layout.published_json_url(path)
+    return [
+        {
+            "rel": "alternate",
+            "href": layout.browser_url(json_url),
+            "type": "text/html",
+            "title": "Open in the Portolan data browser",
+        },
+        {
+            "rel": "about",
+            "href": layout.hosting_page(),
+            "type": "text/html",
+            "title": "This catalog on Source Cooperative",
+        },
     ]
 
 
@@ -918,6 +947,7 @@ def build_collection(entry: dict) -> tuple[dict, dict]:
             {"rel": "root", "href": "../../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
             {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": group_config["title"]},
             *document_links(),
+            *navigation_links(layout.collection_path(name)),
         ],
     }
     if not facts["geometry"]:
@@ -1292,6 +1322,7 @@ def relocate_live_collection(doc: dict, name: str) -> dict:
         {"rel": "root", "href": "../../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
         {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": group_config["title"]},
         *document_links(),
+        *navigation_links(layout.collection_path(name)),
         *provenance_links(entry, group_config, source, source_url),
         *pmtiles_links(out),
         *license_links(out, group_config, source, source_url),
@@ -1537,6 +1568,7 @@ def main() -> None:
             "title": "Iceberg testbed",
         },
         *document_links(),
+        *navigation_links(""),
         {
             "rel": "icon",
             "href": layout.logo_href(),
@@ -1553,6 +1585,7 @@ def main() -> None:
             {"rel": "root", "href": "../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
             {"rel": "parent", "href": "../catalog.json", "type": "application/json", "title": "Iceberg testbed"},
             *document_links(),
+            *navigation_links(f"{group}/catalog.json"),
         ]
         if layout.has_rest_catalog(group):
             links.append(rest_catalog_link(group))

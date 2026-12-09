@@ -213,3 +213,37 @@ def test_the_rest_catalog_entry_point_is_the_config_endpoint():
 def test_a_group_with_no_rest_catalog_has_no_entry_point():
     with pytest.raises(SystemExit, match="standalone"):
         layout.catalog_config_url("standalone")
+
+
+# ------------------------------------------------------- navigation targets
+def test_the_project_urls_come_from_one_configuration():
+    assert layout.repo_url() == "https://github.com/cholmes/iceberg-testbed"
+    assert layout.issues_url() == layout.repo_url() + "/issues"
+    assert layout.hosting_page() == "https://source.coop/portolan-mirrors/iceberg-testbed"
+
+
+def test_the_browser_route_keeps_the_json_path_as_it_is():
+    """The canonical Portolan browser route is #/external/<host>/<path>: the
+    scheme comes off and the path is not encoded as one segment.
+    """
+    url = layout.browser_url(
+        "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/catalog.json"
+    )
+    assert url == (
+        "https://browser.portolan-sdi.org/#/external/"
+        "data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/catalog.json"
+    )
+
+
+def test_a_browser_link_needs_an_absolute_url():
+    with pytest.raises(SystemExit, match="not an absolute URL"):
+        layout.browser_url("./collection.json")
+
+
+def test_the_published_url_of_each_level():
+    root = layout.published_root()
+    assert layout.published_json_url("") == f"{root}/catalog.json"
+    assert layout.published_json_url("hydrography/catalog.json") == f"{root}/hydrography/catalog.json"
+    assert layout.published_json_url(layout.collection_path("wbd-hu2")) == (
+        f"{root}/hydrography/wbd-hu2/collection.json"
+    )

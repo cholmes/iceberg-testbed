@@ -247,6 +247,18 @@
       "title": "AGENTS.md: the keys, the quirks and queries that run"
     },
     {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu10/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
       "rel": "via",
       "href": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "type": "text/html",

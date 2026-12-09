@@ -108,6 +108,50 @@ def s3_root(cfg: dict | None = None) -> str:
     return cfg["s3_root"]
 
 
+def repo_url(cfg: dict | None = None) -> str:
+    """The repository that builds this catalog: the root's ``vcs`` link."""
+    cfg = cfg or config()
+    return cfg["repo"]
+
+
+def issues_url(cfg: dict | None = None) -> str:
+    """Where a reader reports a problem: the root's ``issues`` link."""
+    return f"{repo_url(cfg)}/issues"
+
+
+def hosting_page(cfg: dict | None = None) -> str:
+    """The page a reader visits for this hosted catalog, on Source Cooperative.
+
+    ``source.coop`` for the page a person reads, ``data.source.coop`` for the
+    JSON a client fetches, as the navigation contract has it.
+    """
+    cfg = cfg or config()
+    return cfg["hosting_page"]
+
+
+def browser_url(json_url: str, cfg: dict | None = None) -> str:
+    """The data browser's page for one published JSON document.
+
+    The canonical Portolan browser route is
+    ``#/external/<host>/<path-to-json>``: the scheme is removed and the path
+    is kept as it is, not encoded as a single segment.
+    """
+    cfg = cfg or config()
+    for scheme in ("https://", "http://"):
+        if json_url.startswith(scheme):
+            return cfg["browser_prefix"] + json_url[len(scheme):]
+    raise SystemExit(f"not an absolute URL: {json_url!r}")
+
+
+def published_json_url(path: str, cfg: dict | None = None) -> str:
+    """The published URL of one document of this catalog, by its path.
+
+    ``""`` for the root ``catalog.json``.
+    """
+    root = published_root(cfg)
+    return f"{root}/{path}" if path else f"{root}/catalog.json"
+
+
 def table_location(name: str, *, root: str | None = None, cfg: dict | None = None) -> str:
     cfg = cfg or config()
     group = group_of(name, cfg)

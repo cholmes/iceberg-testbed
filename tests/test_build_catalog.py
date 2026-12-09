@@ -1099,3 +1099,35 @@ def test_no_group_description_states_a_count_by_hand():
     for group, info in layout.config()["groups"].items():
         assert "coordinate reference system" not in info["description"], group
     assert "{proj_codes}" in layout.config()["groups"]["standalone"]["description"]
+
+
+# --------------------------------------------------------- navigation links
+def test_every_level_links_its_own_browser_page_and_the_hosting_page():
+    """The navigation contract: four targets on every catalog and collection.
+    `vcs` and `issues` sit on the root; these two complete the set, and each
+    browser link opens that object, not the root.
+    """
+    links = build_catalog.navigation_links("hydrography/wbd-hu2/collection.json")
+    assert [l["rel"] for l in links] == ["alternate", "about"]
+    assert links[0]["href"].endswith("/hydrography/wbd-hu2/collection.json")
+    assert links[0]["type"] == "text/html"
+    assert links[1]["href"] == layout.hosting_page()
+
+
+def test_the_root_links_its_own_browser_page():
+    assert build_catalog.navigation_links("")[0]["href"].endswith("/catalog.json")
+
+
+def test_all_31_published_documents_carry_the_four_navigation_targets():
+    import json
+
+    paths = ["catalog.json"] + [f"{g}/catalog.json" for g in layout.group_names()]
+    paths += [layout.collection_path(n) for n in layout.table_names()]
+    for path in paths:
+        doc = json.loads((layout.REPO / path).read_text())
+        rels = {l["rel"]: l for l in doc["links"]}
+        assert rels["alternate"]["href"].endswith("/" + path), path
+        assert rels["about"]["href"] == layout.hosting_page(), path
+    root = json.loads((layout.REPO / "catalog.json").read_text())
+    root_rels = {l["rel"] for l in root["links"]}
+    assert {"vcs", "issues", "alternate", "about"} <= root_rels
