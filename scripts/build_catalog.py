@@ -1393,14 +1393,20 @@ def committed_collection(name: str) -> Path | None:
 #: datum with a different axis order, so any count of "systems" has two
 #: defensible answers and neither can be checked. A count of the identifiers
 #: published has one answer, and a reader can check it.
-GROUP_DESCRIPTION_COUNTS = ("proj_codes",)
+GROUP_DESCRIPTION_COUNTS = ("proj_codes", "tables", "spatial", "aspatial")
 
 
 def group_description(group: str, info: dict, summaries: list[dict]) -> str:
     """The group's description with its counts filled in from the tables."""
     text = info["description"]
     mine = [s for s in summaries if s["group"] == group]
-    values = {"proj_codes": len({s["crs"] for s in mine if s.get("crs")})}
+    spatial = [s for s in mine if layout.is_spatial(s["name"])]
+    values = {
+        "proj_codes": len({s["crs"] for s in mine if s.get("crs")}),
+        "tables": len(mine),
+        "spatial": len(spatial),
+        "aspatial": len(mine) - len(spatial),
+    }
     for token in GROUP_DESCRIPTION_COUNTS:
         text = text.replace("{" + token + "}", str(values[token]))
     left = re.findall(r"\{([a-z_]+)\}", text)

@@ -4,7 +4,7 @@
 
 15 tables that describe where water goes in California: every mapped stream, canal and ditch, the lakes and reservoirs they run through, the patch of land that drains into each one, and the nested watershed boundaries those patches sit inside. They are published so that one `ATTACH` reaches all 15 and the joins between them are written down.
 
-Fifteen tables from USGS NHDPlus High Resolution for hydrologic region 18 (California), published so that one `ATTACH` reaches all of them and the joins between them are written down. Eleven carry geometry in EPSG:4269; four are attribute tables with none. A static tree of JSON files under `iceberg-rest/` answers the read endpoints of the Iceberg REST catalog protocol, so a client attaches to plain object storage with no credentials and no running service. The keys and the relations are recorded in one Apache Ossie semantic model and summarised on each collection.
+15 tables from USGS NHDPlus High Resolution for hydrologic region 18 (California), published so that one `ATTACH` reaches all of them and the joins between them are written down. 11 carry geometry in EPSG:4269; 4 are attribute tables with none. A static tree of JSON files under `iceberg-rest/` answers the read endpoints of the Iceberg REST catalog protocol, so a client attaches to plain object storage with no credentials and no running service. The keys and the relations are recorded in one Apache Ossie semantic model and summarised on each collection.
 
 The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the attach recipes and what a client needs to know before reading the tables.
 
