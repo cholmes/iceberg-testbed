@@ -68,6 +68,39 @@ def render_fixture(tmp_path, *, tables=None):
     )
 
 
+def test_keys_render_and_verify_all_refuse_a_group_with_no_rest_catalog(tmp_path):
+    # Important finding 1: "standalone" has no iceberg_rest flag; none of the
+    # three should silently act on it.
+    with pytest.raises(SystemExit, match="standalone"):
+        static_catalog.keys("standalone")
+    with pytest.raises(SystemExit, match="standalone"):
+        static_catalog.render("standalone", dest=tmp_path)
+    with pytest.raises(SystemExit, match="standalone"):
+        static_catalog.verify_tree("standalone", dest=tmp_path)
+
+
+def test_table_keys_refuses_a_group_whose_tables_disagree_on_namespace(monkeypatch):
+    # Minor finding 2: the namespace must come from the same table_id split
+    # for every table, not just the first one.
+    real_table_id = layout.table_id
+
+    def fake_table_id(name, cfg=None):
+        if name == "nhd-fcode":
+            return f"other_ns.{name.replace('-', '_')}"
+        return real_table_id(name, cfg)
+
+    monkeypatch.setattr(layout, "table_id", fake_table_id)
+    with pytest.raises(SystemExit, match="hydrography"):
+        static_catalog.keys("hydrography")
+
+
+def test_verify_tree_does_not_crash_on_a_group_with_no_tables(tmp_path, monkeypatch):
+    # Minor finding 3: keys() already guards an empty table list; verify_tree
+    # must do the same instead of indexing tables[0].
+    monkeypatch.setattr(layout, "tables_in_group", lambda group, cfg=None: [])
+    assert static_catalog.verify_tree("hydrography", dest=tmp_path) == []
+
+
 def test_the_config_response_carries_the_two_mandatory_objects_and_no_prefix():
     body = static_catalog.config_response()
     assert body["defaults"] == {} and body["overrides"] == {}
@@ -152,6 +185,33 @@ def test_verify_reports_a_localhost_url_left_in_a_rendered_body(tmp_path):
     (tmp_path / keys["v1/namespaces/nhdplus_hr/tables/nhd_fcode"]).write_text(json.dumps(body))
     problems = static_catalog.verify_tree("hydrography", dest=tmp_path)
     assert any("127.0.0.1" in p for p in problems)
+
+
+def test_verify_reports_a_file_url_left_in_a_rendered_body(tmp_path):
+    # Minor finding 6: the real case on this branch today is four local
+    # tables recording file:///.../build/warehouse-hydro/... locations.
+    keys = render_fixture(tmp_path)
+    key = "v1/namespaces/nhdplus_hr/tables/nhd_fcode"
+    path = tmp_path / keys[key]
+    body = json.loads(path.read_text())
+    body["metadata"]["location"] = "file:///Users/x/build/warehouse-hydro/nhd-fcode/table"
+    path.write_text(json.dumps(body))
+    problems = static_catalog.verify_tree("hydrography", dest=tmp_path)
+    assert any("file://" in p for p in problems)
+
+
+def test_verify_reports_a_manifest_list_outside_the_published_root(tmp_path):
+    # Minor finding 6: metadata["location"] is correct, but a nested
+    # metadata["snapshots"][0]["manifest-list"] points somewhere else.
+    keys = render_fixture(tmp_path)
+    key = "v1/namespaces/nhdplus_hr/tables/nhd_fcode"
+    path = tmp_path / keys[key]
+    body = json.loads(path.read_text())
+    assert body["metadata"]["location"] == layout.table_location("nhd-fcode")
+    body["metadata"]["snapshots"][0]["manifest-list"] = "https://example.com/elsewhere/snap-1.avro"
+    path.write_text(json.dumps(body))
+    problems = static_catalog.verify_tree("hydrography", dest=tmp_path)
+    assert any("manifest-list" in p or "elsewhere" in p for p in problems)
 
 
 def test_verify_reports_a_missing_key(tmp_path):

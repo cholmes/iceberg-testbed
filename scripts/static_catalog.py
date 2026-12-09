@@ -90,21 +90,38 @@ def load_table_response(metadata_location: str, metadata: dict) -> dict:
 
 
 # ---------------------------------------------------------------------- keys
+def _require_rest_catalog(group: str) -> None:
+    """``SystemExit``, naming ``group``, unless it is flagged for a REST catalog."""
+    layout.catalog_base(group)  # raises SystemExit(f"group {group!r} has no REST catalog")
+
+
 def _table_keys(group: str, tables: list[str]) -> tuple[str, list[tuple[str, str, str]]]:
     """``(namespace, [(name, underscored, object key), ...])`` for ``tables``.
 
     The underscored name and the namespace both come from ``layout.table_id``,
-    so this never re-derives the ``-`` -> ``_`` rule on its own.
+    so this never re-derives the ``-`` -> ``_`` rule on its own. Every table
+    in the group is checked against the same namespace -- not just the first
+    one -- and a disagreement is a ``SystemExit`` naming the group.
     """
-    namespace = layout.namespace_of(tables[0])
+    if not tables:
+        raise SystemExit(f"group {group!r} has no tables")
+    namespace: str | None = None
     out = []
     for name in tables:
         ns, underscored = layout.table_id(name).split(".", 1)
+        if namespace is None:
+            namespace = ns
+        elif ns != namespace:
+            raise SystemExit(
+                f"group {group!r} has tables in more than one namespace: "
+                f"{namespace!r} and {ns!r} (from {name!r})"
+            )
         out.append((name, underscored, f"v1/namespaces/{ns}/tables/{underscored}"))
     return namespace, out
 
 
 def keys(group: str, tables: list[str] | None = None) -> list[str]:
+    _require_rest_catalog(group)
     tables = layout.tables_in_group(group) if tables is None else tables
     if not tables:
         return []
@@ -130,6 +147,7 @@ def render(
 ) -> dict[str, str]:
     import build_catalog  # local: keeps duckdb/fastavro off this module's import path
 
+    _require_rest_catalog(group)
     tables = layout.tables_in_group(group) if tables is None else tables
     tables_dir = Path(tables_dir) if tables_dir is not None else (layout.REPO / "build" / "tables")
     dest = Path(dest) if dest is not None else layout.catalog_build_dir(group)
@@ -194,13 +212,33 @@ def _check_urls(problems: list[str], where: str, value: object) -> None:
             _check_urls(problems, f"{where}[{i}]", v)
 
 
+def _check_under_root(problems: list[str], where: str, value: object, expected_location: str) -> None:
+    """Flag a URI-looking string, anywhere nested, that strays from ``expected_location``.
+
+    Catches a stray ``metadata["snapshots"][i]["manifest-list"]`` (or any
+    other nested reference) even when the body's own ``location`` and
+    ``metadata-location`` are correct.
+    """
+    if isinstance(value, str):
+        if "://" in value and not _under(value, expected_location):
+            problems.append(f"{where}: {value!r} is not under {expected_location!r}")
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            _check_under_root(problems, f"{where}.{k}", v, expected_location)
+    elif isinstance(value, list):
+        for i, v in enumerate(value):
+            _check_under_root(problems, f"{where}[{i}]", v, expected_location)
+
+
 def verify_tree(group: str, *, dest: Path | None = None, root: str | None = None) -> list[str]:
+    _require_rest_catalog(group)
     dest = Path(dest) if dest is not None else layout.catalog_build_dir(group)
     tables = layout.tables_in_group(group)
-    namespace, table_keys = _table_keys(group, tables)
+    if not tables:
+        return []  # same guard as keys(): nothing to verify, nothing to crash on
+    _namespace, table_keys = _table_keys(group, tables)
     expected_keys = keys(group, tables)
     load_table_keys = {key for _, _, key in table_keys}
-    name_by_underscored = {underscored: name for name, underscored, _ in table_keys}
 
     keys_path = dest / KEYS_FILE
     if not keys_path.is_file():
@@ -230,6 +268,21 @@ def verify_tree(group: str, *, dest: Path | None = None, root: str | None = None
         bodies[key] = body
         _check_urls(problems, key, body)
 
+    # Scan every OTHER body the tree carries too (not just the expected
+    # keys), so a stray response is still checked for a disallowed URL.
+    expected_key_set = set(expected_keys)
+    for key, rel in key_map.items():
+        if key in expected_key_set:
+            continue  # already handled above
+        path = dest / rel
+        if not path.is_file():
+            continue
+        try:
+            body = json.loads(path.read_text())
+        except json.JSONDecodeError:
+            continue
+        _check_urls(problems, key, body)
+
     config_key = "v1/config"
     if config_key in bodies:
         body = bodies[config_key]
@@ -238,7 +291,7 @@ def verify_tree(group: str, *, dest: Path | None = None, root: str | None = None
         elif "prefix" in (body.get("overrides") or {}):
             problems.append(f"{config_key}: overrides sets a prefix")
 
-    for key in load_table_keys:
+    for name, underscored, key in table_keys:  # ordered, not the load_table_keys set
         body = bodies.get(key)
         if body is None:
             continue  # already reported above as missing
@@ -250,22 +303,20 @@ def verify_tree(group: str, *, dest: Path | None = None, root: str | None = None
             if required not in metadata:
                 problems.append(f"{key}: metadata is missing required key {required!r}")
 
-        underscored = key.rsplit("/", 1)[-1]
-        name = name_by_underscored.get(underscored)
-        if name is not None:
-            expected_location = layout.table_location(name, root=root)
-            metadata_location = body.get("metadata-location")
-            if not _under(metadata_location, expected_location):
-                problems.append(
-                    f"{key}: metadata-location {metadata_location!r} is not under "
-                    f"{expected_location!r}"
-                )
-            location = metadata.get("location")
-            if not _under(location, expected_location):
-                problems.append(
-                    f"{key}: metadata[\"location\"] {location!r} is not under "
-                    f"{expected_location!r}"
-                )
+        expected_location = layout.table_location(name, root=root)
+        metadata_location = body.get("metadata-location")
+        if not _under(metadata_location, expected_location):
+            problems.append(
+                f"{key}: metadata-location {metadata_location!r} is not under "
+                f"{expected_location!r}"
+            )
+        location = metadata.get("location")
+        if not _under(location, expected_location):
+            problems.append(
+                f"{key}: metadata[\"location\"] {location!r} is not under "
+                f"{expected_location!r}"
+            )
+        _check_under_root(problems, f"{key}.metadata", metadata, expected_location)
 
         if "current-snapshot-id" in metadata and "snapshots" in metadata:
             snapshot_ids = {
@@ -337,7 +388,9 @@ def serve(
             with access_log.open("a") as fh:
                 fh.write(f"{self.command} {self.path} -> {code} {json.dumps(headers)}\n")
 
-    handler = functools.partial(Handler, directory=str(tables_dir))
+    # No `directory=` kwarg: `translate_path` is fully overridden below and
+    # never consults `self.directory`, so passing one would be dead config.
+    handler = functools.partial(Handler)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
