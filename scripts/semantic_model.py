@@ -77,6 +77,8 @@ def build(group: str) -> dict:
     ``datasets`` and ``relationships`` -- nothing else, since ``additionalProperties``
     is false and this group has no metrics or nonportable extensions to carry.
     """
+    if not layout.has_rest_catalog(group):
+        raise SystemExit(f"group {group!r} has no REST catalog")
     doc = layout.read_relations()
     g = relations.group(group, doc)
     return {
@@ -113,7 +115,10 @@ def main(argv: list[str] | None = None) -> int:
         groups = [args.group]
     else:
         cfg = layout.config()
-        groups = [g for g in layout.group_names(cfg) if cfg["groups"][g].get("semantic_model")]
+        groups = [
+            g for g in layout.group_names(cfg)
+            if cfg["groups"][g].get("semantic_model") and layout.has_rest_catalog(g, cfg)
+        ]
 
     for group in groups:
         path = write(group)

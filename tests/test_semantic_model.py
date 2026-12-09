@@ -68,8 +68,24 @@ def test_every_relationship_column_is_a_declared_field_of_its_dataset():
         assert set(r["to_columns"]) <= fields[r["to"]], r["name"]
 
 
+def test_a_group_with_no_rest_catalog_is_refused_by_name():
+    assert not layout.has_rest_catalog("standalone")
+    with pytest.raises(SystemExit, match="standalone"):
+        semantic_model.build("standalone")
+
+
 def test_the_written_file_lands_where_layout_says_and_names_the_schema(tmp_path, monkeypatch):
+    # Redirect only the write destination to tmp_path; read_relations() and
+    # build_dir() still need to resolve to the real repo's scripts/relations.json
+    # and build/tables/<name>, both of which are also derived from layout.REPO.
+    real_repo = layout.REPO
+    monkeypatch.setattr(layout, "relations_path", lambda: real_repo / "scripts" / "relations.json")
+    monkeypatch.setattr(layout, "build_dir", lambda name: real_repo / "build" / "tables" / name)
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+
     path = semantic_model.write("hydrography")
+
     assert path.relative_to(layout.REPO).as_posix() == "hydrography/nhdplus-hr.osi.yaml"
     assert "ossie-schema.json" in path.read_text()
     assert yaml.safe_load(path.read_text())["version"] == "0.3.0.dev0"
+    assert not (real_repo / "hydrography" / "nhdplus-hr.osi.yaml").exists()
