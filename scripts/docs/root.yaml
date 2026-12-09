@@ -60,9 +60,11 @@ quickstart:
   - id: read-one-table
     title: Read a table with no catalog and no credential
     intro: >
-      The smallest table in the catalog: 87 Swiss aerodromes. DuckDB
-      autoloads the iceberg extension, follows the `metadata.json` to the
-      manifest list, and reads one row group by range request.
+      {ch_aerodromes_rows} Swiss aerodromes, one point each: few enough rows
+      that the whole table arrives in a single read. DuckDB autoloads the
+      iceberg extension, follows the `metadata.json` to the manifest list,
+      and reads one row group by range request. The catalog's fewest-row
+      table is {fewest_rows_table}, at {fewest_rows} rows.
     code: |
       INSTALL iceberg; LOAD iceberg;
 
@@ -101,9 +103,9 @@ limitations:
     collections that lost it.
   - >
     The `standalone` tiles, styles and thumbnails are the source catalogs',
-    referenced in place rather than cut from these tables. Four of them show
-    data this catalog does not hold, and each says so in its asset
-    description.
+    referenced in place rather than cut from these tables.
+    {borrowed_visuals_differing} of the {standalone_collections} show data
+    this catalog does not hold, and each says so in its asset description.
   - >
     Each table keeps the licence of its source. They range from CC0 through
     CC-BY-4.0 and ODbL to `other`, and `other` means no SPDX identifier

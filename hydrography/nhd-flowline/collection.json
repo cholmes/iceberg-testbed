@@ -74,7 +74,7 @@
     {
       "name": "Permanent_Identifier",
       "type": "string",
-      "description": "USGS's 40-character globally-unique identifier (GUID) for this flowline feature in The National Map, independent of NHDPlusID."
+      "description": "USGS's globally-unique identifier for this flowline feature in The National Map, independent of NHDPlusID and distinct on every row here. It is stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others."
     },
     {
       "name": "FDate",
@@ -114,7 +114,7 @@
     {
       "name": "WBArea_Permanent_Identifier",
       "type": "string",
-      "description": "The Permanent_Identifier of the nhd-waterbody or nhd-area polygon this flowline runs through; null when it runs through neither."
+      "description": "The Permanent_Identifier of the nhd-waterbody or nhd-area polygon this flowline runs through, null when it runs through neither. 407 of the 155,397 non-null values name a polygon that is not in this release."
     },
     {
       "name": "FType",

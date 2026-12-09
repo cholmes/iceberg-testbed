@@ -34,9 +34,9 @@ Each table's `keywords` name the properties it tests, and its `description` says
 
 ## Quickstart
 
-### Read from the widest table in the group
+### Read three columns out of a wide table
 
-54 columns of pipeline projects, from Global Energy Monitor. The query names three of them, so only those column chunks are fetched.
+54 columns of pipeline projects, from Global Energy Monitor. The query names three of them, so only those column chunks are fetched. The catalog's widest table is sandy-parcels, at 84 columns.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;

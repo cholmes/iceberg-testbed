@@ -23,7 +23,7 @@ Returns 2290.
 
 ### Find five rows in a 58 million row table
 
-The largest table in the catalog. The predicate is on a column the table is ordered by, so row-group statistics skip most of the file and only one day's row groups are read. The `ORDER BY` covers every column selected, which is what lets this state a result: dropping it would return whichever five rows the parallel scan reached first, and those differ from run to run.
+firms-detections-2025, the catalog's largest table by rows at 58,352,900. The predicate is on a column the table is ordered by, so row-group statistics skip most of the file and only one day's row groups are read. The `ORDER BY` covers every column selected, which is what lets this state a result: dropping it would return whichever five rows the parallel scan reached first, and those differ from run to run.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
@@ -45,4 +45,4 @@ Returns 5 rows; the first is acq_datetime = 2025-08-15 00:04:00, satellite = Ter
 
 **One table changes under you.** `firms-detections-live` gains a snapshot most days. Its `iceberg:metadata_location` names the current metadata file and changes with it; reading the table's directory instead follows `version-hint.text` and does not go stale. Previously published files are never rewritten, so an old snapshot stays readable.
 
-**The visuals are borrowed.** Every collection here references the PMTiles, styles and thumbnail of the collection it was converted from, in place on the source catalog rather than copied. Four of them cover more or different data than the table does, and each of those says so in the asset's own description.
+**The visuals are borrowed.** Every collection here references the PMTiles, styles and thumbnail of the collection it was converted from, in place on the source catalog rather than copied. 5 of them cover more or different data than the table does, and each of those says so in the asset's own description.

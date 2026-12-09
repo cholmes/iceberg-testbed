@@ -134,6 +134,13 @@ def catalog_measures() -> dict[str, str]:
         out[f"most_{label}_table"] = most
         out[f"most_{label}"] = render(measure[most])
     out["borrowed_visuals_differing"] = str(len(standalone_assets_differing()))
+    for group in layout.group_names():
+        out[f"{group}_no_geometry"] = str(
+            sum(
+                1 for n in layout.tables_in_group(group)
+                if not collection(n).get("table:primary_geometry")
+            )
+        )
     return out
 
 

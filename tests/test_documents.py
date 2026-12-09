@@ -396,6 +396,16 @@ def test_the_catalogs_extremes_are_measured_over_every_collection():
     assert counts["most_columns"] == str(max(by_columns.values()))
 
 
+def test_the_tables_with_no_geometry_are_counted_per_group():
+    counts = documents.counts_for("root")
+    for group in layout.group_names():
+        expected = [
+            n for n in layout.tables_in_group(group)
+            if not documents.collection(n).get("table:primary_geometry")
+        ]
+        assert counts[f"{group}_no_geometry"] == str(len(expected)), group
+
+
 def test_the_borrowed_visuals_that_differ_are_counted_not_typed():
     """The root and the group both said "four of them"; five standalone
     collections disclose that their borrowed tiles show other data. The

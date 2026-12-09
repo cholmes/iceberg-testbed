@@ -25,7 +25,7 @@ The `hydrography` tables are the other half of the point. They are one dataset c
 
 ### Read a table with no catalog and no credential
 
-The smallest table in the catalog: 87 Swiss aerodromes. DuckDB autoloads the iceberg extension, follows the `metadata.json` to the manifest list, and reads one row group by range request.
+87 Swiss aerodromes, one point each: few enough rows that the whole table arrives in a single read. DuckDB autoloads the iceberg extension, follows the `metadata.json` to the manifest list, and reads one row group by range request. The catalog's fewest-row table is wbd-hu2, at 3 rows.
 
 ```sql
 INSTALL iceberg; LOAD iceberg;
@@ -53,7 +53,7 @@ Each group's README is a table of contents and each group's AGENTS.md has the re
 ## Known limitations
 
 - Every geometry in the catalog is 2D. DuckDB 2.0.1 wrote an M-bearing geometry as an untyped `BLOB` that GeoParquet metadata does not list as a geometry column at all, so the build forced 2D everywhere. The cost is linear referencing on the NHD flowlines, which is stated on the collections that lost it.
-- The `standalone` tiles, styles and thumbnails are the source catalogs', referenced in place rather than cut from these tables. Four of them show data this catalog does not hold, and each says so in its asset description.
+- The `standalone` tiles, styles and thumbnails are the source catalogs', referenced in place rather than cut from these tables. 5 of the 13 show data this catalog does not hold, and each says so in its asset description.
 - Each table keeps the licence of its source. They range from CC0 through CC-BY-4.0 and ODbL to `other`, and `other` means no SPDX identifier fits, not that the data is unrestricted. Every collection links the publisher's own terms.
 - This is a testbed. The tables are real published data and were not repaired, so some of them carry invalid geometries, sentinel values and coverage gaps on purpose. The collections say which.
 

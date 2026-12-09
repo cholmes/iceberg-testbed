@@ -141,17 +141,17 @@ The collection's own `keywords`: `single-snapshot`, `no-geometry`, `tiny`, `attr
 
 - This holds the codes used in region 18, not the whole national NHD domain. A code from another region will not resolve here.
 - `OperationalStatus` is a single space on all 95 of its non-null rows and null on the other 27, so no code in this release carries a decoded operational status. Its real value set could not be confirmed against any data, and the column is published as a stated gap.
-- `Stage` is populated for the codes that have a stage and blank for the rest, which is a different blank from null.
+- `Stage` carries a value only for the codes that have a stage. Unlike the other sentinel columns here it uses no blank marker at all: it is a true null on every other row.
 
 ## Suggested uses
 
 - Turning a five-digit `FCode` into words, for the flowlines, the waterbodies and the area features alike.
-- Testing a reader on the smallest table in the catalog: one data file, one row group.
+- Testing a reader on a 122 row lookup that arrives as one data file and one row group.
 
 ## Uses this data does not support
 
 - Expecting every code in the NHD domain. This lookup holds the codes that occur in region 18.
-- Reading `HydrographicCategory` as a populated field. It is blank or null on all but two rows.
+- Reading `HydrographicCategory` as a populated field. It carries a value on 16 of the 122 rows (Perennial 9, Intermittent 6, Ephemeral 1); the other 106 are the blank marker or a true null. The claim check below is the count.
 
 ## Sources
 
@@ -161,4 +161,37 @@ The collection's own `keywords`: `single-snapshot`, `no-geometry`, `tiny`, `attr
 SELECT "FCode", count(*) AS rows_sharing_this_code
 FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-fcode/table')
 GROUP BY 1 HAVING count(*) > 1;
+-->
+
+<!-- claim-check: HydrographicCategory carries a value on 16 rows and the blank marker or a null on the other 106.
+SELECT count(*) FILTER (WHERE "HydrographicCategory" IS NOT NULL
+                          AND "HydrographicCategory" <> ' ') AS populated,
+       count(*) FILTER (WHERE "HydrographicCategory" IS NULL
+                           OR "HydrographicCategory" = ' ')  AS blank_or_null
+FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-fcode/table')
+HAVING populated <> 16 OR blank_or_null <> 106;
+-->
+
+<!-- claim-check: 90 of the 122 codes in this lookup occur in the group's three spatial tables, and every code those tables use is in the lookup.
+WITH used AS (
+  SELECT DISTINCT "FCode" AS code
+  FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table')
+  UNION SELECT DISTINCT "FCode"
+  FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-waterbody/table')
+  UNION SELECT DISTINCT "FCode"
+  FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-area/table')
+), lookup AS (
+  SELECT "FCode" AS code
+  FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-fcode/table')
+)
+SELECT (SELECT count(*) FROM used) AS codes_in_use,
+       (SELECT count(*) FROM lookup) AS codes_in_the_lookup,
+       (SELECT count(*) FROM used WHERE code NOT IN (SELECT code FROM lookup)) AS used_but_missing
+HAVING codes_in_use <> 90 OR codes_in_the_lookup <> 122 OR used_but_missing <> 0;
+-->
+
+<!-- claim-check: The whole lookup is one data file, so a reader fetches it in one read.
+SELECT count(*) AS data_files
+FROM iceberg_metadata('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-fcode/table')
+HAVING count(*) <> 1;
 -->

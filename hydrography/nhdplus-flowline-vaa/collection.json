@@ -71,7 +71,7 @@
     {
       "name": "NHDPlusID",
       "type": "long",
-      "description": "The flowline this row of value-added attributes describes; joins one-to-one to nhd-flowline."
+      "description": "The flowline this row of value-added attributes describes: one row per in-network flowline, joining to nhd-flowline on NHDPlusID. A flowline with InNetwork=0 has no row here."
     },
     {
       "name": "StreamLeve",
@@ -136,7 +136,7 @@
     {
       "name": "TerminalFl",
       "type": "int",
-      "description": "Whether this flowline is the end of its network (has no flowline downstream of it). Matches exactly the 37,644 (of 37,674) rows where DnLevel=-1."
+      "description": "Whether this flowline is the end of its network (has no flowline downstream of it). Every one of the 37,644 rows with DnLevel=-1 is TerminalFl=1, and 30 further TerminalFl=1 rows carry some other DnLevel."
     },
     {
       "name": "UpLevelPat",
@@ -261,7 +261,7 @@
     {
       "name": "HWType",
       "type": "int",
-      "description": "For headwater flowlines (StartFlag=1) only, whether the headwater is real or an artifact of how the network was built; null for the 1,052,392 non-headwater rows, matching StartFlag=0 exactly."
+      "description": "For headwater flowlines (StartFlag=1) only, whether the headwater is real or an artifact of how the network was built; null on 1,052,392 rows: all 1,052,361 with StartFlag=0, and 31 rows with StartFlag=1. Every non-null value in this release is 0, a real headwater; the artifact value 1 does not occur."
     },
     {
       "name": "HWNodeSqKm",

@@ -53,15 +53,18 @@ quirks:
     text: >
       Every collection here references the PMTiles, styles and thumbnail of
       the collection it was converted from, in place on the source catalog
-      rather than copied. Four of them cover more or different data than the
-      table does, and each of those says so in the asset's own description.
+      rather than copied. {borrowed_visuals_differing} of them cover more or
+      different data than the table does, and each of those says so in the
+      asset's own description.
 
 quickstart:
   - id: the-widest-table
-    title: Read from the widest table in the group
+    title: Read three columns out of a wide table
     intro: >
-      54 columns of pipeline projects, from Global Energy Monitor. The query
-      names three of them, so only those column chunks are fetched.
+      {gem_oil_ngl_pipelines_columns} columns of pipeline projects, from
+      Global Energy Monitor. The query names three of them, so only those
+      column chunks are fetched. The catalog's widest table is
+      {most_columns_table}, at {most_columns} columns.
     code: |
       INSTALL iceberg; LOAD iceberg;
 
@@ -87,7 +90,8 @@ recipes:
   - id: prune-a-big-table
     title: Find five rows in a 58 million row table
     intro: >
-      The largest table in the catalog. The predicate is on a column the
+      {most_rows_table}, the catalog's largest table by rows at
+      {most_rows}. The predicate is on a column the
       table is ordered by, so row-group statistics skip most of the file and
       only one day's row groups are read. The `ORDER BY` covers every column
       selected, which is what lets this state a result: dropping it would

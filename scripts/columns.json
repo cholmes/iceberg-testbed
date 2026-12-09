@@ -1224,7 +1224,7 @@
         "units": "km2"
       },
       "Elevation": {
-        "description": "The feature's elevation, relative to the vertical datum used for the source DEM, null when not surveyed. Only 1 of 13,245 rows here is non-null (the single AreaToBeSubmerged feature).",
+        "description": "The feature's elevation, relative to the vertical datum used for the source DEM, null when not surveyed. Non-null on 160 of 13,245 rows: 159 InundationArea features and the single AreaToBeSubmerged feature.",
         "note": "Unit not stated on the domain page; not confirmed in a source opened for this column.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
         "source_section": "NHD Data Dictionary \u2014 Feature Domains, ElevationRange domain",
@@ -1280,7 +1280,7 @@
         "source_section": "NHD Data Dictionary \u2014 Feature Classes, NHDPlusID"
       },
       "Permanent_Identifier": {
-        "description": "USGS's 40-character globally-unique identifier for this areal water feature; not unique here because features split across a VPU boundary share one identifier.",
+        "description": "USGS's globally-unique identifier for this areal water feature, stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others; not unique here because features split across a VPU boundary share one identifier.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
         "source_section": "NHD Data Dictionary \u2014 Feature Classes, Permanent_Identifier"
       },
@@ -1354,7 +1354,7 @@
           "Nonearthen": "Built from concrete, brick, stone, etc."
         },
         "description": "For DamWeir and some Reservoir codes, the predominant material of construction.",
-        "note": "' ' (7 rows) is a not-applicable sentinel distinct from null (37 rows); found by querying the live table.",
+        "note": "' ' (74 rows) is a not-applicable sentinel distinct from null (37 rows); found by querying the live table.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
         "source_section": "NHD Data Dictionary \u2014 Feature Domains, ConstructionMaterial domain"
       },
@@ -1364,7 +1364,7 @@
         "source_section": "NHD Data Dictionary \u2014 Feature Domains, FCode domain descriptions"
       },
       "FCode": {
-        "description": "The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group (122 codes used across the group's spatial tables, all present here).",
+        "description": "The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group. The lookup carries 122 codes; 90 of them occur in this release's three spatial tables, and every code those tables use is present here.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
         "source_section": "NHD Data Dictionary \u2014 Feature Classes, FCode"
       },
@@ -1558,7 +1558,7 @@
         "source_section": "NHD Data Dictionary \u2014 Feature Classes, NHDPlusID"
       },
       "Permanent_Identifier": {
-        "description": "USGS's 40-character globally-unique identifier (GUID) for this flowline feature in The National Map, independent of NHDPlusID.",
+        "description": "USGS's globally-unique identifier for this flowline feature in The National Map, independent of NHDPlusID and distinct on every row here. It is stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
         "source_section": "NHD Data Dictionary \u2014 Feature Classes, Permanent_Identifier"
       },
@@ -1605,7 +1605,7 @@
         "source_section": "NHD Data Dictionary \u2014 Feature Domains, VisibilityFilter domain"
       },
       "WBArea_Permanent_Identifier": {
-        "description": "The Permanent_Identifier of the nhd-waterbody or nhd-area polygon this flowline runs through; null when it runs through neither.",
+        "description": "The Permanent_Identifier of the nhd-waterbody or nhd-area polygon this flowline runs through, null when it runs through neither. 407 of the 155,397 non-null values name a polygon that is not in this release.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
         "source_section": "NHD Data Dictionary \u2014 Feature Classes, WBArea_Permanent_Identifier"
       },
@@ -1628,7 +1628,7 @@
         "units": "km2"
       },
       "Elevation": {
-        "description": "The waterbody's water-surface elevation, relative to the vertical datum used for the source DEM (NAVD88 per the NHDPlus HR User's Guide), null when not surveyed. The documented domain runs from -400 to 9000 (units not stated on the domain page; context elsewhere in the guide implies meters).",
+        "description": "The waterbody's water-surface elevation, relative to the vertical datum used for the source DEM (NAVD88 per the NHDPlus HR User's Guide), null when not surveyed. The documented domain runs from -400 to 9000 (units not stated on the domain page; context elsewhere in the guide implies meters), though values here reach 9,689, above that documented maximum.",
         "note": "The domain page gives only a min/max range (-400 to 9000) with no stated unit; the unit was not confirmed in a source actually opened for this column specifically.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains",
         "source_section": "NHD Data Dictionary \u2014 Feature Domains, ElevationRange domain",
@@ -1673,7 +1673,7 @@
         "source_section": "NHD Data Dictionary \u2014 Feature Classes, NHDPlusID"
       },
       "Permanent_Identifier": {
-        "description": "USGS's 40-character globally-unique identifier for this lake or reservoir polygon; not unique here because features that straddle a VPU boundary are split and the pieces share one identifier.",
+        "description": "USGS's globally-unique identifier for this lake or reservoir polygon, stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others; not unique here because features that straddle a VPU boundary are split and the pieces share one identifier.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes",
         "source_section": "NHD Data Dictionary \u2014 Feature Classes, Permanent_Identifier"
       },
@@ -1821,7 +1821,7 @@
         "units": "ft3/s"
       },
       "NHDPlusID": {
-        "description": "The flowline this row of modeled runoff and streamflow estimates (EROM) describes; joins one-to-one to nhd-flowline.",
+        "description": "The flowline this row of modeled runoff and streamflow estimates (EROM) describes: one row per in-network flowline, joining to nhd-flowline on NHDPlusID. A flowline with InNetwork=0 has no row here.",
         "source": "https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf",
         "source_section": "Table 17 (NHDPlusEROMMA)"
       },
@@ -2126,8 +2126,8 @@
           "0": "Real headwater (819,135 rows here)",
           "1": "Artificial headwater"
         },
-        "description": "For headwater flowlines (StartFlag=1) only, whether the headwater is real or an artifact of how the network was built; null for the 1,052,392 non-headwater rows, matching StartFlag=0 exactly.",
-        "note": "HWType is non-null for exactly the rows where StartFlag=1 except 31 rows, confirmed by querying the live table.",
+        "description": "For headwater flowlines (StartFlag=1) only, whether the headwater is real or an artifact of how the network was built; null on 1,052,392 rows: all 1,052,361 with StartFlag=0, and 31 rows with StartFlag=1. Every non-null value in this release is 0, a real headwater; the artifact value 1 does not occur.",
+        "note": "The null count, the StartFlag split and the absence of HWType=1 were measured by querying the published table.",
         "source": "https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf",
         "source_section": "Table 31 (HeadwaterType domain)"
       },
@@ -2167,7 +2167,7 @@
         "units": "cm"
       },
       "NHDPlusID": {
-        "description": "The flowline this row of value-added attributes describes; joins one-to-one to nhd-flowline.",
+        "description": "The flowline this row of value-added attributes describes: one row per in-network flowline, joining to nhd-flowline on NHDPlusID. A flowline with InNetwork=0 has no row here.",
         "source": "https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf",
         "source_section": "Table 16 (NHDPlusFlowlineVAA)"
       },
@@ -2257,7 +2257,7 @@
           "0": "Not a network end (1,833,853 rows here)",
           "1": "Network end (37,674 rows here)"
         },
-        "description": "Whether this flowline is the end of its network (has no flowline downstream of it). Matches exactly the 37,644 (of 37,674) rows where DnLevel=-1.",
+        "description": "Whether this flowline is the end of its network (has no flowline downstream of it). Every one of the 37,644 rows with DnLevel=-1 is TerminalFl=1, and 30 further TerminalFl=1 rows carry some other DnLevel.",
         "source": "https://pubs.usgs.gov/sir/2025/5031/sir20255031.pdf",
         "source_section": "Table 16 (NHDPlusFlowlineVAA)"
       },
@@ -3493,7 +3493,7 @@
         "source_section": "WBD Data Dictionary, LoadDate"
       },
       "MetaSourceID": {
-        "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically.",
+        "description": "The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, MetaSourceID"
       },
@@ -3533,7 +3533,7 @@
         "source_section": "WBD Data Dictionary, States"
       },
       "TNMID": {
-        "description": "A unique 40-character identifier for this element in The National Map database.",
+        "description": "A unique 38-character brace-wrapped GUID for this element in The National Map database.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, TNMID"
       },
@@ -3628,13 +3628,13 @@
         "source_section": "WBD Data Dictionary, LoadDate"
       },
       "MetaSourceID": {
-        "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically.",
+        "description": "The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, MetaSourceID"
       },
       "NHDPlusID": {
-        "description": "An NHDPlus-assigned identifier for this WBDHU12 polygon, distinct from a flowline's NHDPlusID and unique per row here. It is the identifier used when this HU12's minimum point or centroid is recorded as an 'SH' sink in nhdplus-sink: 18 of this release's 4,453 HU12 polygons have a matching nhdplus-sink row by this identifier, exactly the 18 sinks with PurpCode=SH.",
-        "note": "This field is not documented in the NHDPlus HR User's Guide, the NHD data dictionary or the WBD data dictionary/TM 11-A3 \u2014 none of those sources mention an NHDPlusID on a WBDHU12 feature. The description above is derived entirely from querying the live tables (uniqueness, non-match to nhd-flowline, exact match to the 18 PurpCode=SH sinks) and from Table 30's definition of the SH purpose code.",
+        "description": "An NHDPlus-assigned identifier for this WBDHU12 polygon, distinct from a flowline's NHDPlusID and unique per row here. It is the identifier used when this HU12's minimum point or centroid is recorded as an 'SH' sink in nhdplus-sink: the 18 sinks with PurpCode=SH all carry an identifier from this column, and those 18 carry 15 distinct values, so they point at 15 of this release's 4,453 HU12 polygons.",
+        "note": "This field is not documented in the NHDPlus HR User's Guide, the NHD data dictionary or the WBD data dictionary/TM 11-A3 \u2014 none of those sources mention an NHDPlusID on a WBDHU12 feature. The description above is derived entirely from querying the live tables (uniqueness, non-match to nhd-flowline, the 15 polygons the 18 PurpCode=SH sinks point at) and from Table 30's definition of the SH purpose code.",
         "source": "measured",
         "source_query": "SELECT count(*) AS hu12_matching_sh_sinks FROM hydro.nhdplus_hr.wbd_hu12 w JOIN hydro.nhdplus_hr.nhdplus_sink s ON s.\"NHDPlusID\" = w.\"NHDPlusID\" WHERE s.\"PurpCode\" = 'SH'",
         "source_section": "Measured against the published tables: the identifier is unique per row, matches no nhd-flowline NHDPlusID, and matches exactly the 18 nhdplus-sink rows whose PurpCode is SH, which the NHDPlus HR User's Guide (SIR 2025-5031, table 30) defines as the HU12 polygon's minimum point or centroid.",
@@ -3688,7 +3688,7 @@
         "source_section": "WBD Data Dictionary, States"
       },
       "TNMID": {
-        "description": "A unique 40-character identifier for this element in The National Map database.",
+        "description": "A unique 38-character brace-wrapped GUID for this element in The National Map database.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, TNMID"
       },
@@ -3751,7 +3751,7 @@
         "source_section": "WBD Data Dictionary, LoadDate"
       },
       "MetaSourceID": {
-        "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically.",
+        "description": "The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, MetaSourceID"
       },
@@ -3791,7 +3791,7 @@
         "source_section": "WBD Data Dictionary, States"
       },
       "TNMID": {
-        "description": "A unique 40-character identifier for this element in The National Map database.",
+        "description": "A unique 38-character brace-wrapped GUID for this element in The National Map database.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, TNMID"
       },
@@ -3836,7 +3836,7 @@
         "source_section": "WBD Data Dictionary, LoadDate"
       },
       "MetaSourceID": {
-        "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically.",
+        "description": "The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, MetaSourceID"
       },
@@ -3876,7 +3876,7 @@
         "source_section": "WBD Data Dictionary, States"
       },
       "TNMID": {
-        "description": "A unique 40-character identifier for this element in The National Map database.",
+        "description": "A unique 38-character brace-wrapped GUID for this element in The National Map database.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, TNMID"
       },
@@ -3921,7 +3921,7 @@
         "source_section": "WBD Data Dictionary, LoadDate"
       },
       "MetaSourceID": {
-        "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically.",
+        "description": "The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, MetaSourceID"
       },
@@ -3961,7 +3961,7 @@
         "source_section": "WBD Data Dictionary, States"
       },
       "TNMID": {
-        "description": "A unique 40-character identifier for this element in The National Map database.",
+        "description": "A unique 38-character brace-wrapped GUID for this element in The National Map database.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, TNMID"
       },
@@ -4006,7 +4006,7 @@
         "source_section": "WBD Data Dictionary, LoadDate"
       },
       "MetaSourceID": {
-        "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically.",
+        "description": "The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, MetaSourceID"
       },
@@ -4046,7 +4046,7 @@
         "source_section": "WBD Data Dictionary, States"
       },
       "TNMID": {
-        "description": "A unique 40-character identifier for this element in The National Map database.",
+        "description": "A unique 38-character brace-wrapped GUID for this element in The National Map database.",
         "source": "https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary",
         "source_section": "WBD Data Dictionary, TNMID"
       },
