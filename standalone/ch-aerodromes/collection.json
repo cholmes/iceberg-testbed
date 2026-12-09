@@ -223,7 +223,7 @@
       "pmtiles:layers": [
         "ch-foca-aerodromes"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "description": "Vector tiles published with the source collection, referenced in place. They are the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
       "file:size": 83735,
       "file:checksum": "1220c63dff481de21fc3d3b4a089c73d014b42230022cb674c78ce12bfc3f1283518"
     },
@@ -290,7 +290,7 @@
       "roles": [
         "thumbnail"
       ],
-      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
+      "description": "Thumbnail published with the source collection, referenced in place. It is the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
       "file:size": 24714,
       "file:checksum": "12206fb125966ffdca304e5ff38f9077f9e7abe4dcfd52e9c69f1c80f9d774738a13"
     }

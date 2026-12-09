@@ -198,9 +198,12 @@ carry geometry bounds.
 Seven `standalone` collections carry the PMTiles, the styles and the
 thumbnail of the collection they came from. They are referenced in place on
 the source catalog, not copied, so the styles keep working: a Portolan style
-names its tiles relative to itself. Each of the seven holds the same features
-as the tiles it points at, so the tiles are a styled reference to compare an
-Iceberg read against.
+names its tiles relative to itself. Each is the source publisher's own
+rendering of the dataset this table was converted from, not cut from this
+table -- nobody has measured the two against each other. Where a difference
+is known, the collection says so: `gem-oil-ngl-pipelines`'s `tiles_note`
+states that the borrowed tiles can only show the rows that have a route,
+because its table also carries rows with no geometry at all.
 
 The other six are conversions of part of a source collection, and the source's
 visuals showed somebody else's rows: the census tiles covered every state

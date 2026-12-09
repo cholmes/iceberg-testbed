@@ -1218,13 +1218,16 @@ def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
     collection, which also keeps the styles working: a Portolan style names
     its tiles relative to itself (`pmtiles://../x.pmtiles`).
 
-    The tiles were cut from the source collection, not from this table. All
-    seven collections that still borrow hold exactly the rows their source's
-    tiles show; `tiles_note` in tables.json is here for a difference small
-    enough to state in a sentence, and no collection uses it today. A
-    difference big enough that the picture is of other data is not a note --
-    the six collections that had one were given `own_visuals` and tiles cut
-    from their own rows instead.
+    The tiles were cut from the source collection, not from this table, and
+    nobody has measured the two against each other: the default sentence
+    below says only what is known -- that the picture is the source
+    publisher's own rendering of the dataset this table was converted from.
+    `tiles_note` in tables.json is here for a measured difference small
+    enough to state in a sentence; `gem-oil-ngl-pipelines` uses one today,
+    because its table carries rows with no geometry that the borrowed tiles
+    cannot show. A difference big enough that the picture is of other data is
+    not a note -- the six collections that had one were given `own_visuals`
+    and tiles cut from their own rows instead.
 
     Nothing about the file's own bytes is copied either: `file:size` and
     `file:checksum` are re-measured against the rewritten href, because a
@@ -1256,7 +1259,12 @@ def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
             copied.setdefault("title", f"{title}: vector tiles")
             copied["description"] = _with_source_description(
                 "Vector tiles published with the source collection, referenced in place. "
-                + (note or "They show the same features as this table."),
+                + (
+                    note
+                    or "They are the source publisher's own rendering of the "
+                    "dataset this table was converted from, hosted in the "
+                    "publisher's catalog, not cut from this table."
+                ),
                 asset,
             )
             # The layers a client should show, from the source's own
@@ -1275,7 +1283,9 @@ def source_visual_assets(entry: dict, source: dict, source_url: str) -> dict:
                 + (
                     f"It is published beside that collection's own vector tiles. {note}"
                     if note
-                    else "It shows the same features as this table."
+                    else "It is the source publisher's own rendering of the "
+                    "dataset this table was converted from, hosted in the "
+                    "publisher's catalog, not cut from this table."
                 ),
                 asset,
             )

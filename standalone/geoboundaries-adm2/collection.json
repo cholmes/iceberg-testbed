@@ -154,7 +154,7 @@
       "pmtiles:layers": [
         "adm2"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "description": "Vector tiles published with the source collection, referenced in place. They are the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
       "file:size": 101391349
     },
     "style-default": {
@@ -209,7 +209,7 @@
       "roles": [
         "thumbnail"
       ],
-      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
+      "description": "Thumbnail published with the source collection, referenced in place. It is the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
       "file:size": 684352,
       "file:checksum": "1220dee988927bb0173c99262c2993fa799c6326e1698e634ae71ef066386be86df9"
     }

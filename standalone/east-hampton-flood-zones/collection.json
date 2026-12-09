@@ -139,7 +139,7 @@
         "visual",
         "data"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "description": "Vector tiles published with the source collection, referenced in place. They are the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
       "pmtiles:layers": [
         "flood-zones"
       ],
@@ -176,7 +176,7 @@
         "thumbnail"
       ],
       "title": "FEMA Flood Zones, 2009: thumbnail",
-      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
+      "description": "Thumbnail published with the source collection, referenced in place. It is the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
       "file:size": 78688,
       "file:checksum": "1220c4a8c7ca68ef405c0cda638fc0e99ac79ca198189019b95daa8213007189968c"
     }

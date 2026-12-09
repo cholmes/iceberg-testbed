@@ -57,6 +57,7 @@
       "name": "gem-oil-ngl-pipelines",
       "group": "standalone",
       "source": "global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
+      "tiles_note": "The tiles can only show projects that have a route; rows without geometry are in the table only.",
       "keywords": [
         "lines",
         "multilinestring",

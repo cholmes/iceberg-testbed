@@ -513,7 +513,7 @@
         "visual"
       ],
       "proj:code": "EPSG:4326",
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table.",
+      "description": "Vector tiles published with the source collection, referenced in place. They are the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
       "pmtiles:layers": [
         "parcels"
       ],
@@ -572,7 +572,7 @@
       "roles": [
         "thumbnail"
       ],
-      "description": "Thumbnail published with the source collection, referenced in place. It shows the same features as this table.",
+      "description": "Thumbnail published with the source collection, referenced in place. It is the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
       "file:size": 647429,
       "file:checksum": "1220b9f98f771fcbccd13fab0dab076a375f20640adb76f719c2875a51dbb1d6d0b7"
     }
