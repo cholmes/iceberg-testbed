@@ -79,35 +79,43 @@
   "table:columns": [
     {
       "name": "OBJECTID",
-      "type": "long"
+      "type": "long",
+      "description": "ArcGIS object ID in the source layer. Not confirmed: Standard Esri ArcGIS internal row identifier; not confirmed as stable across republications of this specific layer."
     },
     {
       "name": "FLD_ZONE",
-      "type": "string"
+      "type": "string",
+      "description": "Flood zone. A, AE, AO, V, and VE are Special Flood Hazard Areas, the 1-percent-annual-chance flood. V and VE also carry wave action. \"0.2 PCT ANNUAL CHANCE FLOOD HAZARD\" lies between the 1-percent and 0.2-percent-annual-chance floods. See the FEMA flood zone glossary."
     },
     {
       "name": "SFHA_TF",
-      "type": "string"
+      "type": "string",
+      "description": "T when the zone is a Special Flood Hazard Area, F otherwise."
     },
     {
       "name": "STATIC_BFE",
-      "type": "double"
+      "type": "double",
+      "description": "Base flood elevation. -9999 means no value."
     },
     {
       "name": "V_DATUM",
-      "type": "string"
+      "type": "string",
+      "description": "Vertical datum of STATIC_BFE, NAVD88 or a single space."
     },
     {
       "name": "LEN_UNIT",
-      "type": "string"
+      "type": "string",
+      "description": "Unit of STATIC_BFE, FEET or a single space."
     },
     {
       "name": "bbox",
-      "type": "struct"
+      "type": "struct",
+      "description": "Bounding box of the geometry, for spatial filters."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:2263)"
+      "type": "geometry(EPSG:2263)",
+      "description": "Feature geometry in EPSG:2263 (US survey feet)."
     }
   ],
   "assets": {

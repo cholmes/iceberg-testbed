@@ -1328,7 +1328,10 @@
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.nhd_area) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -1608,7 +1611,10 @@
       },
       "geometry": {
         "description": "The feature's multilinestring geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.nhd_flowline) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -1720,7 +1726,10 @@
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.nhd_waterbody) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -1769,7 +1778,10 @@
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.nhdplus_catchment) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -2396,7 +2408,10 @@
       },
       "geometry": {
         "description": "The feature's point geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.nhdplus_sink) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -3524,7 +3539,10 @@
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu10) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -3617,6 +3635,9 @@
       "NHDPlusID": {
         "description": "An NHDPlus-assigned identifier for this WBDHU12 polygon, distinct from a flowline's NHDPlusID and unique per row here. It is the identifier used when this HU12's minimum point or centroid is recorded as an 'SH' sink in nhdplus-sink: 18 of this release's 4,453 HU12 polygons have a matching nhdplus-sink row by this identifier, exactly the 18 sinks with PurpCode=SH.",
         "note": "This field is not documented in the NHDPlus HR User's Guide, the NHD data dictionary or the WBD data dictionary/TM 11-A3 — none of those sources mention an NHDPlusID on a WBDHU12 feature. The description above is derived entirely from querying the live tables (uniqueness, non-match to nhd-flowline, exact match to the 18 PurpCode=SH sinks) and from Table 30's definition of the SH purpose code.",
+        "source": "measured",
+        "source_query": "SELECT count(*) AS hu12_matching_sh_sinks FROM hydro.nhdplus_hr.wbd_hu12 w JOIN hydro.nhdplus_hr.nhdplus_sink s ON s.\"NHDPlusID\" = w.\"NHDPlusID\" WHERE s.\"PurpCode\" = 'SH'",
+        "source_section": "Measured against the published tables: the identifier is unique per row, matches no nhd-flowline NHDPlusID, and matches exactly the 18 nhdplus-sink rows whose PurpCode is SH, which the NHDPlus HR User's Guide (SIR 2025-5031, table 30) defines as the HU12 polygon's minimum point or centroid.",
         "unverified": true
       },
       "Name": {
@@ -3691,7 +3712,10 @@
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu12) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -3773,7 +3797,10 @@
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu2) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -3855,7 +3882,10 @@
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu4) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -3937,7 +3967,10 @@
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu6) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"
@@ -4019,7 +4052,10 @@
       },
       "geometry": {
         "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group.",
-        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source."
+        "note": "Column name and CRS verified directly against the published table (DuckDB DESCRIBE / typeof); the renaming and 2D-forcing are documented in this repository's own README, not a USGS source.",
+        "source": "measured",
+        "source_query": "SELECT column_name, column_type FROM (DESCRIBE hydro.nhdplus_hr.wbd_hu8) WHERE column_name = 'geometry'",
+        "source_section": "Measured: DESCRIBE against the published table gives the column name and geometry(EPSG:4269); the rename from the source's Shape/SHAPE and the forcing to 2D are this repository's own, in scripts/prepare_hydro.py."
       }
     },
     "group": "hydrography"

@@ -74,74 +74,82 @@
     {
       "name": "Permanent_Identifier",
       "type": "string",
-      "description": "USGS's permanent feature identifier for this lake or reservoir polygon; not unique because features that straddle a processing unit boundary are split and share one identifier."
+      "description": "USGS's 40-character globally-unique identifier for this lake or reservoir polygon; not unique here because features that straddle a VPU boundary are split and the pieces share one identifier."
     },
     {
       "name": "FDate",
       "type": "timestamp",
-      "description": "The date USGS last reviewed or updated this feature's attribution."
+      "description": "The date USGS last modified this feature's attribution."
     },
     {
       "name": "Resolution",
-      "type": "int"
+      "type": "int",
+      "description": "The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product."
     },
     {
       "name": "GNIS_ID",
-      "type": "string"
+      "type": "string",
+      "description": "The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name."
     },
     {
       "name": "GNIS_Name",
-      "type": "string"
+      "type": "string",
+      "description": "The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name."
     },
     {
       "name": "AreaSqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The waterbody's area, in square kilometers, based on an Albers Equal Area projection (not the geometry as delivered here)."
     },
     {
       "name": "Elevation",
-      "type": "double"
+      "type": "double",
+      "description": "The waterbody's water-surface elevation, relative to the vertical datum used for the source DEM (NAVD88 per the NHDPlus HR User's Guide), null when not surveyed. The documented domain runs from -400 to 9000 (units not stated on the domain page; context elsewhere in the guide implies meters). Not confirmed: The domain page gives only a min/max range (-400 to 9000) with no stated unit; the unit was not confirmed in a source actually opened for this column specifically."
     },
     {
       "name": "ReachCode",
       "type": "string",
-      "description": "The 14-digit reach code assigned to the waterbody, whose first 8 digits are the HUC8 it falls in."
+      "description": "The 14-digit reach code assigned to this waterbody, whose first 8 digits are the wbd-hu8 HUC8 it falls in; null for waterbodies with no reach assignment."
     },
     {
       "name": "FType",
-      "type": "int"
+      "type": "int",
+      "description": "The 3-digit feature-type group this waterbody's FCode belongs to."
     },
     {
       "name": "FCode",
       "type": "int",
-      "description": "The 5-digit feature code that classifies the waterbody (lake, reservoir, etc.), looked up in nhd-fcode for its name."
+      "description": "The 5-digit feature code classifying this waterbody (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table."
     },
     {
       "name": "VisibilityFilter",
       "type": "int",
-      "description": "The minimum map scale at which USGS cartography draws this waterbody."
+      "description": "The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 95,156 of 112,407 waterbodies here are VisibilityFilter=0 (not evaluated)."
     },
     {
       "name": "Shape_Length",
       "type": "double",
-      "description": "The perimeter of the waterbody polygon in the units of its coordinate reference system."
+      "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres)."
     },
     {
       "name": "Shape_Area",
       "type": "double",
-      "description": "The area of the waterbody polygon in the units of its coordinate reference system."
+      "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres)."
     },
     {
       "name": "NHDPlusID",
-      "type": "long"
+      "type": "long",
+      "description": "The identifier shared with this waterbody's NHDPlus HR record; not a flowline identifier despite the field's generic alias in the data dictionary."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The vector processing unit this waterbody was processed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18)."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:4269)"
+      "type": "geometry(EPSG:4269)",
+      "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group."
     }
   ],
   "assets": {

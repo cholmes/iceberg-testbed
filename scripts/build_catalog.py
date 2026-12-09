@@ -31,6 +31,7 @@ import duckdb
 import fastavro
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import columns as column_descriptions  # noqa: E402
 import hydro_source  # noqa: E402
 import file_meta  # noqa: E402
 from file_meta import local_file_meta, multihash, rfc3339  # noqa: E402
@@ -579,19 +580,42 @@ def preparation_paragraph(name: str) -> str:
 
 
 def column_table(facts: dict, name: str) -> list[dict]:
-    """`table:columns`, in schema order, with a description where there is one."""
-    descriptions = (
-        relations.column_descriptions(name)
-        if layout.has_rest_catalog(layout.group_of(name))
-        else {}
+    """`table:columns`, in schema order, every entry described and sourced.
+
+    The descriptions come from `scripts/columns.json` through
+    `scripts/columns.py`, which carries the publisher's page each one was
+    read from. A column with no entry there is a `SystemExit` rather than an
+    undescribed column: a published schema a reader cannot interpret is the
+    defect this file exists to prevent.
+    """
+    return describe_columns(
+        name,
+        [{"name": f["name"], "type": type_name(f["type"])} for f in facts["schema"]["fields"]],
     )
-    columns = []
-    for field in facts["schema"]["fields"]:
-        column = {"name": field["name"], "type": type_name(field["type"])}
-        if field["name"] in descriptions:
-            column["description"] = descriptions[field["name"]]
-        columns.append(column)
-    return columns
+
+
+def describe_columns(name: str, columns: list[dict]) -> list[dict]:
+    """The same `table:columns` entries with a description on each.
+
+    Shared with `relocate_live_collection()`, whose columns come from the
+    committed document rather than from a local build, so the live table's
+    schema is described from the same file as the other 27.
+    """
+    described = column_descriptions.table(name)
+    out, missing = [], []
+    for column in columns:
+        text = column_descriptions.description(name, column["name"])
+        if text is None:
+            missing.append(column["name"])
+            out.append(dict(column))
+            continue
+        out.append({**column, "description": text})
+    if missing:
+        raise SystemExit(
+            f"{name}: no description for {', '.join(missing)} -- "
+            f"add them to scripts/columns.json (it describes {len(described)} columns here)"
+        )
+    return out
 
 
 def relation_summary(name: str) -> tuple[list[dict], str]:
@@ -1234,6 +1258,9 @@ def relocate_live_collection(doc: dict, name: str) -> dict:
     out = dict(doc)
     out["iceberg:metadata_location"] = new_url
     out["keywords"] = [group, layout.history_keyword(name), *entry["keywords"]]
+    # The schema is the append job's; the descriptions are this build's, from
+    # the same scripts/columns.json the other 27 collections read.
+    out["table:columns"] = describe_columns(name, doc["table:columns"])
 
     source_url = (
         f"{layout.config()['source_root']}/{entry['source']}" if entry.get("source") else None

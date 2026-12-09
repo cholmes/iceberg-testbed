@@ -81,99 +81,123 @@
   "table:columns": [
     {
       "name": "icao",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `ICAO`. Four-letter location code, filled for every row and unique. Includes private fields and heliports, which OurAirports often lists under other codes. FOCA publishes no data dictionary for this layer; the meaning is read from the values."
     },
     {
       "name": "name",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `NAME`. Name of the aerodrome or heliport. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; description is read from the column name and values, as the source collection itself states."
     },
     {
       "name": "type_d",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `TYPE_D`. Type in German. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "type_f",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `TYPE_F`. Type in French. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "type_i",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `TYPE_I`. Type in Italian. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "type_e",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `TYPE_E`. Type in English, e.g. 'Airfield (private); Paved runway'. A category, then after a semicolon a runway surface where one is given. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "location",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `LOCATION`. Place name associated with the aerodrome. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "canton",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `CANTON`. Two-letter canton abbreviation. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "elevation",
-      "type": "double"
+      "type": "double",
+      "description": "Source column `ELEVATION`. Elevation; null for some rows. The unit is not documented; values (197 to 2,230) read as metres above sea level. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA's layer states no unit for this column. Values observed in the data run 197 to 2,230 with 5 nulls, consistent with metres above sea level for Swiss aerodrome/heliport elevations, but this is not confirmed by FOCA documentation."
     },
     {
       "name": "arp_east",
-      "type": "double"
+      "type": "double",
+      "description": "Source column `ARP_EAST`. Easting in the Swiss LV95 grid (EPSG:2056); the name suggests the aerodrome reference point. FOCA publishes no data dictionary for this layer; the meaning is read from the values."
     },
     {
       "name": "arp_north",
-      "type": "double"
+      "type": "double",
+      "description": "Source column `ARP_NORTH`. Northing in LV95 (EPSG:2056). FOCA publishes no data dictionary for this layer; the meaning is read from the values."
     },
     {
       "name": "type_class",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. The part of `type_e` before the first semicolon: Heliport, 'Airfield (private)', 'Aerodrome, available for public use', Military, 'Civil and military, joint', 'Civil and military, joint, available for public use' or Wateraerodrome."
     },
     {
       "name": "runway_surface",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. 'Paved' or 'Unpaved' from the text after the semicolon in `type_e` ('Paved runway', 'Unpaved runway'); 'Not stated' where there is none (heliports, public-use aerodromes)."
     },
     {
       "name": "access",
-      "type": "string"
+      "type": "string",
+      "description": "Derived from `type_e` wording: 'Available for public use' (text contains 'available for public use'), 'Private' ('private'), 'Military' (starts with 'Military'), 'Civil and military (joint)', or 'Not stated' (heliports and water aerodromes)."
     },
     {
       "name": "is_heliport",
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Derived. True where `type_e` is 'Heliport'."
     },
     {
       "name": "point_lon",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Longitude (CRS84) of the point, from the layer's EPSG:2056 geometry."
     },
     {
       "name": "point_lat",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Latitude (CRS84) of the point."
     },
     {
       "name": "ourairports_id",
-      "type": "long"
+      "type": "long",
+      "description": "Derived. `id` of the matched OurAirports airport, or null. Rule: `icao` equals the OurAirports ident, icao_code or gps_code; else an OurAirports point of a compatible type (heliport with heliport, anything else with non-heliports) within 150 m; else the nearest compatible point within 5 km. An OurAirports row is used once by the position rules."
     },
     {
       "name": "ourairports_ident",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. `ident` of the matched OurAirports airport."
     },
     {
       "name": "ourairports_match",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. Which rule matched: 'icao code', 'within 150 m', 'nearest within 5 km', or null."
     },
     {
       "name": "ourairports_distance_m",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Distance in metres from the matched OurAirports point (for code matches, how far the two sources put the same code apart)."
     },
     {
       "name": "ourairports_type",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. OurAirports `type` of the matched airport."
     },
     {
       "name": "geometry",
-      "type": "geometry(OGC:CRS84)"
+      "type": "geometry(OGC:CRS84)",
+      "description": "Derived. Point (WKB, OGC:CRS84), the source EPSG:2056 point reprojected."
     },
     {
       "name": "bbox",
-      "type": "struct"
+      "type": "struct",
+      "description": "Derived. GeoParquet 1.1 bounding-box covering column (xmin, ymin, xmax, ymax)."
     }
   ],
   "assets": {

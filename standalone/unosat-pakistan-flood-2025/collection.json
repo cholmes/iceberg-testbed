@@ -74,131 +74,163 @@
   "table:columns": [
     {
       "name": "OBJECTID",
-      "type": "long"
+      "type": "long",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: The mirror's own collection.json carries no description for this column (it is a 10-character-truncated shapefile-era duplicate of a longer-named column, e.g. Water_Clas instead of Water_Class). Meaning inferred from the longer column it pairs with and from the data; not separately documented by the publisher."
     },
     {
       "name": "Water_Class",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 0 = Archive Water Extent / Pre-Flood Water; 1 = Flood Water; 2 = Satellite Detected Water / Possible Saturated Soil; 3 = Probable Flash Flood-Affected Land; 4 = Aquaculture; 5 = Possible Satuated, wet soil; 6 = Tsunami-Affected Land; 7 = Maximum Satellite Observed Water (Cumulative); 8 = Swamp / Marsh / Mangrove; 9 = Snow Cover. The decoded text is in `Water_Class_label`."
     },
     {
       "name": "Sensor_ID",
-      "type": "string"
+      "type": "string",
+      "description": "Coded value. The source geodatabase domain gives dozens of satellite names keyed by integer code (1 = WorldView-1 ... 63 = BlackSky, and more). The decoded text is in `Sensor_ID_label`."
     },
     {
       "name": "Sensor_Date",
-      "type": "timestamptz"
+      "type": "timestamptz",
+      "description": "Acquisition date of the satellite image the feature was mapped from."
     },
     {
       "name": "Confidence_ID",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 1 = Very High; 2 = Medium; 3 = Uncertain; 4 = To Be Evaluated. The decoded text is in `Confidence_ID_label`."
     },
     {
       "name": "Field_Validation",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 0 = Not yet field validated; 1 = Validated (correct); 2 = Validated (not correct); 3 = Site Not Identified in Image. The decoded text is in `Field_Validation_label`."
     },
     {
       "name": "Water_StatusID",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 1 = New Water / Water Increase; 2 = No water change / Static Level; 3 = No water / Water levels decreased. The decoded text is in `Water_StatusID_label`."
     },
     {
       "name": "Notes",
-      "type": "string"
+      "type": "string",
+      "description": "Free-text notes by the analyst."
     },
     {
       "name": "Area_m2",
-      "type": "double"
+      "type": "double",
+      "description": "Area in square metres, as UNOSAT computed it."
     },
     {
       "name": "Area_ha",
-      "type": "double"
+      "type": "double",
+      "description": "Area in hectares, as UNOSAT computed it."
     },
     {
       "name": "SenorID_old",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 1 = MODIS; 2 = ASAR WSM; 3 = ASAR IMP; 4 = Radarsat; 5 = DMC; 6 = SPOT5; 7 = ALOS Palsar WB1; 8 = ASAR APP. The decoded text is in `SenorID_old_label`."
     },
     {
       "name": "SHAPE_Length",
-      "type": "double"
+      "type": "double",
+      "description": "Computed by ArcGIS in the units of the source layer's CRS (degrees for EPSG:4326), so it is not a metric measure."
     },
     {
       "name": "SHAPE_Area",
-      "type": "double"
+      "type": "double",
+      "description": "Computed by ArcGIS in the units of the source layer's CRS (degrees for EPSG:4326), so it is not a metric measure."
     },
     {
       "name": "StaffID",
-      "type": "string"
+      "type": "string",
+      "description": "Coded value. The source geodatabase domain gives staff initials keyed by integer code (11 = EB ... 1000 = Unknown). The decoded text is in `StaffID_label`."
     },
     {
       "name": "EventCode",
-      "type": "string"
+      "type": "string",
+      "description": "UNOSAT event code (or a Copernicus EMSR id), as recorded on the feature. It does not always equal the code of the event subcatalog."
     },
     {
       "name": "Confidence_ID_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Confidence_ID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "Field_Validation_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Field_Validation` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "SenorID_old_label",
-      "type": "string"
+      "type": "string",
+      "description": "`SenorID_old` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "Sensor_ID_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Sensor_ID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "StaffID_label",
-      "type": "string"
+      "type": "string",
+      "description": "`StaffID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "Water_Class_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Water_Class` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "Water_StatusID_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Water_StatusID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "geometry",
-      "type": "geometry(OGC:CRS84)"
+      "type": "geometry(OGC:CRS84)",
+      "description": "Feature geometry, as UNOSAT published it (not repaired)."
     },
     {
       "name": "source_layer",
-      "type": "string"
+      "type": "string",
+      "description": "Name of the layer in the source file that this row came from."
     },
     {
       "name": "source_file",
-      "type": "string"
+      "type": "string",
+      "description": "Name of the file downloaded from HDX that this row came from."
     },
     {
       "name": "Water_Clas",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name for the same concept as Water_Class, from a different, older source layer. Measured values in this table: null (42 rows), 'Reference Water' (3 rows) -- 'Reference Water' is not in the Water_Class domain quoted in the mirror's documentation, so its meaning could not be confirmed against a published code list."
     },
     {
       "name": "Sensor_Dat",
-      "type": "timestamptz"
+      "type": "timestamptz",
+      "description": "Acquisition date of the satellite image the feature was mapped from."
     },
     {
       "name": "Confidence",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name holding confidence as free text rather than a code, from an older source layer. Measured value where populated: 'To be evaluated' (3 rows); null otherwise."
     },
     {
       "name": "Field_Vali",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name holding field-validation status as free text. Measured value where populated: 'Not yet field validated' (3 rows); null otherwise."
     },
     {
       "name": "Water_Stat",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name holding water-status text. Measured: empty string on the 3 rows where the paired truncated columns are populated; null otherwise."
     },
     {
       "name": "SenorID_ol",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name paired with SenorID_old. Measured: null on all 45 rows."
     },
     {
       "name": "bbox",
-      "type": "struct"
+      "type": "struct",
+      "description": "Bounding box of the geometry (xmin, ymin, xmax, ymax), added for spatial filtering."
     }
   ],
   "assets": {

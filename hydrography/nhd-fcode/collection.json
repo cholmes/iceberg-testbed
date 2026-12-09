@@ -71,51 +71,62 @@
     {
       "name": "FCode",
       "type": "int",
-      "description": "The 5-digit feature code this row decodes into a feature type and description, shared by every flowline, waterbody and area table."
+      "description": "The 5-digit feature code this row decodes, shared by every flowline, waterbody and area table in the group (122 codes used across the group's spatial tables, all present here)."
     },
     {
       "name": "Description",
-      "type": "string"
+      "type": "string",
+      "description": "The full plain-text name of this feature code (for example 'StreamRiver: Hydrographic Category = Perennial'), combining the base feature type with the sub-attributes that distinguish this particular code within it."
     },
     {
       "name": "CanalDitchType",
-      "type": "string"
+      "type": "string",
+      "description": "For CanalDitch codes (FType 336), which kind of canal or ditch this is; a single space ' ' (not a true null) marks codes where this attribute does not apply, distinct from the 25 rows that are genuinely null."
     },
     {
       "name": "ConstructionMaterial",
-      "type": "string"
+      "type": "string",
+      "description": "For DamWeir and some Reservoir codes, the predominant material of construction."
     },
     {
       "name": "HydrographicCategory",
-      "type": "string"
+      "type": "string",
+      "description": "For StreamRiver and LakePond codes, how much of the year the feature holds water."
     },
     {
       "name": "InundationControlStatus",
-      "type": "string"
+      "type": "string",
+      "description": "For InundationArea codes, whether flooding at the feature is controlled."
     },
     {
       "name": "OperationalStatus",
-      "type": "string"
+      "type": "string",
+      "description": "For Pipeline and similar codes, the feature's operational status. In this release every non-null value is the ' ' not-applicable sentinel (95 rows); no code here actually has a decoded operational status, and 27 rows are null. Not confirmed: The domain's real value set (for example In Use / Not in Use / Under Construction / Abandoned) was not confirmed in the pages opened, because no row in this data has a non-sentinel, non-null value to check against it."
     },
     {
       "name": "PipelineType",
-      "type": "string"
+      "type": "string",
+      "description": "For Pipeline codes (FType 428), what the pipeline is used for."
     },
     {
       "name": "PositionalAccuracy",
-      "type": "string"
+      "type": "string",
+      "description": "For UndergroundConduit codes, how confidently the feature's location is known."
     },
     {
       "name": "RelationshipToSurface",
-      "type": "string"
+      "type": "string",
+      "description": "For Pipeline codes, how the pipeline relates to the ground surface."
     },
     {
       "name": "ReservoirType",
-      "type": "string"
+      "type": "string",
+      "description": "For Reservoir codes (FType 436), what the reservoir is used for."
     },
     {
       "name": "Stage",
-      "type": "string"
+      "type": "string",
+      "description": "For LakePond codes, what water-level condition the feature's mapped extent represents."
     }
   ],
   "assets": {

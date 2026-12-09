@@ -74,87 +74,97 @@
     {
       "name": "Permanent_Identifier",
       "type": "string",
-      "description": "USGS's permanent feature identifier for this flowline, independent of NHDPlusID."
+      "description": "USGS's 40-character globally-unique identifier (GUID) for this flowline feature in The National Map, independent of NHDPlusID."
     },
     {
       "name": "FDate",
       "type": "timestamp",
-      "description": "The date USGS last reviewed or updated this feature's attribution."
+      "description": "The date USGS last modified this feature's attribution."
     },
     {
       "name": "Resolution",
-      "type": "int"
+      "type": "int",
+      "description": "The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product."
     },
     {
       "name": "GNIS_ID",
-      "type": "string"
+      "type": "string",
+      "description": "The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name."
     },
     {
       "name": "GNIS_Name",
-      "type": "string"
+      "type": "string",
+      "description": "The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name."
     },
     {
       "name": "LengthKM",
-      "type": "double"
+      "type": "double",
+      "description": "The length of the flowline, in kilometers, computed by USGS when the data were in an Albers Equal Area projection (not from the geometry as delivered here)."
     },
     {
       "name": "ReachCode",
       "type": "string",
-      "description": "The 14-digit reach code (an 8-digit HUC8 followed by a 6-digit sequence number) identifying the reach this flowline belongs to."
+      "description": "The 14-digit reach identifier for this flowline: the first 8 digits are its wbd-hu8 HUC8, the last 6 are a sequential number assigned within that HUC8 (not necessarily in any particular order)."
     },
     {
       "name": "FlowDir",
-      "type": "int"
+      "type": "int",
+      "description": "Whether a flow direction has been established for this flowline relative to how its vertices were digitized. 71,538 flowlines (the ones with no VAA or EROM row, and InNetwork=0) are FlowDir=0."
     },
     {
       "name": "WBArea_Permanent_Identifier",
       "type": "string",
-      "description": "The Permanent_Identifier of the NHDWaterbody or NHDArea polygon this flowline runs through, null when it runs through neither."
+      "description": "The Permanent_Identifier of the nhd-waterbody or nhd-area polygon this flowline runs through; null when it runs through neither."
     },
     {
       "name": "FType",
-      "type": "int"
+      "type": "int",
+      "description": "The 3-digit feature-type group this flowline's FCode belongs to (the first 3 digits of FCode)."
     },
     {
       "name": "FCode",
       "type": "int",
-      "description": "The 5-digit feature code that classifies the flowline (stream, canal, pipeline, etc.), looked up in nhd-fcode for its name."
+      "description": "The 5-digit feature code classifying this flowline (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table."
     },
     {
       "name": "MainPath",
-      "type": "int"
+      "type": "int",
+      "description": "A legacy NHD geometric-network field marking the main path at a confluence or divergence. Every one of the 1,943,065 flowlines here is MainPath=0 (Unspecified); it is not populated in this release and StreamOrde/StreamCalc/Divergence in nhdplus-flowline-vaa are the fields NHDPlus HR actually uses for this."
     },
     {
       "name": "InNetwork",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this flowline is part of the NHDPlus HR hydrologic network (and so has a row in nhdplus-flowline-vaa and nhdplus-eromma). 71,538 of 1,943,065 flowlines are InNetwork=0."
     },
     {
       "name": "VisibilityFilter",
       "type": "int",
-      "description": "The minimum map scale at which USGS cartography draws this flowline; not reprojected or recomputed here."
+      "description": "The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 1,792,730 of 1,943,065 flowlines here are VisibilityFilter=0 (not evaluated), so most flowlines carry no cartographic-scale hint at all."
     },
     {
       "name": "Shape_Length",
       "type": "double",
-      "description": "The length of the flowline geometry in the units of its coordinate reference system, as computed when the source geodatabase was built."
+      "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres)."
     },
     {
       "name": "NHDPlusID",
       "type": "long",
-      "description": "The unique identifier for this flowline segment, the key every VAA, EROM and catchment row joins back to."
+      "description": "The unique identifier for this flowline, found only in NHDPlus HR (not plain NHD); the key every VAA, EROM and catchment row joins back to."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The NHDPlus vector processing unit this flowline was processed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18)."
     },
     {
       "name": "Enabled",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this feature can participate in an Esri geometric network. Every one of the 1,943,065 flowlines here is Enabled=1; the field is a legacy ArcGIS artifact, not an NHDPlus HR analytic attribute."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:4269)"
+      "type": "geometry(EPSG:4269)",
+      "description": "The feature's multilinestring geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group."
     }
   ],
   "assets": {

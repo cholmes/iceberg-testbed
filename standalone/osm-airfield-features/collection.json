@@ -90,119 +90,148 @@
   "table:columns": [
     {
       "name": "id",
-      "type": "string"
+      "type": "string",
+      "description": "Overture feature id. Not yet stable across releases for base-theme features; prefer osm_type + osm_id."
     },
     {
       "name": "osm_type",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. node, way or relation, from Overture's sources[1].record_id."
     },
     {
       "name": "osm_id",
-      "type": "long"
+      "type": "long",
+      "description": "Derived. OpenStreetMap element id."
     },
     {
       "name": "osm_version",
-      "type": "int"
+      "type": "int",
+      "description": "Derived. OpenStreetMap element version Overture read."
     },
     {
       "name": "osm_url",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. Link to the element on openstreetmap.org."
     },
     {
       "name": "osm_updated",
-      "type": "timestamp"
+      "type": "timestamp",
+      "description": "When the element was last edited in OSM (Overture sources[1].update_time)."
     },
     {
       "name": "class",
-      "type": "string"
+      "type": "string",
+      "description": "Overture class: `runway`: [aeroway=runway](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Drunway): the strip aircraft take off from and land on; a line along the centreline, or an area. `stopway`: [aeroway=stopway](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dstopway): the area beyond a runway end for an aborted take-off. `taxiway`: [aeroway=taxiway](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dtaxiway): the path between runways and aprons. `taxilane`: [aeroway=taxilane](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dtaxilane): a taxi path inside an apron, leading to stands. `apron`: [aeroway=apron](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dapron): where aircraft park, load and refuel. `helipad`: [aeroway=helipad](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dhelipad): a landing area for helicopters. `airport_gate`: [aeroway=gate](https://wiki.openstreetmap.org/wiki/Tag:aeroway%3Dgate): a boarding gate, usually a point. `launchpad`: A launch pad; Overture classifies these under airport infrastructure (OSM aeroway=launchpad or similar)."
     },
     {
       "name": "aeroway",
-      "type": "string"
+      "type": "string",
+      "description": "The OSM aeroway tag. [Key:aeroway](https://wiki.openstreetmap.org/wiki/Key:aeroway)."
     },
     {
       "name": "name",
-      "type": "string"
+      "type": "string",
+      "description": "Overture names.primary (OSM name)."
     },
     {
       "name": "ref",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `ref`: for a runway, its designator such as `09L/27R`; for a taxiway its letter; for a gate its number."
     },
     {
       "name": "surface",
-      "type": "string"
+      "type": "string",
+      "description": "Overture `surface`, else the OSM `surface` tag. [Key:surface](https://wiki.openstreetmap.org/wiki/Key:surface)."
     },
     {
       "name": "width",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `width` tag, metres by OSM convention; free text."
     },
     {
       "name": "length",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `length` tag, where mapped; free text."
     },
     {
       "name": "ele",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `ele` tag."
     },
     {
       "name": "operator",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `operator` tag."
     },
     {
       "name": "level",
-      "type": "int"
+      "type": "int",
+      "description": "Overture `level`: relative vertical order (bridges, roofs)."
     },
     {
       "name": "source_tags",
-      "type": "map"
+      "type": "map",
+      "description": "OSM tags Overture passed through, as a key-value map."
     },
     {
       "name": "surface_class",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. paved, unpaved, water, other or 'not tagged', grouping OSM surface values as the [Key:surface](https://wiki.openstreetmap.org/wiki/Key:surface) page does into paved and unpaved: paved = asphalt, concrete, paved, concrete_plates, paving_stones, bitumen, sett, metal, chipseal and similar; unpaved = grass, unpaved, ground, dirt, gravel, compacted, sand, earth, fine_gravel, mud, salt, ice, snow, clay, laterite, coral and similar."
     },
     {
       "name": "geometry_kind",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. 'line', 'area' or 'point'."
     },
     {
       "name": "length_m",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Length of a line on the WGS84 ellipsoid (ST_Length_Spheroid), metres. Null for areas and points."
     },
     {
       "name": "area_m2",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Area of an area feature on the WGS84 ellipsoid, m². Null otherwise."
     },
     {
       "name": "edit_year",
-      "type": "int"
+      "type": "int",
+      "description": "Derived. Year of osm_updated."
     },
     {
       "name": "aerodrome_osm_type",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. osm_type of the OSM aerodrome outline (from osm-aerodromes) this feature intersects; when it intersects several, the smallest."
     },
     {
       "name": "aerodrome_osm_id",
-      "type": "long"
+      "type": "long",
+      "description": "Derived. osm_id of that aerodrome."
     },
     {
       "name": "aerodrome_name",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. Name of that aerodrome."
     },
     {
       "name": "ourairports_id",
-      "type": "long"
+      "type": "long",
+      "description": "Derived. The aerodrome's OurAirports id, carried over from osm-aerodromes."
     },
     {
       "name": "class_rank",
-      "type": "int"
+      "type": "int",
+      "description": "Derived. Drawing order: runway 8, stopway 7, apron 6, taxiway 5, helipad 4, taxilane 3, airport_gate 2, launchpad 1."
     },
     {
       "name": "geometry",
-      "type": "geometry(OGC:CRS84)"
+      "type": "geometry(OGC:CRS84)",
+      "description": "The OSM element's geometry as Overture publishes it (OGC:CRS84)."
     },
     {
       "name": "bbox",
-      "type": "struct"
+      "type": "struct",
+      "description": "Derived. GeoParquet 1.1 bounding-box covering column."
     }
   ],
   "assets": {

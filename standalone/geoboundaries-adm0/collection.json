@@ -82,43 +82,53 @@
   "table:columns": [
     {
       "name": "shapeName",
-      "type": "string"
+      "type": "string",
+      "description": "Name of the administrative unit, carried through byte for byte as geoBoundaries published it. Not normalized, not transliterated, and not unique: 37 ADM2 rows have no name at all and 32 second-level units are called Washington. The names collection carries a folded form for searching."
     },
     {
       "name": "shapeGroup",
-      "type": "string"
+      "type": "string",
+      "description": "ISO 3166-1 alpha-3 code of the country the unit belongs to. The 20 disputed-area rows carry a geoBoundaries-internal code instead, 111 through 129, except Western Sahara which uses ESH. All 218 values appear in all three boundary files, which is what makes the composite seamless."
     },
     {
       "name": "shapeType",
-      "type": "string"
+      "type": "string",
+      "description": "What the polygon actually is: ADM0 a country, ADM1 a first-level unit, ADM2 a second-level unit, DISP a disputed area. It is not always ADM0 in this file. CGAZ fills gaps with the next coarser level available for a country, and carries the disputed areas in all three files. Here: 198 ADM0 and 20 DISP."
     },
     {
       "name": "adm1_units",
-      "type": "int"
+      "type": "int",
+      "description": "Derived. How many rows the ADM1 collection holds for this shapeGroup. 1 means the composite has no first-level breakdown for that country and carries its ADM0 polygon in the ADM1 file instead. Ranges from 1 to 83."
     },
     {
       "name": "adm2_units",
-      "type": "int"
+      "type": "int",
+      "description": "Derived. How many rows the ADM2 collection holds for this shapeGroup. Ranges from 1 to 5,570, the latter being Brazil."
     },
     {
       "name": "area_km2",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Geodesic area of the polygon in square kilometres on the WGS 84 ellipsoid. Measured from the simplified CGAZ geometry, so it is not the unit's official area. Agrees to better than 0.01% with the NSIDC EASE-Grid 2.0 Global projection that geoBoundaries says it uses for its own published area statistics."
     },
     {
       "name": "perimeter_km",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Geodesic perimeter in kilometres on the WGS 84 ellipsoid, from the simplified CGAZ geometry."
     },
     {
       "name": "compactness",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Polsby-Popper ratio, 4*pi*area/perimeter^2. 1.0 for a circle, falling towards 0 as an outline gets long or fragmented, so it separates archipelagos and river-defined units from blocky inland ones. Computed on the simplified geometry, so it reads lower than it would on the full-resolution single-country files."
     },
     {
       "name": "bbox",
-      "type": "struct"
+      "type": "struct",
+      "description": "GeoParquet 1.1 bbox covering struct, with xmin, ymin, xmax and ymax as doubles in CRS84. A reader prunes row groups on this without decoding any geometry. It is also the extent to fly a map to."
     },
     {
       "name": "geometry",
-      "type": "geometry(OGC:CRS84)"
+      "type": "geometry(OGC:CRS84)",
+      "description": "Polygon or MultiPolygon as WKB, in CRS84 (longitude, latitude on WGS 84). The upstream GeoPackage declares no CRS at all; these are the same coordinates with EPSG:4326 assigned, not reprojected."
     }
   ],
   "assets": {

@@ -75,112 +75,138 @@
     },
     {
       "name": "QAMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow estimated from catchment runoff alone (EROM step 1, before any adjustment)."
     },
     {
       "name": "VAMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QAMA, from the Jobson (1996) method."
     },
     {
       "name": "QIncrAMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental (this catchment's own) contribution to QAMA, before accumulation downstream."
     },
     {
       "name": "QBMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow after subtracting estimated losses to excess evapotranspiration from QAMA (EROM step 2)."
     },
     {
       "name": "VBMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QBMA."
     },
     {
       "name": "QIncrBMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental contribution to QBMA from excess evapotranspiration losses in this catchment."
     },
     {
       "name": "QCMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow after a reference-gage regression adjustment applied to QBMA (EROM step 3)."
     },
     {
       "name": "VCMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QCMA."
     },
     {
       "name": "QIncrCMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental adjustment to QCMA made by subtracting the upstream QCMA value."
     },
     {
       "name": "QDMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow after applying the NHDPlusAdditionRemoval table of transfers, withdrawals and augmentations to QCMA (EROM step 4). As of this release that table is empty nationwide, so QDMA equals QCMA everywhere."
     },
     {
       "name": "VDMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QDMA."
     },
     {
       "name": "QIncrDMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental contribution to QDMA from the (currently empty) addition/removal step."
     },
     {
       "name": "QEMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow after gage adjustment applied to QDMA (EROM step 5); the recommended 'best' NHDPlus HR mean annual flow estimate for most uses."
     },
     {
       "name": "VEMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QEMA; the recommended 'best' NHDPlus HR mean annual velocity estimate."
     },
     {
       "name": "QIncrEMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental contribution to QEMA from gage adjustment."
     },
     {
       "name": "QFMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow from the gage-sequestration step (EROM step 6), in which about 20 percent of gages are randomly withheld from gage adjustment to estimate the accuracy of QEMA; included for quality assurance only. The Guide explicitly says QFMA should not be used in applications."
     },
     {
       "name": "QIncrFMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental contribution to QFMA from the gage-sequestration step."
     },
     {
       "name": "ArQNavMA",
-      "type": "double"
+      "type": "double",
+      "description": "The portion of NHDPlusFlowAR (addition/removal) mean annual flow not available for this flowline."
     },
     {
       "name": "PETMA",
-      "type": "double"
+      "type": "double",
+      "description": "Potential evapotranspiration for mean annual conditions, averaged over this flowline's catchment."
     },
     {
       "name": "QLossMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow lost to excess evapotranspiration within this flowline's catchment."
     },
     {
       "name": "QGAdjMA",
-      "type": "double"
+      "type": "double",
+      "description": "Flow adjusted to match an appropriate streamgage's measured flow."
     },
     {
       "name": "QGNavMA",
-      "type": "double"
+      "type": "double",
+      "description": "The mean annual flow adjustment not available for the relevant gage on this flowline."
     },
     {
       "name": "GageAdjMA",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this flowline's mean annual flow estimates are gage-adjusted."
     },
     {
       "name": "AvgQAdjMA",
-      "type": "double"
+      "type": "double",
+      "description": "The gage-adjusted flow, pro-rated to the downstream end (bottom) of this flowline."
     },
     {
       "name": "GageIDMA",
-      "type": "string"
+      "type": "string",
+      "description": "The NWIS identifier of the streamgage used for gage adjustment on this flowline; null when none was used."
     },
     {
       "name": "GageQMA",
-      "type": "double"
+      "type": "double",
+      "description": "The mean annual flow calculated directly from the gage's measured flows at this flowline, when a gage is on it."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The vector processing unit this EROM row was computed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18)."
     }
   ],
   "assets": {

@@ -92,67 +92,83 @@
   "table:columns": [
     {
       "name": "id",
-      "type": "string"
+      "type": "string",
+      "description": "Overture feature id (a GERS-format UUID). Overture does not yet register base-theme features in GERS, so do not rely on it staying the same across releases; prefer `osm_type` + `osm_id`. Source: [Overture schema](https://docs.overturemaps.org/schema/reference/base/infrastructure)."
     },
     {
       "name": "osm_id",
-      "type": "long"
+      "type": "long",
+      "description": "Derived. The OpenStreetMap element id, from `sources[1].record_id`."
     },
     {
       "name": "name",
-      "type": "string"
+      "type": "string",
+      "description": "Overture `names.primary`, normally the OSM `name` tag."
     },
     {
       "name": "icao",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `icao` tag: the ICAO location indicator. [Key:icao](https://wiki.openstreetmap.org/wiki/Key:icao)."
     },
     {
       "name": "iata",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `iata` tag. [Key:iata](https://wiki.openstreetmap.org/wiki/Key:iata)."
     },
     {
       "name": "local_code",
-      "type": "string"
+      "type": "string",
+      "description": "OSM local_ref tag (a national or local aerodrome code, used in several countries): OSM `local_ref` tag: a national or local code (used in several countries for aerodrome codes)."
     },
     {
       "name": "class",
-      "type": "string"
+      "type": "string",
+      "description": "Overture's classification: international_airport, regional_airport, municipal_airport, airport, private_airport, military_airport, seaplane_airport, airstrip, heliport. Overture says only that the class is derived from OSM tags and publishes no mapping table ([infrastructure class list](https://docs.overturemaps.org/schema/reference/base/types/infrastructure_class/)). This catalog's research dossier has a cross-tabulation of class against the aeroway, aerodrome:type, aerodrome and military tags; it is not a simple function of aerodrome:type."
     },
     {
       "name": "military",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `military` tag (for example airfield). [Key:military](https://wiki.openstreetmap.org/wiki/Key:military)."
     },
     {
       "name": "surface",
-      "type": "string"
+      "type": "string",
+      "description": "Overture `surface`, else the OSM `surface` tag."
     },
     {
       "name": "osm_updated",
-      "type": "timestamp"
+      "type": "timestamp",
+      "description": "When the OpenStreetMap element was last edited, as Overture records it in `sources[1].update_time`."
     },
     {
       "name": "area_km2",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Area of the outline on the WGS84 ellipsoid (ST_Area_Spheroid), km². Null for points."
     },
     {
       "name": "source_tags",
-      "type": "map"
+      "type": "map",
+      "description": "Every OSM tag Overture passed through for this feature, as a key-value map. Overture passes a selection, not all tags."
     },
     {
       "name": "region",
-      "type": "string"
+      "type": "string",
+      "description": "Which of three hand-picked geographic windows this row's centroid falls in when the edit-history table was built: 'nordics' (Scandinavia, Finland, Iceland), 'iberia' (Spain, Portugal) or 'alps'. Not a source column -- added by this repository's own build script to stage the append-by-region snapshots."
     },
     {
       "name": "geometry",
-      "type": "geometry(OGC:CRS84)"
+      "type": "geometry(OGC:CRS84)",
+      "description": "The OSM element's geometry as Overture publishes it: Polygon/MultiPolygon for an outline, Point for a node (OGC:CRS84)."
     },
     {
       "name": "review_note",
-      "type": "string"
+      "type": "string",
+      "description": "Free-text review annotation added by this table's 5th snapshot (schema evolution) and filled by its 6th snapshot's UPDATE, which stamps 'checked against ICAO code' on Nordic-region rows that carry an ICAO code. Not a source column -- a column this repository's own build script added to demonstrate schema evolution plus an UPDATE."
     },
     {
       "name": "reviewed_on",
-      "type": "date"
+      "type": "date",
+      "description": "Date paired with review_note; stamped 2026-12-01 on the same rows review_note is filled for, null elsewhere. Not a source column -- added by this repository's own build script."
     }
   ],
   "assets": {

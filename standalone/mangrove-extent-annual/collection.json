@@ -75,23 +75,28 @@
   "table:columns": [
     {
       "name": "cntry_iso3",
-      "type": "string"
+      "type": "string",
+      "description": "ISO 3166-1 alpha-3 code of the country the polygon falls in, plus four producer codes: ATF_EI (Europa Island), ATF_GI (Glorioso Islands), MUS_CA (Chagos Archipelago), and BES_B (Bonaire)."
     },
     {
       "name": "cntry_name",
-      "type": "string"
+      "type": "string",
+      "description": "English name of the country or territory."
     },
     {
       "name": "cntry_id",
-      "type": "int"
+      "type": "int",
+      "description": "Producer's numeric country id. The producer does not document it. Join on cntry_iso3 instead. Not confirmed: The producer does not document this numeric id (stated directly in the source's own column description); join on cntry_iso3 instead."
     },
     {
       "name": "year",
-      "type": "int"
+      "type": "int",
+      "description": "Which annual release (1985-2025) the row's geometry belongs to. Not a column of the source GeoParquet, where the year is instead a Hive partition key (year=YYYY/ in the file path); added as a real column here because this Iceberg table holds the releases as overwrite snapshots (one per year) rather than as separate partitioned files, so the year has to be stored to tell the current snapshot's rows apart if ever queried without time-travel."
     },
     {
       "name": "geom",
-      "type": "geometry(EPSG:4326)"
+      "type": "geometry(EPSG:4326)",
+      "description": "Mangrove polygon in EPSG:4326 (WGS 84 longitude and latitude), stored as a native Parquet GEOMETRY column."
     }
   ],
   "assets": {

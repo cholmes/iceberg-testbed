@@ -74,38 +74,42 @@
     {
       "name": "NHDPlusID",
       "type": "long",
-      "description": "The identifier shared with the flowline, or sink, the catchment drains to; not unique here because a few catchments were split after it was assigned."
+      "description": "The identifier shared with the NHDFlowline (SourceFC=NHDPlusBurnLineEvent) or NHDPlusSink (SourceFC=NHDPlusSink) feature this catchment drains to; not unique here because a few catchments were split after it was assigned."
     },
     {
       "name": "SourceFC",
-      "type": "string"
+      "type": "string",
+      "description": "Which kind of feature this catchment was generated from."
     },
     {
       "name": "GridCode",
-      "type": "int"
+      "type": "int",
+      "description": "A numeric identifier for this catchment, compacted and unique only within its VPU (not nationally unique); matches the GridCode of the NHDPlusSink or flowline it was generated from, and the cat.tif raster's pixel values."
     },
     {
       "name": "AreaSqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The catchment's area, in square kilometers."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The vector processing unit this catchment was processed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18)."
     },
     {
       "name": "SHAPE_Length",
       "type": "double",
-      "description": "The perimeter of the catchment polygon in the units of its coordinate reference system."
+      "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres)."
     },
     {
       "name": "SHAPE_Area",
       "type": "double",
-      "description": "The area of the catchment polygon in the units of its coordinate reference system."
+      "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres)."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:4269)"
+      "type": "geometry(EPSG:4269)",
+      "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group."
     }
   ],
   "assets": {

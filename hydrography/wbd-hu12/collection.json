@@ -74,95 +74,113 @@
   "table:columns": [
     {
       "name": "TNMID",
-      "type": "string"
+      "type": "string",
+      "description": "A unique 40-character identifier for this element in The National Map database."
     },
     {
       "name": "MetaSourceID",
-      "type": "string"
+      "type": "string",
+      "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically."
     },
     {
       "name": "SourceDataDesc",
-      "type": "string"
+      "type": "string",
+      "description": "A free-text description of the base data used to update or change this polygon."
     },
     {
       "name": "SourceOriginator",
-      "type": "string"
+      "type": "string",
+      "description": "The agency that created the base data used to improve this polygon."
     },
     {
       "name": "SourceFeatureID",
-      "type": "string"
+      "type": "string",
+      "description": "A unique code identifying the parent feature if this polygon resulted from a split or merge of an earlier one."
     },
     {
       "name": "LoadDate",
-      "type": "timestamp"
+      "type": "timestamp",
+      "description": "The date this record was loaded into the official USGS WBD database."
     },
     {
       "name": "NonContributingAreaAcres",
-      "type": "double"
+      "type": "double",
+      "description": "The drainage area, in acres, within this subwatershed that does not contribute surface-water runoff to its outlet (for example an internally-drained playa). 0 for most rows; non-zero for 161 of 4,453 here."
     },
     {
       "name": "NonContributingAreaSqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The same noncontributing drainage area, in square kilometers."
     },
     {
       "name": "AreaSqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The hydrologic unit's area, in square kilometers, including any noncontributing area, calculated from the polygon's intrinsic GIS area."
     },
     {
       "name": "AreaAcres",
-      "type": "double"
+      "type": "double",
+      "description": "The hydrologic unit's area, in acres, including any noncontributing area."
     },
     {
       "name": "GNIS_ID",
-      "type": "int"
+      "type": "int",
+      "description": "The GNIS feature-name identifier this hydrologic unit's name is drawn from, when it has one."
     },
     {
       "name": "Name",
-      "type": "string"
+      "type": "string",
+      "description": "The hydrologic unit's officially-recognized name, built from GNIS feature names following the WBD naming protocol."
     },
     {
       "name": "States",
-      "type": "string"
+      "type": "string",
+      "description": "The two-letter postal abbreviation(s) of the U.S. state(s), or bordering country, this hydrologic unit falls within or touches, comma-separated when more than one (for example CA,NV,OR or CA,MX)."
     },
     {
       "name": "HUC12",
       "type": "string",
-      "description": "The 12-digit subwatershed boundary code, the finest level of the WBD hierarchy in this group."
+      "description": "The unique 12-digit hydrologic unit code identifying this subwatershed."
     },
     {
       "name": "HUType",
-      "type": "string"
+      "type": "string",
+      "description": "The single-letter abbreviation for this subwatershed's type (same domain as wbd-hu10.HUType)."
     },
     {
       "name": "HUMod",
-      "type": "string"
+      "type": "string",
+      "description": "Two-character abbreviation(s), comma-separated when more than one (most-to-least predominant), for a modification to natural overland flow affecting this subwatershed's boundary, or a special condition; 548 distinct combinations occur in this release. Not confirmed: As with wbd-hu10.HUMod, the code 'AW' occurs in the data but is not in the TM 11-A3 1st-edition domain list; left undecoded rather than guessed. Other 2-letter tokens in the 548 combinations are all within the documented 27-code list above."
     },
     {
       "name": "ToHUC",
-      "type": "string"
+      "type": "string",
+      "description": "The 12-digit HUC12 downstream of and receiving most of this subwatershed's flow, or one of three special values confirmed in this release's data: OCEAN, CLOSED BASIN (74 and 143 rows respectively), or (per the source) CANADA/MEXICO where applicable."
     },
     {
       "name": "Shape_Length",
       "type": "double",
-      "description": "The perimeter of the subwatershed polygon in the units of its coordinate reference system."
+      "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres)."
     },
     {
       "name": "Shape_Area",
       "type": "double",
-      "description": "The area of the subwatershed polygon in the units of its coordinate reference system."
+      "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres)."
     },
     {
       "name": "NHDPlusID",
-      "type": "long"
+      "type": "long",
+      "description": "An NHDPlus-assigned identifier for this WBDHU12 polygon, distinct from a flowline's NHDPlusID and unique per row here. It is the identifier used when this HU12's minimum point or centroid is recorded as an 'SH' sink in nhdplus-sink: 18 of this release's 4,453 HU12 polygons have a matching nhdplus-sink row by this identifier, exactly the 18 sinks with PurpCode=SH. Not confirmed: This field is not documented in the NHDPlus HR User's Guide, the NHD data dictionary or the WBD data dictionary/TM 11-A3 — none of those sources mention an NHDPlusID on a WBDHU12 feature. The description above is derived entirely from querying the live tables (uniqueness, non-match to nhd-flowline, exact match to the 18 PurpCode=SH sinks) and from Table 30's definition of the SH purpose code."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The vector processing unit this subwatershed was processed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit this WBDHU12 polygon is associated with, matching a wbd-hu4 HUC4 code; present on wbd-hu12 but not on wbd-hu2/4/6/8/10 in this release. Not confirmed: VPUID is documented generically for NHDPlus HR feature classes, but neither the User's Guide nor the WBD documentation says WBDHU12 (a WBD, not NHDPlus, feature class) carries it; likely added by the NHDPlus HR production process when WBDHU12 is distributed inside the HU4 geodatabase."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:4269)"
+      "type": "geometry(EPSG:4269)",
+      "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group."
     }
   ],
   "assets": {

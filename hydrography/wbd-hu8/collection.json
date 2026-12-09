@@ -74,66 +74,78 @@
   "table:columns": [
     {
       "name": "TNMID",
-      "type": "string"
+      "type": "string",
+      "description": "A unique 40-character identifier for this element in The National Map database."
     },
     {
       "name": "MetaSourceID",
-      "type": "string"
+      "type": "string",
+      "description": "A unique identifier linking this feature to the WBD metadata tables; generated and assigned automatically."
     },
     {
       "name": "SourceDataDesc",
-      "type": "string"
+      "type": "string",
+      "description": "A free-text description of the base data used to update or change this polygon."
     },
     {
       "name": "SourceOriginator",
-      "type": "string"
+      "type": "string",
+      "description": "The agency that created the base data used to improve this polygon."
     },
     {
       "name": "SourceFeatureID",
-      "type": "string"
+      "type": "string",
+      "description": "A unique code identifying the parent feature if this polygon resulted from a split or merge of an earlier one."
     },
     {
       "name": "LoadDate",
-      "type": "timestamp"
+      "type": "timestamp",
+      "description": "The date this record was loaded into the official USGS WBD database."
     },
     {
       "name": "AreaSqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The hydrologic unit's area, in square kilometers, including any noncontributing area, calculated from the polygon's intrinsic GIS area."
     },
     {
       "name": "AreaAcres",
-      "type": "double"
+      "type": "double",
+      "description": "The hydrologic unit's area, in acres, including any noncontributing area."
     },
     {
       "name": "GNIS_ID",
-      "type": "int"
+      "type": "int",
+      "description": "The GNIS feature-name identifier this hydrologic unit's name is drawn from, when it has one."
     },
     {
       "name": "Name",
-      "type": "string"
+      "type": "string",
+      "description": "The hydrologic unit's officially-recognized name, built from GNIS feature names following the WBD naming protocol."
     },
     {
       "name": "States",
-      "type": "string"
+      "type": "string",
+      "description": "The two-letter postal abbreviation(s) of the U.S. state(s), or bordering country, this hydrologic unit falls within or touches, comma-separated when more than one (for example CA,NV,OR or CA,MX)."
     },
     {
       "name": "HUC8",
       "type": "string",
-      "description": "The 8-digit subbasin watershed boundary code, matching the first 8 characters of a flowline's or waterbody's ReachCode."
+      "description": "The unique 8-digit hydrologic unit code identifying this subbasin."
     },
     {
       "name": "Shape_Length",
       "type": "double",
-      "description": "The perimeter of the subbasin polygon in the units of its coordinate reference system."
+      "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres)."
     },
     {
       "name": "Shape_Area",
       "type": "double",
-      "description": "The area of the subbasin polygon in the units of its coordinate reference system."
+      "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres)."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:4269)"
+      "type": "geometry(EPSG:4269)",
+      "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group."
     }
   ],
   "assets": {

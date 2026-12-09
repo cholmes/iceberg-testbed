@@ -74,48 +74,57 @@
     {
       "name": "NHDPlusID",
       "type": "long",
-      "description": "The identifier shared with the catchment the sink drains into, when one exists; not unique because a few sinks were assigned a duplicate identifier."
+      "description": "The identifier shared with the catchment the sink drains into, when one exists; not unique because a few sinks were assigned a duplicate NHDPlusID."
     },
     {
       "name": "GridCode",
-      "type": "int"
+      "type": "int",
+      "description": "A compacted numeric identifier of the sink's catchment, unique within its VPU (not nationally unique)."
     },
     {
       "name": "PurpCode",
-      "type": "string"
+      "type": "string",
+      "description": "A 2-letter code describing why this point was created as a sink."
     },
     {
       "name": "FeatureID",
-      "type": "double"
+      "type": "double",
+      "description": "The identifier of the related feature named by SourceFC (for example a flowline's or waterbody's own identifier); stored as a double because it is copied directly from that feature's identifier field."
     },
     {
       "name": "SourceFC",
-      "type": "string"
+      "type": "string",
+      "description": "Which feature class FeatureID refers into."
     },
     {
       "name": "RPUID",
-      "type": "string"
+      "type": "string",
+      "description": "The raster-processing unit (a subdivision of the VPU used for the DEM/hydro-enforcement rasters) this sink was processed in."
     },
     {
       "name": "StatusFlag",
-      "type": "string"
+      "type": "string",
+      "description": "A flag reserved for the NHDPlus HR production process. Every one of the 29,270 sinks here is StatusFlag=N."
     },
     {
       "name": "Catchment",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this sink feature receives its own catchment polygon. Every one of the 29,270 sinks here is Catchment=1."
     },
     {
       "name": "Burn",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this sink feature was hydro-enforced (burned into the DEM used to derive flow direction). Every one of the 29,270 sinks here is Burn=1."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The vector processing unit this sink was processed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18)."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:4269)"
+      "type": "geometry(EPSG:4269)",
+      "description": "The feature's point geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group."
     }
   ],
   "assets": {
