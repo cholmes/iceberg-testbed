@@ -137,6 +137,16 @@ def catalog_base(group: str, *, root: str | None = None, cfg: dict | None = None
     return f"{root or published_root(cfg)}/{group}/iceberg-rest"
 
 
+def catalog_config_url(group: str, *, root: str | None = None, cfg: dict | None = None) -> str:
+    """The one document of the group's static REST surface a client reads first.
+
+    ``GET /v1/config`` is the Iceberg REST protocol's entry point, and the only
+    URL under ``catalog_base()`` that a link can point at: the base itself is a
+    key prefix, not an object, so object storage answers 404 for it.
+    """
+    return f"{catalog_base(group, root=root, cfg=cfg)}/v1/config"
+
+
 def catalog_prefix(group: str, cfg: dict | None = None) -> str:
     cfg = cfg or config()
     if not has_rest_catalog(group, cfg):
@@ -176,6 +186,67 @@ def tiles_path(name: str, kind: str, cfg: dict | None = None) -> str:
     if kind == "thumbnail":
         return f"{base}/{name}.thumb.jpg"
     raise SystemExit(f"no such tiles kind: {kind!r}")
+
+
+#: The two Markdown documents every catalog and collection directory carries,
+#: linked with ``rel:"describedby"`` and ``rel:"agents"`` respectively.
+DOCUMENTS = ("README.md", "AGENTS.md")
+
+#: The catalog's logo, beside the root ``catalog.json`` and linked from it with
+#: ``rel:"icon"``. SVG because the rel:'icon' media type must be one a browser
+#: renders in an ``<img>`` and because a mark scales.
+LOGO = "logo.svg"
+LOGO_MEDIA_TYPE = "image/svg+xml"
+
+
+def root_doc_path(doc: str) -> str:
+    """Repo-relative path of a document beside the root ``catalog.json``."""
+    return doc
+
+
+def group_doc_path(group: str, doc: str) -> str:
+    """Repo-relative path of a document beside the group's ``catalog.json``."""
+    return f"{group}/{doc}"
+
+
+def collection_doc_path(name: str, doc: str, cfg: dict | None = None) -> str:
+    """Repo-relative path of a document beside the table's ``collection.json``."""
+    return f"{collection_dir(name, cfg)}/{doc}"
+
+
+def doc_href(doc: str) -> str:
+    """How a catalog or collection links a document beside it.
+
+    The same relative href at all 31 levels, which is what the Portolan
+    profile's ``agents``/``describedby`` links require: a relative path
+    resolving to the sibling file.
+    """
+    return f"./{doc}"
+
+
+def logo_path() -> str:
+    """Repo-relative path of the catalog logo."""
+    return LOGO
+
+
+def logo_href() -> str:
+    """How the root catalog links its logo: relative, so the tree stays portable."""
+    return f"./{LOGO}"
+
+
+def document_paths(cfg: dict | None = None) -> list[str]:
+    """Every README/AGENTS path the published tree carries, root first.
+
+    The one list `publish.py` uploads and the document-writing wave fills in,
+    so neither composes these paths itself.
+    """
+    cfg = cfg or config()
+    paths = [root_doc_path(doc) for doc in DOCUMENTS]
+    for group in group_names(cfg):
+        paths += [group_doc_path(group, doc) for doc in DOCUMENTS]
+    for name in table_names(cfg):
+        paths += [collection_doc_path(name, doc, cfg) for doc in DOCUMENTS]
+    return paths
 
 
 def relations_path() -> Path:

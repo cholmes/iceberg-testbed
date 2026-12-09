@@ -139,3 +139,47 @@ def test_update_expected_stores_a_zero_null_count_as_absent(tmp_path, monkeypatc
     assert data["tables"]["gem-oil-ngl-pipelines"]["snapshots"] == [
         {"snapshot_id": "111", "rows": 1926}
     ]
+
+
+# ------------------------------------------------- documents, logo, REST entry
+def test_a_document_is_linked_as_a_sibling_at_every_level():
+    assert layout.doc_href("README.md") == "./README.md"
+    assert layout.root_doc_path("AGENTS.md") == "AGENTS.md"
+    assert layout.group_doc_path("hydrography", "README.md") == "hydrography/README.md"
+    assert (
+        layout.collection_doc_path("nhd-flowline", "AGENTS.md")
+        == "hydrography/nhd-flowline/AGENTS.md"
+    )
+
+
+def test_every_level_has_both_documents_and_nothing_is_listed_twice():
+    paths = layout.document_paths()
+    assert len(paths) == len(set(paths))
+    # 1 root + 2 groups + 28 tables, each with two documents
+    assert len(paths) == 2 * (1 + len(layout.group_names()) + len(layout.table_names()))
+    assert paths[:2] == ["README.md", "AGENTS.md"]
+    assert "standalone/ch-aerodromes/README.md" in paths
+
+
+def test_each_document_path_sits_beside_the_object_that_links_it():
+    for name in layout.table_names():
+        directory = layout.collection_path(name).rsplit("/", 1)[0]
+        for doc in layout.DOCUMENTS:
+            assert layout.collection_doc_path(name, doc) == f"{directory}/{doc}"
+
+
+def test_the_logo_is_a_relative_svg_beside_the_root_catalog():
+    assert layout.logo_path() == "logo.svg"
+    assert layout.logo_href() == "./logo.svg"
+    assert layout.LOGO_MEDIA_TYPE == "image/svg+xml"
+
+
+def test_the_rest_catalog_entry_point_is_the_config_endpoint():
+    assert layout.catalog_config_url("hydrography") == (
+        layout.catalog_base("hydrography") + "/v1/config"
+    )
+
+
+def test_a_group_with_no_rest_catalog_has_no_entry_point():
+    with pytest.raises(SystemExit, match="standalone"):
+        layout.catalog_config_url("standalone")
