@@ -1,0 +1,75 @@
+import re
+
+import pytest
+import yaml
+
+import layout
+import semantic_model
+
+
+def test_the_document_has_only_the_four_top_level_keys_ossie_requires():
+    doc = semantic_model.build("hydrography")
+    assert list(doc) == ["version", "name", "description", "datasets", "relationships"]
+    assert doc["version"] == "0.3.0.dev0"
+    assert doc["name"] == "nhdplus_hr"
+
+
+def test_every_table_in_the_group_is_a_dataset_named_with_underscores():
+    doc = semantic_model.build("hydrography")
+    assert {d["name"] for d in doc["datasets"]} == {
+        n.replace("-", "_") for n in layout.tables_in_group("hydrography")}
+    assert all(d["source"].startswith("nhdplus_hr.") for d in doc["datasets"])
+
+
+def test_a_primary_key_appears_only_where_one_is_declared():
+    by_name = {d["name"]: d for d in semantic_model.build("hydrography")["datasets"]}
+    assert by_name["nhd_flowline"]["primary_key"] == ["NHDPlusID"]
+    assert "primary_key" not in by_name["nhd_waterbody"]
+
+
+def test_a_derived_join_is_a_field_with_a_substring_expression():
+    if not (layout.build_dir("nhd-flowline") / "metadata").exists():
+        pytest.skip("nhd-flowline not built")
+    by_name = {d["name"]: d for d in semantic_model.build("hydrography")["datasets"]}
+    fields = {f["name"]: f for f in by_name["nhd_flowline"]["fields"]}
+    assert fields["huc8"]["expression"]["sql"] == "SUBSTRING(ReachCode, 1, 8)"
+    assert fields["NHDPlusID"]["expression"]["sql"] == '"NHDPlusID"'
+
+
+def test_no_expression_uses_the_unportable_substr():
+    if not (layout.build_dir("nhd-flowline") / "metadata").exists():
+        pytest.skip("nhd-flowline not built")
+    for d in semantic_model.build("hydrography")["datasets"]:
+        for f in d["fields"]:
+            assert not re.search(r"\bSUBSTR\s*\(", f["expression"]["sql"], re.I)
+
+
+def test_every_relation_becomes_one_relationship_on_field_names():
+    doc = semantic_model.build("hydrography")
+    assert len(doc["relationships"]) == 26
+    r = next(r for r in doc["relationships"] if r["name"] == "flowline_to_hu8")
+    assert r == {"name": "flowline_to_hu8", "from": "nhd_flowline", "to": "wbd_hu8",
+                 "from_columns": ["huc8"], "to_columns": ["HUC8"],
+                 "cardinality": "ManyToOne", "ai_context": r["ai_context"]}
+
+
+def test_every_relationship_cardinality_is_one_ossie_allows():
+    for r in semantic_model.build("hydrography")["relationships"]:
+        assert r["cardinality"] in ("ManyToOne", "OneToOne", "OneToMany")
+
+
+def test_every_relationship_column_is_a_declared_field_of_its_dataset():
+    if not (layout.build_dir("nhd-flowline") / "metadata").exists():
+        pytest.skip("nhd-flowline not built")
+    doc = semantic_model.build("hydrography")
+    fields = {d["name"]: {f["name"] for f in d["fields"]} for d in doc["datasets"]}
+    for r in doc["relationships"]:
+        assert set(r["from_columns"]) <= fields[r["from"]], r["name"]
+        assert set(r["to_columns"]) <= fields[r["to"]], r["name"]
+
+
+def test_the_written_file_lands_where_layout_says_and_names_the_schema(tmp_path, monkeypatch):
+    path = semantic_model.write("hydrography")
+    assert path.relative_to(layout.REPO).as_posix() == "hydrography/nhdplus-hr.osi.yaml"
+    assert "ossie-schema.json" in path.read_text()
+    assert yaml.safe_load(path.read_text())["version"] == "0.3.0.dev0"
