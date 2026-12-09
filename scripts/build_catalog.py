@@ -1354,6 +1354,33 @@ def committed_collection(name: str) -> Path | None:
     return matches[0] if matches else None
 
 
+#: Counts a group's `tables.json` description may interpolate, so that a
+#: number stated there is measured from the tables rather than typed by hand.
+#: `{proj_codes}` is the number of distinct `proj:code` values in the group.
+#: Distinct `proj:code` values, not "coordinate reference systems": the
+#: catalog publishes both `OGC:CRS84` and `EPSG:4326`, which are the same
+#: datum with a different axis order, so any count of "systems" has two
+#: defensible answers and neither can be checked. A count of the identifiers
+#: published has one answer, and a reader can check it.
+GROUP_DESCRIPTION_COUNTS = ("proj_codes",)
+
+
+def group_description(group: str, info: dict, summaries: list[dict]) -> str:
+    """The group's description with its counts filled in from the tables."""
+    text = info["description"]
+    mine = [s for s in summaries if s["group"] == group]
+    values = {"proj_codes": len({s["crs"] for s in mine if s.get("crs")})}
+    for token in GROUP_DESCRIPTION_COUNTS:
+        text = text.replace("{" + token + "}", str(values[token]))
+    left = re.findall(r"\{([a-z_]+)\}", text)
+    if left:
+        raise SystemExit(
+            f"groups.{group}.description asks for {', '.join(left)}, "
+            f"which build_catalog.group_description() does not measure"
+        )
+    return text
+
+
 def root_description(summaries: list[dict], children: dict[str, list]) -> str:
     """The root catalog's description: what is here, and how a client reads it.
 
@@ -1382,7 +1409,7 @@ def root_description(summaries: list[dict], children: dict[str, list]) -> str:
         "in an Apache Ossie semantic model that every collection in the group links to. The "
         f"tables are chosen to differ: {min(row_counts):,} rows to {max(row_counts):,}, points, "
         f"lines and polygons, {no_geometry} attribute tables with no geometry at all, "
-        f"{crs_count} coordinate reference systems, and "
+        f"{crs_count} distinct `proj:code` values, and "
         + (
             f"{versioned} table with a snapshot history"
             if versioned == 1
@@ -1552,7 +1579,7 @@ def main() -> None:
                 "stac_extensions": [PORTOLAN_EXT],
                 "id": f"iceberg-testbed-{group}",
                 "title": info["title"],
-                "description": info["description"],
+                "description": group_description(group, info, summaries),
                 # The newest snapshot time among the group's own tables.
                 "updated": newest_updated(
                     [s for s in summaries if s["group"] == group]

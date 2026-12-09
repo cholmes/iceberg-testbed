@@ -1064,3 +1064,38 @@ def test_an_unreadable_metadata_document_leaves_updated_absent(monkeypatch, caps
     monkeypatch.setattr(build_catalog, "fetch_json", boom)
     assert build_catalog.published_snapshot_time("https://example.org/v1.metadata.json") is None
     assert "could not read" in capsys.readouterr().out
+
+
+# ------------------------------------------- a group's description is measured
+def test_a_groups_description_counts_its_own_proj_codes():
+    summaries = [
+        {"group": "standalone", "crs": "OGC:CRS84"},
+        {"group": "standalone", "crs": "EPSG:4326"},
+        {"group": "standalone", "crs": "EPSG:2263"},
+        {"group": "standalone", "crs": "OGC:CRS84"},
+        {"group": "hydrography", "crs": "EPSG:4269"},
+    ]
+    text = build_catalog.group_description(
+        "standalone", {"description": "Covers {proj_codes} distinct `proj:code` values."}, summaries
+    )
+    assert text == "Covers 3 distinct `proj:code` values."
+
+
+def test_a_table_with_no_geometry_is_not_counted_as_a_proj_code():
+    summaries = [{"group": "g", "crs": "EPSG:4269"}, {"group": "g", "crs": None}]
+    assert build_catalog.group_description("g", {"description": "{proj_codes}"}, summaries) == "1"
+
+
+def test_a_count_the_generator_does_not_measure_fails_by_name():
+    with pytest.raises(SystemExit, match="made_up"):
+        build_catalog.group_description("g", {"description": "{made_up} things"}, [])
+
+
+def test_no_group_description_states_a_count_by_hand():
+    """Item 3.6: `standalone` said "three coordinate reference systems" while
+    its collections declared four distinct `proj:code` values. Every such
+    number is now interpolated from the tables.
+    """
+    for group, info in layout.config()["groups"].items():
+        assert "coordinate reference system" not in info["description"], group
+    assert "{proj_codes}" in layout.config()["groups"]["standalone"]["description"]
