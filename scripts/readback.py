@@ -47,8 +47,13 @@ def diff_snapshots(name: str, expected_snapshots: list[dict], observed: list[dic
     ``observed`` is one dict per snapshot the table actually has:
     ``{"snapshot_id": str, "rows": int, "null_geometries": int}``. No
     network or DuckDB here, so this is unit-testable with plain dicts.
+
+    A null-geometry count is a fact about a snapshot, like its row count:
+    it fails a snapshot when the observed count differs from the expected
+    one (absent expectation means 0), not merely because nulls exist.
     """
     expected_rows = {s["snapshot_id"]: s["rows"] for s in expected_snapshots}
+    expected_nulls = {s["snapshot_id"]: s.get("null_geometries", 0) for s in expected_snapshots}
     observed_ids = {o["snapshot_id"] for o in observed}
     failures = []
 
@@ -61,8 +66,13 @@ def diff_snapshots(name: str, expected_snapshots: list[dict], observed: list[dic
             failures.append(
                 f"{name}: snapshot {sid} has {o['rows']} rows, expected {expected_rows[sid]}"
             )
-        if o.get("null_geometries", 0):
-            failures.append(f"{name}: snapshot {sid} has {o['null_geometries']} null geometries")
+        observed_nulls = o.get("null_geometries", 0)
+        expected_null_count = expected_nulls[sid]
+        if observed_nulls != expected_null_count:
+            failures.append(
+                f"{name}: snapshot {sid} has {observed_nulls} null geometries, "
+                f"expected {expected_null_count}"
+            )
 
     for sid in expected_rows:
         if sid not in observed_ids:
@@ -105,7 +115,11 @@ def check_table(con, name: str, *, expected: dict) -> list[str]:
 
         status = "OK" if expected_rows.get(sid) == rows else "MISMATCH"
         expected_display = f"{expected_rows[sid]:,}" if sid in expected_rows else "?"
-        print(f"{name:30s} snapshot {sid} rows {rows:>10,} expected {expected_display:>10} {status}")
+        null_display = f" null_geometries={null_geometries}" if null_geometries else ""
+        print(
+            f"{name:30s} snapshot {sid} rows {rows:>10,} expected {expected_display:>10} "
+            f"{status}{null_display}"
+        )
 
     return diff_snapshots(name, exp["snapshots"], observed)
 

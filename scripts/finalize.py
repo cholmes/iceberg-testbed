@@ -144,8 +144,9 @@ def read_every_snapshot(con, url: str, geom: str) -> list[dict]:
     ).fetchall()
     out = []
     for seq, sid, ts, op, summary in snaps:
-        rows, invalid = con.execute(
-            f"""SELECT count(*), count(*) FILTER (WHERE NOT ST_IsValid({geom}))
+        rows, invalid, null_geometries = con.execute(
+            f"""SELECT count(*), count(*) FILTER (WHERE NOT ST_IsValid({geom})),
+                count(*) FILTER (WHERE {geom} IS NULL)
                 FROM iceberg_scan('{url}', snapshot_from_id => {sid})"""
         ).fetchone()
         # The column list each snapshot resolves to: on a table whose schema
@@ -165,11 +166,28 @@ def read_every_snapshot(con, url: str, geom: str) -> list[dict]:
                 "operation": op,
                 "rows": rows,
                 "invalid_geometries": invalid,
+                "null_geometries": null_geometries,
                 "columns": columns,
                 "summary": dict(summary or {}),
             }
         )
     return out
+
+
+def _snapshot_expectation_entries(snapshots: list[dict], null_counts: dict[str, int]) -> list[dict]:
+    """Snapshot entries for ``layout.update_expected``: ``snapshot_id`` and
+    ``rows`` from ``snapshots``, plus ``null_geometries`` looked up from
+    ``null_counts`` -- included only when that count is non-zero, so the
+    expectation is measured, not typed.
+    """
+    entries = []
+    for s in snapshots:
+        entry = {"snapshot_id": s["snapshot_id"], "rows": s["rows"]}
+        count = null_counts.get(s["snapshot_id"], 0)
+        if count:
+            entry["null_geometries"] = count
+        entries.append(entry)
+    return entries
 
 
 def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
@@ -198,7 +216,7 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
             print(
                 f"  seq {s['sequence_number']} {s['operation']:<9} "
                 f"rows={s['rows']:<9} invalid_geom={s['invalid_geometries']} "
-                f"cols={len(s['columns'])}"
+                f"null_geom={s['null_geometries']} cols={len(s['columns'])}"
             )
         bbox = con.execute(
             f"""SELECT ST_XMin(e), ST_YMin(e), ST_XMax(e), ST_YMax(e)
@@ -280,10 +298,11 @@ def finalize(name: str, descriptions: dict[str, str] | None = None) -> int:
     out.write_text(json.dumps(doc, indent=2))
     print(f"wrote {out}")
 
+    null_counts = {s["snapshot_id"]: s["null_geometries"] for s in http_snaps}
     layout.update_expected(
         name,
         rows=snapshots[-1]["rows"],
-        snapshots=[{"snapshot_id": s["snapshot_id"], "rows": s["rows"]} for s in snapshots],
+        snapshots=_snapshot_expectation_entries(snapshots, null_counts),
     )
 
     return rc

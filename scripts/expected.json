@@ -78,6 +78,7 @@
       "rows": 1926,
       "snapshots": [
         {
+          "null_geometries": 371,
           "rows": 1926,
           "snapshot_id": "2960612394375857618"
         }

@@ -152,3 +152,25 @@ def test_main_versioned_selects_only_is_versioned_tables_built_locally(tmp_path,
 
     assert finalize.main() == 0
     assert seen == ["b"]
+
+
+# ------------------------------------------- _snapshot_expectation_entries
+def test_snapshot_expectation_entries_omits_null_geometries_when_zero_or_absent():
+    snapshots = [{"snapshot_id": "1", "rows": 10}, {"snapshot_id": "2", "rows": 20}]
+    null_counts = {"1": 0}  # "2" has no entry at all
+
+    entries = finalize._snapshot_expectation_entries(snapshots, null_counts)
+
+    assert entries == [
+        {"snapshot_id": "1", "rows": 10},
+        {"snapshot_id": "2", "rows": 20},
+    ]
+
+
+def test_snapshot_expectation_entries_includes_null_geometries_when_nonzero():
+    snapshots = [{"snapshot_id": "1", "rows": 1926}]
+    null_counts = {"1": 371}
+
+    entries = finalize._snapshot_expectation_entries(snapshots, null_counts)
+
+    assert entries == [{"snapshot_id": "1", "rows": 1926, "null_geometries": 371}]

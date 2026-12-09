@@ -74,3 +74,68 @@ def test_update_expected_merges_without_dropping_other_tables(tmp_path, monkeypa
     assert raw.endswith("\n") and not raw.endswith("\n\n")
     assert json.loads(raw) == data
     assert list(json.loads(raw)["tables"].keys()) == sorted(["ch-aerodromes", "airports-edits"])
+
+
+def test_update_expected_keeps_a_recorded_null_count_when_the_caller_omits_it(tmp_path, monkeypatch):
+    path = tmp_path / "expected.json"
+    monkeypatch.setattr(layout, "expected_path", lambda: path)
+
+    layout.update_expected(
+        "gem-oil-ngl-pipelines",
+        rows=1926,
+        snapshots=[{"snapshot_id": "111", "rows": 1926, "null_geometries": 371}],
+    )
+    # a later call for the same snapshot that doesn't mention null_geometries
+    # must not erase the recorded count
+    layout.update_expected(
+        "gem-oil-ngl-pipelines",
+        rows=1926,
+        snapshots=[{"snapshot_id": "111", "rows": 1926}],
+    )
+
+    data = layout.read_expected()
+    assert data["tables"]["gem-oil-ngl-pipelines"]["snapshots"] == [
+        {"snapshot_id": "111", "rows": 1926, "null_geometries": 371}
+    ]
+
+
+def test_update_expected_overwrites_a_recorded_null_count_when_the_caller_gives_one(tmp_path, monkeypatch):
+    path = tmp_path / "expected.json"
+    monkeypatch.setattr(layout, "expected_path", lambda: path)
+
+    layout.update_expected(
+        "gem-oil-ngl-pipelines",
+        rows=1926,
+        snapshots=[{"snapshot_id": "111", "rows": 1926, "null_geometries": 371}],
+    )
+    layout.update_expected(
+        "gem-oil-ngl-pipelines",
+        rows=1926,
+        snapshots=[{"snapshot_id": "111", "rows": 1926, "null_geometries": 400}],
+    )
+
+    data = layout.read_expected()
+    assert data["tables"]["gem-oil-ngl-pipelines"]["snapshots"] == [
+        {"snapshot_id": "111", "rows": 1926, "null_geometries": 400}
+    ]
+
+
+def test_update_expected_stores_a_zero_null_count_as_absent(tmp_path, monkeypatch):
+    path = tmp_path / "expected.json"
+    monkeypatch.setattr(layout, "expected_path", lambda: path)
+
+    layout.update_expected(
+        "gem-oil-ngl-pipelines",
+        rows=1926,
+        snapshots=[{"snapshot_id": "111", "rows": 1926, "null_geometries": 371}],
+    )
+    layout.update_expected(
+        "gem-oil-ngl-pipelines",
+        rows=1926,
+        snapshots=[{"snapshot_id": "111", "rows": 1926, "null_geometries": 0}],
+    )
+
+    data = layout.read_expected()
+    assert data["tables"]["gem-oil-ngl-pipelines"]["snapshots"] == [
+        {"snapshot_id": "111", "rows": 1926}
+    ]

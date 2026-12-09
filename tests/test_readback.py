@@ -173,3 +173,32 @@ def test_diff_snapshots_flags_any_null_geometry():
     )
     assert len(failures) == 1
     assert "null geometr" in failures[0] and "2" in failures[0]
+
+
+def test_diff_snapshots_passes_when_observed_nulls_equal_the_expected_count():
+    failures = readback.diff_snapshots(
+        "gem-oil-ngl-pipelines",
+        [{"snapshot_id": "1", "rows": 1926, "null_geometries": 371}],
+        [{"snapshot_id": "1", "rows": 1926, "null_geometries": 371}],
+    )
+    assert failures == []
+
+
+def test_diff_snapshots_flags_observed_nulls_with_no_expectation_naming_both_numbers():
+    failures = readback.diff_snapshots(
+        "gem-oil-ngl-pipelines",
+        [{"snapshot_id": "1", "rows": 1926}],
+        [{"snapshot_id": "1", "rows": 1926, "null_geometries": 371}],
+    )
+    assert len(failures) == 1
+    assert "371" in failures[0] and "expected 0" in failures[0]
+
+
+def test_diff_snapshots_flags_observed_zero_nulls_when_expectation_is_nonzero():
+    failures = readback.diff_snapshots(
+        "gem-oil-ngl-pipelines",
+        [{"snapshot_id": "1", "rows": 1926, "null_geometries": 371}],
+        [{"snapshot_id": "1", "rows": 1926, "null_geometries": 0}],
+    )
+    assert len(failures) == 1
+    assert "0" in failures[0] and "expected 371" in failures[0]

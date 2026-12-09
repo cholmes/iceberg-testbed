@@ -120,9 +120,33 @@ def read_expected() -> dict:
 
 
 def update_expected(name: str, *, rows: int, snapshots: list[dict]) -> None:
-    """Merge one table's entry into expected.json and rewrite it, keys sorted."""
+    """Merge one table's entry into expected.json and rewrite it, keys sorted.
+
+    A snapshot entry that carries no ``null_geometries`` keeps whatever
+    count is already recorded for that same ``snapshot_id`` on this table,
+    rather than erasing it. An entry that does carry ``null_geometries`` is
+    written as given, except a value of ``0`` is stored as absent, to keep
+    the file minimal.
+    """
     data = read_expected()
-    data["tables"][name] = {"rows": rows, "snapshots": snapshots}
+    previous_nulls = {
+        s["snapshot_id"]: s["null_geometries"]
+        for s in data["tables"].get(name, {}).get("snapshots", [])
+        if "null_geometries" in s
+    }
+
+    merged = []
+    for s in snapshots:
+        entry = {"snapshot_id": s["snapshot_id"], "rows": s["rows"]}
+        if "null_geometries" in s:
+            null_geometries = s["null_geometries"]
+        else:
+            null_geometries = previous_nulls.get(s["snapshot_id"], 0)
+        if null_geometries:
+            entry["null_geometries"] = null_geometries
+        merged.append(entry)
+
+    data["tables"][name] = {"rows": rows, "snapshots": merged}
     path = expected_path()
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
 
