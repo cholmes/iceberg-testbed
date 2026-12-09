@@ -79,24 +79,85 @@ def authored(stem: str) -> dict:
     return fill_counts(loaded, stem)
 
 
+#: The sentence that every borrowed tiles or thumbnail asset carries when it
+#: shows exactly what its table holds. A standalone collection whose borrowed
+#: visuals show other data says so instead, and that is how they are counted.
+SAME_FEATURES = "same features as this table"
+
+
+def standalone_assets_differing() -> list[str]:
+    """The standalone collections whose borrowed visuals show other data.
+
+    The root and the group both stated this count by hand, as "four", and
+    disagreed with the five collections that actually disclose a mismatch.
+    It is read here from the asset descriptions the sentence points at: a
+    tiles or thumbnail asset that shows the table says so in the words of
+    `SAME_FEATURES`, so an asset that does not is one that differs.
+    """
+    out = []
+    for name in layout.tables_in_group("standalone"):
+        descriptions = [
+            asset.get("description") or ""
+            for key, asset in collection(name).get("assets", {}).items()
+            if key != "iceberg" and not key.startswith(("style", "styles/"))
+        ]
+        if descriptions and any(SAME_FEATURES not in d for d in descriptions):
+            out.append(name)
+    return sorted(out)
+
+
+@cache
+def catalog_measures() -> dict[str, str]:
+    """Every collection's row and column count, and the catalog's extremes.
+
+    A superlative in authored prose has to name its measure and be counted
+    over all 28 collections. These are that count, read from the published
+    `collection.json` documents, so `{fewest_rows_table}` cannot disagree
+    with `{fewest_rows}` and neither can disagree with the JSON.
+    """
+    rows = {n: collection(n)["table:row_count"] for n in layout.table_names()}
+    columns = {n: len(collection(n)["table:columns"]) for n in layout.table_names()}
+    out: dict[str, str] = {}
+    for name in layout.table_names():
+        key = name.replace("-", "_")
+        out[f"{key}_rows"] = thousands(rows[name])
+        out[f"{key}_columns"] = str(columns[name])
+    for label, measure, render in (
+        ("rows", rows, thousands),
+        ("columns", columns, str),
+    ):
+        # Ties broken by name, so the token is the same on every run.
+        fewest = min(measure, key=lambda n: (measure[n], n))
+        most = max(measure, key=lambda n: (measure[n], n))
+        out[f"fewest_{label}_table"] = fewest
+        out[f"fewest_{label}"] = render(measure[fewest])
+        out[f"most_{label}_table"] = most
+        out[f"most_{label}"] = render(measure[most])
+    out["borrowed_visuals_differing"] = str(len(standalone_assets_differing()))
+    return out
+
+
 #: Counts authored prose may interpolate, so that a number written into a
 #: sentence is measured rather than typed. `{collections}` is how many
 #: children the level's catalog has; it is undefined on a collection, where
-#: there is nothing to count.
+#: there is nothing to count. Everything in `catalog_measures()` is offered
+#: at every level, because a collection's prose compares itself with the rest
+#: of the catalog as often as the root's does.
 def counts_for(stem: str) -> dict[str, str]:
+    counts = dict(catalog_measures())
     if stem == "root":
         per_group = {
             group: len(rels_href(stac(f"{group}/catalog.json"), "child"))
             for group in layout.group_names()
         }
-        counts = {f"{group}_collections": str(n) for group, n in per_group.items()}
+        counts.update({f"{group}_collections": str(n) for group, n in per_group.items()})
         counts["collections"] = str(sum(per_group.values()))
         counts["hydrography_joins"] = str(len(layout.read_relations()["groups"]["hydrography"]["relations"]))
         return counts
     if stem.startswith("group-"):
         group = stem[len("group-"):]
-        return {"collections": str(len(rels_href(stac(f"{group}/catalog.json"), "child")))}
-    return {}
+        counts["collections"] = str(len(rels_href(stac(f"{group}/catalog.json"), "child")))
+    return counts
 
 
 def fill_counts(value, stem: str):
@@ -106,7 +167,8 @@ def fill_counts(value, stem: str):
         if isinstance(node, str):
             for token, measured in counts.items():
                 node = node.replace("{" + token + "}", measured)
-            left = re.findall(r"\{([a-z_]+)\}", node)
+            # Digits are part of a token name: `{wbd_hu2_rows}` is one.
+            left = re.findall(r"\{([a-z0-9_]+)\}", node)
             if left:
                 raise SystemExit(
                     f"{stem}.yaml asks for {', '.join(left)}, which documents.py does not measure"
