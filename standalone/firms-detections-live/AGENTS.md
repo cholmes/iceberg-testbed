@@ -1,4 +1,4 @@
-# Active Fire Detections, snapshots appended daily (MODIS and VIIRS): agent guide
+# Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS): agent guide
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
@@ -78,9 +78,9 @@ It was converted to exercise `versioned`, `snapshots`, `time-travel`, `append-on
 
 | Asset | Roles | What it is | Size |
 | --- | --- | --- | ---: |
-| `firms-detections-live-tiles` | visual | [Active Fire Detections, snapshots appended daily (MODIS and VIIRS): vector tiles](./firms-detections-live.pmtiles) | 6.4 MB |
-| `styles/default` | style, default | [Detections by age in the window (Active Fire Detections, snapshots appended daily (MODIS and VIIRS))](./styles/default.json) | 1.8 kB |
-| `thumbnail` | thumbnail | [Active Fire Detections, snapshots appended daily (MODIS and VIIRS): thumbnail](./firms-detections-live.thumb.jpg) | 63.0 kB |
+| `firms-detections-live-tiles` | visual | [Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS): vector tiles](./firms-detections-live.pmtiles) | 6.4 MB |
+| `styles/default` | style, default | [Detections by age in the window (Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS))](./styles/default.json) | 1.8 kB |
+| `thumbnail` | thumbnail | [Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS): thumbnail](./firms-detections-live.thumb.jpg) | 63.0 kB |
 
 ## Provenance
 

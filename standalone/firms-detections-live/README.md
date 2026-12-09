@@ -1,4 +1,4 @@
-# Active Fire Detections, snapshots appended daily (MODIS and VIIRS)
+# Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS)
 
 [Open in data browser](https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/collection.json) · [Source repository](https://github.com/cholmes/iceberg-testbed) · [Report a problem](https://github.com/cholmes/iceberg-testbed/issues) · [Hosting repository](https://source.coop/portolan-mirrors/iceberg-testbed)
 
@@ -6,7 +6,7 @@ The table that is still being written. A scheduled workflow appends a snapshot o
 
 953,577 rows. Produced by [NASA LANCE FIRMS](https://firms.modaps.eosdis.nasa.gov/). The data covers 2026-11-19 to 2026-12-08; the current snapshot was committed 2026-12-09.
 
-**Licence:** `CC0-1.0`. `CC0-1.0` is a practical mapping rather than a quote. NASA's Earth Science Data and Information System states that data from NASA-led missions carries no restrictions on use or redistribution, which is a policy statement rather than a CC0 dedication.
+**Licence:** `CC0-1.0`. The [publisher's own terms](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance) are the licence. NASA's own words, on the Earthdata data use and citation guidance the collection's `rel: license` link points at: "Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0)." The same page asks that data users cite what they used, which it calls strongly urged rather than required.
 
 The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
 
@@ -122,7 +122,7 @@ The collection's own `keywords`: `versioned`, `snapshots`, `time-travel`, `appen
 ## Sources
 
 - [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/)
-- [NASA ESDIS data use policy](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-policy). The policy the CC0-1.0 field maps, as the source catalog's README states.
+- [NASA Earthdata data use and citation guidance](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance). Where the `CC0-1.0` field comes from, in NASA's own words, and the page this collection links as its licence.
 - [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json). This table reads its rolling seven-day window file rather than the year archive that `firms-detections-2025` was cut from.
 
 <!-- claim-check: Every row of the seed snapshot is near-real-time quality.

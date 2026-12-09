@@ -6,7 +6,7 @@
   ],
   "id": "iceberg-testbed-standalone",
   "title": "Standalone tables",
-  "description": "Independent tables, each exercising one reader case. Ten were converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY; three were written by DuckDB through a small local REST catalog so they could gain a snapshot history. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and 4 distinct `proj:code` values. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it every day, without rewriting any file it has already published.",
+  "description": "Independent tables, each exercising one reader case. Ten were converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY; three were written by DuckDB through a small local REST catalog so they could gain a snapshot history. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and 4 distinct `proj:code` values. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it whenever it runs, without rewriting any file it has already published.",
   "updated": "2026-12-03T23:00:57Z",
   "providers": [
     {
@@ -132,7 +132,7 @@
       "rel": "child",
       "href": "./firms-detections-live/collection.json",
       "type": "application/json",
-      "title": "Active Fire Detections, snapshots appended daily (MODIS and VIIRS)"
+      "title": "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS)"
     }
   ]
 }

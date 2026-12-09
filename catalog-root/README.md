@@ -53,8 +53,8 @@ Each group's README is a table of contents and each group's AGENTS.md has the re
 ## Known limitations
 
 - Every geometry in the catalog is 2D. DuckDB 2.0.1 wrote an M-bearing geometry as an untyped `BLOB` that GeoParquet metadata does not list as a geometry column at all, so the build forced 2D everywhere. The cost is linear referencing on the NHD flowlines, which is stated on the collections that lost it.
-- The `standalone` tiles, styles and thumbnails are the source catalogs', referenced in place rather than cut from these tables. 5 of the 13 show data this catalog does not hold, and each says so in its asset description.
-- Each table keeps the licence of its source. They range from CC0 through CC-BY-4.0 and ODbL to `other`, and `other` means no SPDX identifier fits, not that the data is unrestricted. Most collections link the publisher's own terms as well.
+- The `standalone` group's visuals come two ways. 6 of its 13 collections carry PMTiles, a style and a thumbnail cut from the table itself and published here; the other 7 reference the source catalog's own files in place rather than copying them. Either way each asset's description says what it shows and where it came from, which is where to look before reading a picture as the table.
+- Each table keeps the licence of its source. They range from CC0 through CC-BY-4.0 and ODbL to `other`, and `other` means no SPDX identifier fits, not that the data is unrestricted. All 28 collections link the publisher's own terms as well, and the build fails if one of them does not.
 - This is a testbed. The tables are real published data and were not repaired, so some of them carry invalid geometries, sentinel values and coverage gaps on purpose. The collections say which.
 
 ## Suggested uses

@@ -6,7 +6,7 @@ A closed year of NASA FIRMS active fire detections: the MODIS and VIIRS thermal 
 
 58,352,900 rows. Produced by [NASA LANCE FIRMS](https://firms.modaps.eosdis.nasa.gov/). Calendar year 2025, one partition of the source archive. One snapshot, never appended to.
 
-**Licence:** `CC0-1.0`. `CC0-1.0` is a practical mapping rather than a quote. NASA's Earth Science Data and Information System states that data from NASA-led missions carries no restrictions on use or redistribution, which is a policy statement rather than a CC0 dedication.
+**Licence:** `CC0-1.0`. The [publisher's own terms](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance) are the licence. NASA's own words, on the Earthdata data use and citation guidance the collection's `rel: license` link points at: "Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0)." The same page asks that data users cite what they used, which it calls strongly urged rather than required.
 
 The machine guide beside this one, [AGENTS.md](AGENTS.md), carries the quirks, more queries, why this table is in the catalog and what is published beside it.
 
@@ -127,5 +127,5 @@ The collection's own `keywords`: `single-snapshot`, `points`, `very-large`, `tim
 ## Sources
 
 - [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/)
-- [NASA ESDIS data use policy](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-policy). The policy the CC0-1.0 field maps, as the source catalog's README states.
+- [NASA Earthdata data use and citation guidance](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance). Where the `CC0-1.0` field comes from, in NASA's own words, and the page this collection links as its licence.
 - [The source collection this table was converted from](https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json). The full year-partitioned archive, 2000 to 2026, from which this table is the 2025 partition.

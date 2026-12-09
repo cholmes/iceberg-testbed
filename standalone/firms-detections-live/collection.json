@@ -10,7 +10,7 @@
     "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json"
   ],
   "id": "firms-detections-live",
-  "title": "Active Fire Detections, snapshots appended daily (MODIS and VIIRS)",
+  "title": "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS)",
   "description": "A table that keeps growing: a scheduled workflow appends one snapshot of newer fire detections per run, so the snapshot list is never the same twice.\n\n**Source.** Active Fire Detections (MODIS and VIIRS). Global satellite active fire and thermal anomaly detections from NASA FIRMS, as one year-partitioned GeoParquet 2.0 table of 632,265,577 rows covering 2000 to 2026. Carries MODIS (Terra and Aqua, 1 km) and VIIRS (Suomi-NPP, NOAA-20, NOAA-21, 375 m). Near-real-time rows are appended hourly and replaced by science-quality rows as NASA finalizes them; the `quality` column says which is which. Rows are ordered along a Hilbert curve, so a bounding-box filter prunes row groups; the year in the path is what prunes time. Read from the mirror's rolling 7-day window file (year=<YYYY>/live.parquet), not the 938 MB year archive.\n\n**The table, as written.** 281,201 rows in 1 data file (9.3 MB, 65 row groups, SNAPPY). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding point. 19 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.\n\n**Snapshots, oldest first.**\n\n1. `3062601579892459924` (append, 281,201 rows): Seed the table with the oldest 3 days of the FIRMS rolling 7-day window, Hilbert-ordered.\n\n**Live.** 2 snapshots, 953,577 rows, newest detection 2026-12-08T14:46:00Z, last appended 2026-12-09T00:08:43Z (+672,376 rows).",
   "keywords": [
     "standalone",
@@ -188,7 +188,7 @@
       "roles": [
         "visual"
       ],
-      "title": "Active Fire Detections, snapshots appended daily (MODIS and VIIRS): vector tiles",
+      "title": "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS): vector tiles",
       "description": "Vector tiles cut from this table's own rows with tippecanoe, zoom 0 to 6. It is cut from all 953,577 detections the published table carried on 2026-12-08: a dated picture of a table that grows, not a live feed. Those rows are the acquisition days 2026-11-19 to 2026-11-21 and 2026-12-01 to 2026-12-08 -- what the appends have put there, gap and all. A scheduled job appends a newer snapshot of the source's 7-day window every day and does not re-cut these tiles.",
       "pmtiles:layers": [
         "firms-detections-live"
@@ -203,7 +203,7 @@
         "style",
         "default"
       ],
-      "title": "Detections by age in the window (Active Fire Detections, snapshots appended daily (MODIS and VIIRS))",
+      "title": "Detections by age in the window (Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS))",
       "description": "A point per detection, coloured by `age_days` -- days before the newest acquisition in the snapshot the tiles were cut from, 2026-12-08 -- stepped every five days: pale amber at the trailing edge of the window, dark red for the newest five days, which are also drawn largest and on top. The sibling `firms-detections-2025` is a finished year and is coloured by month; this table is a window that moves, and its colour says which end of the window a detection came from.",
       "file:size": 1819,
       "file:checksum": "12208042c29cccdd8a2e4fdec0f0c4beff23965b4836111e2d562946d8e476bc25d9"
@@ -214,7 +214,7 @@
       "roles": [
         "thumbnail"
       ],
-      "title": "Active Fire Detections, snapshots appended daily (MODIS and VIIRS): thumbnail",
+      "title": "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS): thumbnail",
       "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`). Framed on central Brazil, Bolivia and Paraguay, the most active region in this window that the 2025 sibling's frame does not reach.",
       "file:size": 63001,
       "file:checksum": "1220de7076f6e2e1f485ffe5dc3d82e1d103f5a3d1838d73f887803474fa7e54ea30"
@@ -273,10 +273,16 @@
       "rel": "pmtiles",
       "href": "./firms-detections-live.pmtiles",
       "type": "application/vnd.pmtiles",
-      "title": "Active Fire Detections, snapshots appended daily (MODIS and VIIRS): vector tiles",
+      "title": "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS): vector tiles",
       "pmtiles:layers": [
         "firms-detections-live"
       ]
+    },
+    {
+      "rel": "license",
+      "href": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance",
+      "type": "text/html",
+      "title": "The publisher's statement of the terms this data is under"
     }
   ],
   "updated": "2026-12-09T00:08:42Z"
