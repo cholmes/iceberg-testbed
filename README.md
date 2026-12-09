@@ -537,7 +537,10 @@ SOURCES=scripts/sources-hydro.tsv IN_DIR=build/hydro/prepared PRESORTED=1 script
 uv run --no-project --with "duckdb==2.0.1" python scripts/build_hydro_attribute_tables.py
 
 # 5. The PMTiles, style and thumbnail for each of the 11 spatial collections.
-uv run --no-project --with "duckdb==2.0.1" python scripts/hydro_tiles.py
+#    Needs tippecanoe and Portolan 0.8.0 on PATH, or PORTOLAN=/path/to/portolan:
+#    this step writes nothing with DuckDB, and a uv run with its own
+#    environment put a broken Portolan 1.0.0a0 ahead of the working one here.
+python scripts/hydro_tiles.py
 
 # 6. The semantic model, and the REST catalog tree.
 uv run --no-project --with pyyaml python scripts/semantic_model.py hydrography

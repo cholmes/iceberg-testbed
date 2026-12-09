@@ -8,12 +8,20 @@ when the Parquet carries no bbox covering column, so the cut happens on
 throwaway copies, never on `build/hydro/prepared` -- then copies the three
 artifacts it produces beside the real collection.
 
+Needs `tippecanoe` and Portolan 0.8.0. Which Portolan runs is not left to
+PATH order: set `PORTOLAN=/path/to/portolan` to name one. On the machine
+this was built on, `uv run` put a conda environment's own Portolan
+(1.0.0a0, broken) ahead of the working 0.8.0 install and ten of eleven
+tables failed inside that other Portolan, so `main` prints the executable
+it resolved and its `--version` before cutting anything.
+
     python scripts/hydro_tiles.py [NAME ...] [--force]
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -27,6 +35,37 @@ import prepare_hydro  # noqa: E402
 WORK = layout.REPO / "build" / "hydro" / "tiles"
 
 
+def portolan_command() -> str:
+    """The Portolan command to run: ``$PORTOLAN`` when set, else ``portolan``."""
+    return os.environ.get("PORTOLAN") or "portolan"
+
+
+def resolve_portolan() -> tuple[str, str]:
+    """``(resolved path, --version output)`` of the Portolan that will run.
+
+    ``SystemExit`` naming the problem if the command is not on PATH or
+    cannot be run: better than cutting ten tables against the wrong
+    Portolan and reading its import error eleven times.
+    """
+    command = portolan_command()
+    path = shutil.which(command)
+    if path is None:
+        raise SystemExit(
+            f"portolan not found: {command!r} is not on PATH "
+            f"(set PORTOLAN=/path/to/portolan to name one)"
+        )
+    try:
+        result = subprocess.run([path, "--version"], capture_output=True, text=True)
+    except OSError as exc:
+        raise SystemExit(f"cannot run {path}: {exc}")
+    output = (result.stdout or "") + (result.stderr or "")
+    if result.returncode != 0:
+        raise SystemExit(
+            f"{path} --version failed (exit {result.returncode}): {output.strip()[-2000:]}"
+        )
+    return path, output.strip()
+
+
 def table_names() -> list[str]:
     """The spatial tables of ``hydrography``, in ``tables.json`` order."""
     return [n for n in layout.tables_in_group("hydrography") if layout.is_spatial(n)]
@@ -38,7 +77,7 @@ def init_catalog() -> Path:
     if not (WORK / ".portolan" / "config.yaml").exists():
         subprocess.run(
             [
-                "portolan", "init", "--auto",
+                portolan_command(), "init", "--auto",
                 "--license", "CC0-1.0",
                 "--id", "iceberg-testbed-hydro-tiles",
             ],
@@ -106,7 +145,7 @@ def cut(name: str, *, force: bool = False) -> dict[str, Path]:
         # tippecanoe reads it as lon/lat, but the two differ by under a
         # metre over California, well inside a vector tile's own
         # quantisation.
-        cmd = ["portolan", "add", str(dest), "--pmtiles", "--datetime", "2025-02-01"]
+        cmd = [portolan_command(), "add", str(dest), "--pmtiles", "--datetime", "2025-02-01"]
         if force:
             cmd += ["--force", "--force-pmtiles", "--force-thumbnails"]
         result = subprocess.run(cmd, cwd=WORK, capture_output=True, text=True)
@@ -155,6 +194,10 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = ap.parse_args(argv)
     names = args.names or table_names()
+
+    # Once, before anything is cut: which Portolan this run will drive.
+    path, version = resolve_portolan()
+    print(f"portolan: {path}\nportolan --version: {version}")
 
     succeeded: list[str] = []
     failed: list[str] = []

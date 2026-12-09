@@ -85,6 +85,20 @@ def test_git_agrees_the_three_paths_are_ignored_or_not():
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _no_portolan_env(monkeypatch):
+    """`PORTOLAN` in the developer's own environment must not reach a test."""
+    monkeypatch.delenv("PORTOLAN", raising=False)
+
+
+def _stub_resolve_portolan(monkeypatch, path="/opt/portolan-0.8.0/bin/portolan"):
+    """Stand in for `resolve_portolan`, so `main` runs no real `portolan`."""
+    monkeypatch.setattr(
+        hydro_tiles, "resolve_portolan", lambda: (path, "portolan, version 0.8.0")
+    )
+    return path
+
+
 def _init_fake(cmd, **kwargs):
     """A fake `subprocess.run` reply to `portolan init`: makes the marker file."""
     cwd = kwargs["cwd"]
@@ -138,6 +152,7 @@ def _prepared_stand_in(tmp_path, monkeypatch, name, content=b"original-parquet-b
 
 def test_main_returns_1_and_keeps_going_when_a_middle_table_fails(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    _stub_resolve_portolan(monkeypatch)
     seen_cut, seen_install = [], []
 
     def fake_cut(name, *, force=False):
@@ -167,6 +182,7 @@ def test_main_returns_1_and_keeps_going_when_a_middle_table_fails(monkeypatch, t
 
 def test_main_returns_0_when_every_table_succeeds(monkeypatch, tmp_path):
     monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    _stub_resolve_portolan(monkeypatch)
 
     def fake_cut(name, *, force=False):
         p = tmp_path / f"{name}.pmtiles"
@@ -181,6 +197,7 @@ def test_main_returns_0_when_every_table_succeeds(monkeypatch, tmp_path):
 
 def test_main_defaults_to_every_spatial_table(monkeypatch, tmp_path):
     monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    _stub_resolve_portolan(monkeypatch)
     monkeypatch.setattr(hydro_tiles, "table_names", lambda: ["x", "y"])
     seen = []
 
@@ -199,6 +216,7 @@ def test_main_defaults_to_every_spatial_table(monkeypatch, tmp_path):
 
 def test_main_catches_a_systemexit_from_cut_without_aborting(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    _stub_resolve_portolan(monkeypatch)
 
     def fake_cut(name, *, force=False):
         raise SystemExit("tippecanoe not found on PATH: install it to cut PMTiles")
@@ -342,3 +360,123 @@ def test_cut_fails_by_name_when_portolan_add_leaves_an_empty_artifact(tmp_path, 
 
     assert "nhd-flowline" in str(excinfo.value)
     assert "thumbnail" in str(excinfo.value)
+
+
+# --- Final review item 9: which portolan runs is not left to PATH order ----
+
+def test_the_portolan_command_is_portolan_when_the_variable_is_unset():
+    assert hydro_tiles.portolan_command() == "portolan"
+
+
+def test_the_portolan_environment_variable_names_the_command(monkeypatch):
+    monkeypatch.setenv("PORTOLAN", "/opt/portolan-0.8.0/bin/portolan")
+    assert hydro_tiles.portolan_command() == "/opt/portolan-0.8.0/bin/portolan"
+
+
+def test_an_empty_portolan_variable_falls_back_to_path(monkeypatch):
+    monkeypatch.setenv("PORTOLAN", "")
+    assert hydro_tiles.portolan_command() == "portolan"
+
+
+def test_cut_runs_the_portolan_the_variable_names(tmp_path, monkeypatch):
+    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setenv("PORTOLAN", "/opt/portolan-0.8.0/bin/portolan")
+    _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
+    _stub_tippecanoe(monkeypatch)
+
+    commands = []
+
+    def fake_run(cmd, **kwargs):
+        commands.append(cmd)
+        if cmd[1] == "init":
+            return _init_fake(cmd, **kwargs)
+        return _make_add_fake()(cmd, **kwargs)
+
+    monkeypatch.setattr(hydro_tiles.subprocess, "run", fake_run)
+    hydro_tiles.cut("nhd-flowline")
+
+    assert commands, "portolan was never run"
+    assert all(cmd[0] == "/opt/portolan-0.8.0/bin/portolan" for cmd in commands)
+
+
+def test_resolve_portolan_returns_the_path_and_the_version(monkeypatch):
+    monkeypatch.setattr(hydro_tiles.shutil, "which", lambda c: f"/opt/bin/{c}")
+    monkeypatch.setattr(
+        hydro_tiles.subprocess, "run",
+        lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="portolan, version 0.8.0\n", stderr=""),
+    )
+
+    path, version = hydro_tiles.resolve_portolan()
+
+    assert path == "/opt/bin/portolan"
+    assert version == "portolan, version 0.8.0"
+
+
+def test_resolve_portolan_fails_by_name_when_it_is_not_on_path(monkeypatch):
+    monkeypatch.setenv("PORTOLAN", "/nowhere/portolan")
+    monkeypatch.setattr(hydro_tiles.shutil, "which", lambda c: None)
+
+    with pytest.raises(SystemExit) as excinfo:
+        hydro_tiles.resolve_portolan()
+
+    assert "/nowhere/portolan" in str(excinfo.value)
+    assert "PORTOLAN" in str(excinfo.value)
+
+
+def test_resolve_portolan_fails_when_the_command_cannot_be_run(monkeypatch):
+    monkeypatch.setattr(hydro_tiles.shutil, "which", lambda c: "/opt/bin/portolan")
+    monkeypatch.setattr(
+        hydro_tiles.subprocess, "run",
+        lambda argv, **kw: subprocess.CompletedProcess(
+            argv, 1, stdout="", stderr="ImportError: cannot import name 'Catalog'"
+        ),
+    )
+
+    with pytest.raises(SystemExit) as excinfo:
+        hydro_tiles.resolve_portolan()
+
+    assert "/opt/bin/portolan" in str(excinfo.value)
+    assert "ImportError" in str(excinfo.value)
+
+
+def test_main_prints_the_resolved_portolan_once_before_cutting(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    order = []
+    monkeypatch.setattr(
+        hydro_tiles, "resolve_portolan",
+        lambda: order.append("resolved") or ("/opt/bin/portolan", "portolan, version 0.8.0"),
+    )
+
+    def fake_cut(name, *, force=False):
+        order.append(name)
+        p = tmp_path / f"{name}.pmtiles"
+        p.write_bytes(b"x")
+        return {"pmtiles": p}
+
+    monkeypatch.setattr(hydro_tiles, "cut", fake_cut)
+    monkeypatch.setattr(hydro_tiles, "install", lambda name, artifacts: [])
+
+    assert hydro_tiles.main(["a", "b"]) == 0
+
+    assert order == ["resolved", "a", "b"]
+    out = capsys.readouterr().out
+    assert "/opt/bin/portolan" in out
+    assert out.count("portolan, version 0.8.0") == 1
+
+
+def test_main_exits_non_zero_without_cutting_when_portolan_cannot_be_run(monkeypatch, tmp_path):
+    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+
+    def boom():
+        raise SystemExit("portolan not found: 'portolan' is not on PATH")
+
+    monkeypatch.setattr(hydro_tiles, "resolve_portolan", boom)
+    monkeypatch.setattr(
+        hydro_tiles, "cut",
+        lambda name, *, force=False: pytest.fail("nothing may be cut"),
+    )
+
+    with pytest.raises(SystemExit) as excinfo:
+        hydro_tiles.main(["a"])
+
+    assert "portolan not found" in str(excinfo.value)
