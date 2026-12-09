@@ -151,6 +151,87 @@
         }
       ]
     },
+    "nhd-area": {
+      "rows": 13245,
+      "snapshots": [
+        {
+          "rows": 13245,
+          "snapshot_id": "92843507077891825"
+        }
+      ]
+    },
+    "nhd-fcode": {
+      "rows": 122,
+      "snapshots": [
+        {
+          "rows": 122,
+          "snapshot_id": "3329541668470607650"
+        }
+      ]
+    },
+    "nhd-flowline": {
+      "rows": 1943065,
+      "snapshots": [
+        {
+          "rows": 1943065,
+          "snapshot_id": "4575606952991933562"
+        }
+      ]
+    },
+    "nhd-waterbody": {
+      "rows": 112407,
+      "snapshots": [
+        {
+          "rows": 112407,
+          "snapshot_id": "2542685865537064032"
+        }
+      ]
+    },
+    "nhdplus-catchment": {
+      "rows": 1829200,
+      "snapshots": [
+        {
+          "rows": 1829200,
+          "snapshot_id": "7468659974548177183"
+        }
+      ]
+    },
+    "nhdplus-eromma": {
+      "rows": 1871527,
+      "snapshots": [
+        {
+          "rows": 1871527,
+          "snapshot_id": "9134190591839650982"
+        }
+      ]
+    },
+    "nhdplus-flow": {
+      "rows": 2726386,
+      "snapshots": [
+        {
+          "rows": 2726386,
+          "snapshot_id": "3016304800482806653"
+        }
+      ]
+    },
+    "nhdplus-flowline-vaa": {
+      "rows": 1871527,
+      "snapshots": [
+        {
+          "rows": 1871527,
+          "snapshot_id": "938802888327839981"
+        }
+      ]
+    },
+    "nhdplus-sink": {
+      "rows": 29270,
+      "snapshots": [
+        {
+          "rows": 29270,
+          "snapshot_id": "1153147103327374992"
+        }
+      ]
+    },
     "osm-airfield-features": {
       "rows": 527293,
       "snapshots": [
@@ -175,6 +256,60 @@
         {
           "rows": 45,
           "snapshot_id": "3299161927176703741"
+        }
+      ]
+    },
+    "wbd-hu10": {
+      "rows": 1024,
+      "snapshots": [
+        {
+          "rows": 1024,
+          "snapshot_id": "5490455611185710448"
+        }
+      ]
+    },
+    "wbd-hu12": {
+      "rows": 4453,
+      "snapshots": [
+        {
+          "rows": 4453,
+          "snapshot_id": "8695938072342383115"
+        }
+      ]
+    },
+    "wbd-hu2": {
+      "rows": 3,
+      "snapshots": [
+        {
+          "rows": 3,
+          "snapshot_id": "8326475817423815813"
+        }
+      ]
+    },
+    "wbd-hu4": {
+      "rows": 13,
+      "snapshots": [
+        {
+          "rows": 13,
+          "snapshot_id": "895075999954520381"
+        }
+      ]
+    },
+    "wbd-hu6": {
+      "rows": 19,
+      "snapshots": [
+        {
+          "rows": 19,
+          "snapshot_id": "2972498692788670207"
+        }
+      ]
+    },
+    "wbd-hu8": {
+      "rows": 131,
+      "snapshots": [
+        {
+          "rows": 131,
+          "snapshot_id": "5004298333115531421"
         }
       ]
     }
