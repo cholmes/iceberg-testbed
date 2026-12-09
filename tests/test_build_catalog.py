@@ -504,6 +504,54 @@ def test_the_newest_updated_wins_and_a_table_without_one_is_ignored():
     assert build_catalog.newest_updated([{"updated": None}]) is None
 
 
+def test_a_parents_updated_ignores_the_table_the_daily_job_owns():
+    """A catalog's `updated` must not derive from the live table's.
+
+    The scheduled append rewrites and uploads only the live collection, so a
+    parent that took its `updated` from that table would claim, every day
+    between the append and the next human rebuild, to be older than its own
+    child. `newest_updated` is only called for the two catalogs, so the
+    exclusion belongs here.
+    """
+    summaries = [
+        {"updated": "2026-01-02T00:00:00Z"},
+        {"updated": "2026-12-09T00:08:42Z", "live": True},
+    ]
+    assert build_catalog.newest_updated(summaries) == "2026-01-02T00:00:00Z"
+    assert build_catalog.newest_updated([{"updated": "2026-12-09T00:08:42Z", "live": True}]) is None
+
+
+def _published_collections(group: str) -> list[dict]:
+    return [
+        json.loads((build_catalog.HERE / layout.collection_path(name)).read_text())
+        for name in layout.tables_in_group(group)
+        if (build_catalog.HERE / layout.collection_path(name)).is_file()
+    ]
+
+
+def test_no_committed_catalog_takes_its_updated_from_a_live_collection():
+    """The same rule, checked on the documents this repository publishes."""
+    live_updated = {
+        json.loads((build_catalog.HERE / layout.collection_path(name)).read_text())["updated"]
+        for name in layout.table_names()
+        if layout.entry(name).get("live")
+    }
+    assert live_updated, "the catalog has no live table; this test is pointless"
+
+    every = []
+    for group in layout.group_names():
+        catalog = json.loads((build_catalog.HERE / group / "catalog.json").read_text())
+        static = [
+            doc["updated"]
+            for name, doc in zip(layout.tables_in_group(group), _published_collections(group))
+            if not layout.entry(name).get("live")
+        ]
+        every += static
+        assert catalog["updated"] == max(static)
+    root = json.loads((build_catalog.HERE / "catalog.json").read_text())
+    assert root["updated"] == max(every)
+
+
 @needs_tables
 def test_the_machine_document_moves_to_canonical_and_the_via_is_a_page():
     doc, _ = build_catalog.build_collection(layout.entry("ch-aerodromes"))

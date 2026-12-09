@@ -1512,8 +1512,20 @@ def newest_updated(summaries: list[dict]) -> str | None:
 
     RFC 3339 instants in UTC with a fixed format, so the string order is the
     time order.
+
+    A live table is left out, and that is the whole point of this function
+    existing for the two catalogs only. `scripts/append_live.py` rewrites and
+    uploads one document a day -- the live table's own collection.json -- and
+    nothing else. A catalog whose `updated` came from that table would
+    therefore be wrong from the moment of every append until the next time a
+    human rebuilds the catalog: a parent asserting an older `updated` than the
+    child it links to. Deriving these two values only from tables this
+    generator itself writes makes that impossible rather than merely unlikely;
+    the price is that the catalogs' `updated` does not advance when the live
+    table grows, which is honest -- those two documents genuinely do not
+    change when it does.
     """
-    values = [s["updated"] for s in summaries if s.get("updated")]
+    values = [s["updated"] for s in summaries if s.get("updated") and not s.get("live")]
     return max(values) if values else None
 
 
