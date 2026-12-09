@@ -462,11 +462,36 @@ def test_upload_stac_sends_each_level_s_documents_before_the_document_that_links
         "standalone/README.md",
         "standalone/AGENTS.md",
         "standalone/catalog.json",
-        "README.md",
-        "AGENTS.md",
         "logo.svg",
         "catalog.json",
     ]
+
+
+def test_the_repositorys_own_readme_is_not_published_as_the_catalogs(tmp_path, monkeypatch):
+    """The root `catalog.json` sits at the repository root, so the `README.md`
+    beside it is the repository's: how the tables were made. Publishing it
+    under the catalog root's name would put the wrong document there, so the
+    root pair waits for the wave that writes the catalog's own root README.
+    """
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    monkeypatch.setattr(layout, "table_names", lambda cfg=None: [])
+    monkeypatch.setattr(layout, "s3_root", lambda cfg=None: "s3://bucket/root")
+    monkeypatch.setattr(
+        layout,
+        "config",
+        lambda path=None: {"groups": {}, "tables": []},
+    )
+    _touch(tmp_path / "catalog.json")
+    _touch(tmp_path / "README.md")
+    _touch(tmp_path / "AGENTS.md")
+    monkeypatch.setattr(
+        publish.subprocess,
+        "run",
+        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0),
+    )
+
+    keys = publish.upload_stac()
+    assert keys == ["s3://bucket/root/catalog.json"]
 
 
 def test_upload_stac_skips_the_documents_and_logo_that_are_not_written_yet(tmp_path, monkeypatch):

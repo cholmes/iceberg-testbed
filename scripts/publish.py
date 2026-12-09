@@ -216,7 +216,15 @@ def upload_stac(*, group: str | None = None, dry_run: bool = False) -> list[str]
     rels += [layout.collection_path(name) for name in table_list]
     rels += [layout.group_doc_path(g, doc) for g in groups for doc in layout.DOCUMENTS]
     rels += [f"{g}/catalog.json" for g in groups]
-    rels += [layout.root_doc_path(doc) for doc in layout.DOCUMENTS]
+    # The catalog root's own two documents are deliberately NOT in this list
+    # yet. `layout.root_doc_path()` puts them beside the root `catalog.json`,
+    # which is the repository root, and the `README.md` sitting there today is
+    # the repository's own: how the tables were made, which commands to run.
+    # That is not the catalog's root README (a table of contents for a reader
+    # of the published catalog), and uploading it in that file's place would
+    # publish the wrong document under the right name. The wave that writes
+    # the catalog's root README adds the pair here in one line:
+    #     rels += [layout.root_doc_path(doc) for doc in layout.DOCUMENTS]
     # The logo the root catalog links with rel:'icon'.
     rels.append(layout.logo_path())
     rels.append("catalog.json")
