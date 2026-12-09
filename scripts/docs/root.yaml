@@ -43,8 +43,9 @@ readme_notes:
   - title: What is not in the counts
     text: >
       The root carries a `related` link to one further Iceberg catalog that
-      this repository neither maintains nor validates: Colton Loftus's
-      Iceberg v3 geospatial test fixtures, written with iceberg-go. It is
+      this repository neither maintains nor validates: the
+      `c-loftus/iceberg-geo-test-fixtures` repository's Iceberg v3
+      geospatial test fixtures, written with iceberg-go. It is
       linked because it is useful to a reader testing a client, and it is
       `related` rather than `child` so that a crawler does not count its
       collections as this catalog's.

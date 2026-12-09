@@ -272,6 +272,20 @@ def test_no_document_carries_template_text(rendered):
             assert marker not in lowered, (path, marker)
 
 
+def test_no_generated_document_carries_a_private_individuals_name(rendered):
+    """The root's `related` link points at a personal GitHub project. The
+    catalog names it by its public `owner/repo` slug, never by the author's
+    own name, in every document this build writes.
+    """
+    name = "Colton Loftus"
+    for path, text in rendered.items():
+        assert name not in text, path
+    for path in sorted(layout.REPO.glob("catalog.json")) + sorted(
+        layout.REPO.glob("*/catalog.json")
+    ) + sorted(layout.REPO.glob("*/*/collection.json")):
+        assert name not in path.read_text(), path
+
+
 def test_no_document_uses_an_em_dash():
     """In what this wave writes. A title quoted from a source catalog is
     that publisher's wording, and is not rewritten here.

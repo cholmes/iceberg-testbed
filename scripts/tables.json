@@ -30,7 +30,7 @@
   "wild": [
     {
       "href": "https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/catalog.json",
-      "title": "Iceberg v3 geospatial test fixtures (Colton Loftus, written with iceberg-go)"
+      "title": "Iceberg v3 geospatial test fixtures (c-loftus/iceberg-geo-test-fixtures, written with iceberg-go)"
     }
   ],
   "tables": [
