@@ -4,30 +4,32 @@ from pathlib import Path
 import pytest
 
 import hydro_styles
-import hydro_thumbs
-import hydro_tiles
+import thumbs
+import tiles
 import layout
 
 
-def test_tiles_are_cut_for_the_eleven_spatial_tables_only():
-    assert hydro_tiles.table_names() == [
+def test_tiles_are_cut_for_every_collection_whose_visuals_are_ours():
+    assert tiles.table_names() == layout.own_visual_names()
+    assert len(tiles.table_names()) == 17
+    assert tiles.table_names("hydrography") == [
         n for n in layout.tables_in_group("hydrography") if layout.is_spatial(n)]
-    assert len(hydro_tiles.table_names()) == 11
+    assert len(tiles.table_names("standalone")) == 6
 
 
 def _touched_artifacts(tmp_path, name, monkeypatch=None):
     """Three touched files standing in for what `cut` would have produced.
 
-    A rendered thumbnail is put where `hydro_thumbs` writes them too:
+    A rendered thumbnail is put where `thumbs` writes them too:
     `install` publishes that one, never the one `portolan add` drew.
     """
     src = tmp_path / "scratch-src"
     src.mkdir()
     if monkeypatch is not None:
-        thumbs = tmp_path / "rendered"
-        thumbs.mkdir()
-        (thumbs / f"{name}.thumb.jpg").write_bytes(b"rendered")
-        monkeypatch.setattr(hydro_thumbs, "THUMBS", thumbs)
+        rendered = tmp_path / "rendered"
+        rendered.mkdir(exist_ok=True)
+        (rendered / f"{name}.thumb.jpg").write_bytes(b"rendered")
+        monkeypatch.setattr(layout, "thumbs_dir", lambda group, cfg=None: rendered)
     artifacts = {
         "pmtiles": src / f"{name}.pmtiles",
         "style": src / "default.json",
@@ -41,7 +43,7 @@ def _touched_artifacts(tmp_path, name, monkeypatch=None):
 def test_install_puts_the_three_artifacts_where_layout_says(tmp_path, monkeypatch):
     monkeypatch.setattr(layout, "REPO", tmp_path)
     artifacts = _touched_artifacts(tmp_path, "nhd-flowline", monkeypatch)
-    written = hydro_tiles.install("nhd-flowline", artifacts)
+    written = tiles.install("nhd-flowline", artifacts)
     assert written == [
         "hydrography/nhd-flowline/nhd-flowline.pmtiles",
         "hydrography/nhd-flowline/styles/default.json",
@@ -54,27 +56,28 @@ def test_install_puts_the_three_artifacts_where_layout_says(tmp_path, monkeypatc
 def test_nothing_is_written_inside_a_tables_location(tmp_path, monkeypatch):
     monkeypatch.setattr(layout, "REPO", tmp_path)
     artifacts = _touched_artifacts(tmp_path, "nhd-flowline", monkeypatch)
-    for p in hydro_tiles.install("nhd-flowline", artifacts):
+    for p in tiles.install("nhd-flowline", artifacts):
         assert "/table/" not in p
 
 
 def test_a_missing_tippecanoe_fails_by_name(tmp_path, monkeypatch):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
-    monkeypatch.setattr(hydro_tiles.shutil, "which", lambda x: None)
+    monkeypatch.setattr(tiles.shutil, "which", lambda x: None)
     with pytest.raises(SystemExit, match="tippecanoe"):
-        hydro_tiles.cut("nhd-flowline")
+        tiles.cut("nhd-flowline")
 
 
-def test_the_scratch_catalog_is_under_the_gitignored_build_directory():
-    assert hydro_tiles.WORK.is_relative_to(layout.REPO / "build")
+def test_every_scratch_directory_is_under_the_gitignored_build_directory():
+    for name in tiles.table_names():
+        assert tiles.work_dir(name).is_relative_to(layout.REPO / "build")
 
 
 def test_the_tiles_and_thumbnails_are_gitignored_but_the_style_is_not():
-    lines = (layout.REPO / ".gitignore").read_text().split()
-    assert "hydrography/*/*.pmtiles" in lines
-    assert "hydrography/*/*.thumb.jpg" in lines
-    assert not any("styles" in l for l in lines)
+    lines = (layout.REPO / ".gitignore").read_text().split("\n")
+    assert "*/*/*.pmtiles" in lines
+    assert "*/*/*.thumb.jpg" in lines
+    assert not any("styles" in line and not line.startswith("#") for line in lines)
 
 
 def test_git_agrees_the_three_paths_are_ignored_or_not():
@@ -105,7 +108,7 @@ def _no_portolan_env(monkeypatch):
 def _stub_resolve_portolan(monkeypatch, path="/opt/portolan-0.8.0/bin/portolan"):
     """Stand in for `resolve_portolan`, so `main` runs no real `portolan`."""
     monkeypatch.setattr(
-        hydro_tiles, "resolve_portolan", lambda: (path, "portolan, version 0.8.0")
+        tiles, "resolve_portolan", lambda: (path, "portolan, version 0.8.0")
     )
     return path
 
@@ -146,8 +149,13 @@ def _make_add_fake(*, create=("pmtiles", "style", "thumbnail"), empty=(), return
     return fake_run
 
 
+def _written(path: Path) -> Path:
+    path.write_bytes(b"x")
+    return path
+
+
 def _stub_tippecanoe(monkeypatch):
-    monkeypatch.setattr(hydro_tiles.shutil, "which", lambda x: "/usr/bin/tippecanoe")
+    monkeypatch.setattr(tiles.shutil, "which", lambda x: "/usr/bin/tippecanoe")
 
 
 def _prepared_stand_in(tmp_path, monkeypatch, name, content=b"original-parquet-bytes"):
@@ -155,20 +163,20 @@ def _prepared_stand_in(tmp_path, monkeypatch, name, content=b"original-parquet-b
     prepared.mkdir(exist_ok=True)
     path = prepared / f"{name}.parquet"
     path.write_bytes(content)
-    monkeypatch.setattr(hydro_tiles.prepare_hydro, "PREPARED", prepared)
+    monkeypatch.setattr(tiles.prepare_hydro, "PREPARED", prepared)
     return path
 
 
 # --- Item 1 & 2: main's exit status and its own test coverage --------------
 
 def test_main_returns_1_and_keeps_going_when_a_middle_table_fails(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _stub_resolve_portolan(monkeypatch)
     seen_cut, seen_install = [], []
 
     def fake_cut(name, *, force=False):
         seen_cut.append(name)
-        if name == "b":
+        if name == "nhd-flowline":
             raise RuntimeError("boom")
         p = tmp_path / f"{name}.pmtiles"
         p.write_bytes(b"x")
@@ -178,21 +186,21 @@ def test_main_returns_1_and_keeps_going_when_a_middle_table_fails(monkeypatch, t
         seen_install.append(name)
         return []
 
-    monkeypatch.setattr(hydro_tiles, "cut", fake_cut)
-    monkeypatch.setattr(hydro_tiles, "install", fake_install)
+    monkeypatch.setattr(tiles, "cut", fake_cut)
+    monkeypatch.setattr(tiles, "install", fake_install)
 
-    status = hydro_tiles.main(["a", "b", "c"])
+    status = tiles.main(["nhd-area", "nhd-flowline", "wbd-hu2"])
 
     assert status == 1
-    assert seen_cut == ["a", "b", "c"]
-    assert seen_install == ["a", "c"]
+    assert seen_cut == ["nhd-area", "nhd-flowline", "wbd-hu2"]
+    assert seen_install == ["nhd-area", "wbd-hu2"]
     out = capsys.readouterr().out
-    assert "FAILED b: boom" in out
+    assert "FAILED nhd-flowline: boom" in out
     assert out.count("FAILED") == 1
 
 
 def test_main_returns_0_when_every_table_succeeds(monkeypatch, tmp_path):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _stub_resolve_portolan(monkeypatch)
 
     def fake_cut(name, *, force=False):
@@ -200,16 +208,16 @@ def test_main_returns_0_when_every_table_succeeds(monkeypatch, tmp_path):
         p.write_bytes(b"x")
         return {"pmtiles": p}
 
-    monkeypatch.setattr(hydro_tiles, "cut", fake_cut)
-    monkeypatch.setattr(hydro_tiles, "install", lambda name, artifacts: [])
+    monkeypatch.setattr(tiles, "cut", fake_cut)
+    monkeypatch.setattr(tiles, "install", lambda name, artifacts: [])
 
-    assert hydro_tiles.main(["a", "b"]) == 0
+    assert tiles.main(["nhd-area", "census-blocks-ca"]) == 0
 
 
 def test_main_defaults_to_every_spatial_table(monkeypatch, tmp_path):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _stub_resolve_portolan(monkeypatch)
-    monkeypatch.setattr(hydro_tiles, "table_names", lambda: ["x", "y"])
+    monkeypatch.setattr(tiles, "table_names", lambda group=None: ["census-blocks-ca", "wbd-hu2"])
     seen = []
 
     def fake_cut(name, *, force=False):
@@ -218,40 +226,40 @@ def test_main_defaults_to_every_spatial_table(monkeypatch, tmp_path):
         p.write_bytes(b"x")
         return {"pmtiles": p}
 
-    monkeypatch.setattr(hydro_tiles, "cut", fake_cut)
-    monkeypatch.setattr(hydro_tiles, "install", lambda name, artifacts: [])
+    monkeypatch.setattr(tiles, "cut", fake_cut)
+    monkeypatch.setattr(tiles, "install", lambda name, artifacts: [])
 
-    hydro_tiles.main([])
-    assert seen == ["x", "y"]
+    tiles.main([])
+    assert seen == ["census-blocks-ca", "wbd-hu2"]
 
 
 def test_main_catches_a_systemexit_from_cut_without_aborting(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _stub_resolve_portolan(monkeypatch)
 
     def fake_cut(name, *, force=False):
         raise SystemExit("tippecanoe not found on PATH: install it to cut PMTiles")
 
-    monkeypatch.setattr(hydro_tiles, "cut", fake_cut)
-    monkeypatch.setattr(hydro_tiles, "install", lambda name, artifacts: [])
+    monkeypatch.setattr(tiles, "cut", fake_cut)
+    monkeypatch.setattr(tiles, "install", lambda name, artifacts: [])
 
-    status = hydro_tiles.main(["a"])
+    status = tiles.main(["nhd-area"])
     assert status == 1
-    assert "FAILED a:" in capsys.readouterr().out
+    assert "FAILED nhd-area:" in capsys.readouterr().out
 
 
 # --- Item 3: an up-to-date path, and cut never keeps its copy --------------
 
 def test_cut_removes_its_copy_of_the_parquet_after_a_successful_run(tmp_path, monkeypatch):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     prepared_path = _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
     _stub_tippecanoe(monkeypatch)
     handed = []
-    monkeypatch.setattr(hydro_tiles.subprocess, "run", _make_add_fake(record=handed))
+    monkeypatch.setattr(tiles.subprocess, "run", _make_add_fake(record=handed))
 
-    artifacts = hydro_tiles.cut("nhd-flowline")
+    artifacts = tiles.cut("nhd-flowline")
 
-    copy_path = hydro_tiles.WORK / "nhd-flowline" / "nhd-flowline.parquet"
+    copy_path = tiles.work_dir("nhd-flowline") / "nhd-flowline" / "nhd-flowline.parquet"
     assert not copy_path.exists()
     assert prepared_path.read_bytes() == b"original-parquet-bytes"
     assert handed == [copy_path]
@@ -259,25 +267,25 @@ def test_cut_removes_its_copy_of_the_parquet_after_a_successful_run(tmp_path, mo
 
 
 def test_cut_removes_its_copy_even_when_portolan_fails(tmp_path, monkeypatch):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
     _stub_tippecanoe(monkeypatch)
     monkeypatch.setattr(
-        hydro_tiles.subprocess, "run",
+        tiles.subprocess, "run",
         _make_add_fake(create=(), returncode=1),
     )
 
     with pytest.raises(SystemExit):
-        hydro_tiles.cut("nhd-flowline")
+        tiles.cut("nhd-flowline")
 
-    copy_path = hydro_tiles.WORK / "nhd-flowline" / "nhd-flowline.parquet"
+    copy_path = tiles.work_dir("nhd-flowline") / "nhd-flowline" / "nhd-flowline.parquet"
     assert not copy_path.exists()
 
 
 def test_a_second_unforced_cut_runs_no_subprocess(tmp_path, monkeypatch):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
-    item_dir = hydro_tiles.WORK / "nhd-flowline"
+    item_dir = tiles.work_dir("nhd-flowline") / "nhd-flowline"
     item_dir.mkdir(parents=True)
     (item_dir / "nhd-flowline.pmtiles").write_bytes(b"pm")
     (item_dir / "styles").mkdir()
@@ -288,18 +296,18 @@ def test_a_second_unforced_cut_runs_no_subprocess(tmp_path, monkeypatch):
     def _forbidden(cmd, **kwargs):
         raise AssertionError(f"subprocess.run should not run for an up-to-date cut: {cmd}")
 
-    monkeypatch.setattr(hydro_tiles.subprocess, "run", _forbidden)
+    monkeypatch.setattr(tiles.subprocess, "run", _forbidden)
 
-    artifacts = hydro_tiles.cut("nhd-flowline")
+    artifacts = tiles.cut("nhd-flowline")
     assert artifacts["pmtiles"] == item_dir / "nhd-flowline.pmtiles"
     assert artifacts["style"] == item_dir / "styles" / "default.json"
     assert artifacts["thumbnail"] == item_dir / "nhd-flowline.thumb.jpg"
 
 
 def test_a_forced_cut_runs_the_subprocess_even_when_up_to_date(tmp_path, monkeypatch):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
-    item_dir = hydro_tiles.WORK / "nhd-flowline"
+    item_dir = tiles.work_dir("nhd-flowline") / "nhd-flowline"
     item_dir.mkdir(parents=True)
     (item_dir / "nhd-flowline.pmtiles").write_bytes(b"pm")
     (item_dir / "styles").mkdir()
@@ -307,9 +315,9 @@ def test_a_forced_cut_runs_the_subprocess_even_when_up_to_date(tmp_path, monkeyp
     (item_dir / "nhd-flowline.thumb.jpg").write_bytes(b"jpg")
     _stub_tippecanoe(monkeypatch)
     handed = []
-    monkeypatch.setattr(hydro_tiles.subprocess, "run", _make_add_fake(record=handed))
+    monkeypatch.setattr(tiles.subprocess, "run", _make_add_fake(record=handed))
 
-    hydro_tiles.cut("nhd-flowline", force=True)
+    tiles.cut("nhd-flowline", force=True)
 
     assert handed == [item_dir / "nhd-flowline.parquet"]
 
@@ -317,16 +325,16 @@ def test_a_forced_cut_runs_the_subprocess_even_when_up_to_date(tmp_path, monkeyp
 # --- Item 4: a named failure when portolan leaves an artifact missing ------
 
 def test_cut_fails_by_name_when_portolan_add_leaves_an_artifact_missing(tmp_path, monkeypatch):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
     _stub_tippecanoe(monkeypatch)
     monkeypatch.setattr(
-        hydro_tiles.subprocess, "run",
+        tiles.subprocess, "run",
         _make_add_fake(create=("pmtiles", "style")),  # no thumbnail
     )
 
     with pytest.raises(SystemExit) as excinfo:
-        hydro_tiles.cut("nhd-flowline")
+        tiles.cut("nhd-flowline")
 
     assert "nhd-flowline" in str(excinfo.value)
     assert "thumbnail" in str(excinfo.value)
@@ -339,9 +347,9 @@ def test_cut_fails_by_name_when_portolan_add_leaves_an_artifact_missing(tmp_path
 # ---------------------------------------------------------------------------
 
 def test_an_empty_artifact_is_not_treated_as_up_to_date(tmp_path, monkeypatch):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
-    item_dir = hydro_tiles.WORK / "nhd-flowline"
+    item_dir = tiles.work_dir("nhd-flowline") / "nhd-flowline"
     item_dir.mkdir(parents=True)
     (item_dir / "nhd-flowline.pmtiles").write_bytes(b"")  # interrupted earlier run
     (item_dir / "styles").mkdir()
@@ -349,25 +357,25 @@ def test_an_empty_artifact_is_not_treated_as_up_to_date(tmp_path, monkeypatch):
     (item_dir / "nhd-flowline.thumb.jpg").write_bytes(b"jpg")
     _stub_tippecanoe(monkeypatch)
     handed = []
-    monkeypatch.setattr(hydro_tiles.subprocess, "run", _make_add_fake(record=handed))
+    monkeypatch.setattr(tiles.subprocess, "run", _make_add_fake(record=handed))
 
-    artifacts = hydro_tiles.cut("nhd-flowline")
+    artifacts = tiles.cut("nhd-flowline")
 
     assert handed == [item_dir / "nhd-flowline.parquet"]
     assert artifacts["pmtiles"].stat().st_size > 0
 
 
 def test_cut_fails_by_name_when_portolan_add_leaves_an_empty_artifact(tmp_path, monkeypatch):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
     _stub_tippecanoe(monkeypatch)
     monkeypatch.setattr(
-        hydro_tiles.subprocess, "run",
+        tiles.subprocess, "run",
         _make_add_fake(empty=("thumbnail",)),
     )
 
     with pytest.raises(SystemExit) as excinfo:
-        hydro_tiles.cut("nhd-flowline")
+        tiles.cut("nhd-flowline")
 
     assert "nhd-flowline" in str(excinfo.value)
     assert "thumbnail" in str(excinfo.value)
@@ -376,21 +384,21 @@ def test_cut_fails_by_name_when_portolan_add_leaves_an_empty_artifact(tmp_path, 
 # --- Final review item 9: which portolan runs is not left to PATH order ----
 
 def test_the_portolan_command_is_portolan_when_the_variable_is_unset():
-    assert hydro_tiles.portolan_command() == "portolan"
+    assert tiles.portolan_command() == "portolan"
 
 
 def test_the_portolan_environment_variable_names_the_command(monkeypatch):
     monkeypatch.setenv("PORTOLAN", "/opt/portolan-0.8.0/bin/portolan")
-    assert hydro_tiles.portolan_command() == "/opt/portolan-0.8.0/bin/portolan"
+    assert tiles.portolan_command() == "/opt/portolan-0.8.0/bin/portolan"
 
 
 def test_an_empty_portolan_variable_falls_back_to_path(monkeypatch):
     monkeypatch.setenv("PORTOLAN", "")
-    assert hydro_tiles.portolan_command() == "portolan"
+    assert tiles.portolan_command() == "portolan"
 
 
 def test_cut_runs_the_portolan_the_variable_names(tmp_path, monkeypatch):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     monkeypatch.setenv("PORTOLAN", "/opt/portolan-0.8.0/bin/portolan")
     _prepared_stand_in(tmp_path, monkeypatch, "nhd-flowline")
     _stub_tippecanoe(monkeypatch)
@@ -403,21 +411,21 @@ def test_cut_runs_the_portolan_the_variable_names(tmp_path, monkeypatch):
             return _init_fake(cmd, **kwargs)
         return _make_add_fake()(cmd, **kwargs)
 
-    monkeypatch.setattr(hydro_tiles.subprocess, "run", fake_run)
-    hydro_tiles.cut("nhd-flowline")
+    monkeypatch.setattr(tiles.subprocess, "run", fake_run)
+    tiles.cut("nhd-flowline")
 
     assert commands, "portolan was never run"
     assert all(cmd[0] == "/opt/portolan-0.8.0/bin/portolan" for cmd in commands)
 
 
 def test_resolve_portolan_returns_the_path_and_the_version(monkeypatch):
-    monkeypatch.setattr(hydro_tiles.shutil, "which", lambda c: f"/opt/bin/{c}")
+    monkeypatch.setattr(tiles.shutil, "which", lambda c: f"/opt/bin/{c}")
     monkeypatch.setattr(
-        hydro_tiles.subprocess, "run",
+        tiles.subprocess, "run",
         lambda argv, **kw: subprocess.CompletedProcess(argv, 0, stdout="portolan, version 0.8.0\n", stderr=""),
     )
 
-    path, version = hydro_tiles.resolve_portolan()
+    path, version = tiles.resolve_portolan()
 
     assert path == "/opt/bin/portolan"
     assert version == "portolan, version 0.8.0"
@@ -425,36 +433,36 @@ def test_resolve_portolan_returns_the_path_and_the_version(monkeypatch):
 
 def test_resolve_portolan_fails_by_name_when_it_is_not_on_path(monkeypatch):
     monkeypatch.setenv("PORTOLAN", "/nowhere/portolan")
-    monkeypatch.setattr(hydro_tiles.shutil, "which", lambda c: None)
+    monkeypatch.setattr(tiles.shutil, "which", lambda c: None)
 
     with pytest.raises(SystemExit) as excinfo:
-        hydro_tiles.resolve_portolan()
+        tiles.resolve_portolan()
 
     assert "/nowhere/portolan" in str(excinfo.value)
     assert "PORTOLAN" in str(excinfo.value)
 
 
 def test_resolve_portolan_fails_when_the_command_cannot_be_run(monkeypatch):
-    monkeypatch.setattr(hydro_tiles.shutil, "which", lambda c: "/opt/bin/portolan")
+    monkeypatch.setattr(tiles.shutil, "which", lambda c: "/opt/bin/portolan")
     monkeypatch.setattr(
-        hydro_tiles.subprocess, "run",
+        tiles.subprocess, "run",
         lambda argv, **kw: subprocess.CompletedProcess(
             argv, 1, stdout="", stderr="ImportError: cannot import name 'Catalog'"
         ),
     )
 
     with pytest.raises(SystemExit) as excinfo:
-        hydro_tiles.resolve_portolan()
+        tiles.resolve_portolan()
 
     assert "/opt/bin/portolan" in str(excinfo.value)
     assert "ImportError" in str(excinfo.value)
 
 
 def test_main_prints_the_resolved_portolan_once_before_cutting(monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
     order = []
     monkeypatch.setattr(
-        hydro_tiles, "resolve_portolan",
+        tiles, "resolve_portolan",
         lambda: order.append("resolved") or ("/opt/bin/portolan", "portolan, version 0.8.0"),
     )
 
@@ -464,33 +472,50 @@ def test_main_prints_the_resolved_portolan_once_before_cutting(monkeypatch, tmp_
         p.write_bytes(b"x")
         return {"pmtiles": p}
 
-    monkeypatch.setattr(hydro_tiles, "cut", fake_cut)
-    monkeypatch.setattr(hydro_tiles, "install", lambda name, artifacts: [])
+    monkeypatch.setattr(tiles, "cut", fake_cut)
+    monkeypatch.setattr(tiles, "install", lambda name, artifacts: [])
 
-    assert hydro_tiles.main(["a", "b"]) == 0
+    assert tiles.main(["nhd-area", "census-blocks-ca"]) == 0
 
-    assert order == ["resolved", "a", "b"]
+    assert order == ["resolved", "nhd-area", "census-blocks-ca"]
     out = capsys.readouterr().out
     assert "/opt/bin/portolan" in out
     assert out.count("portolan, version 0.8.0") == 1
 
 
 def test_main_exits_non_zero_without_cutting_when_portolan_cannot_be_run(monkeypatch, tmp_path):
-    monkeypatch.setattr(hydro_tiles, "WORK", tmp_path / "work")
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
 
     def boom():
         raise SystemExit("portolan not found: 'portolan' is not on PATH")
 
-    monkeypatch.setattr(hydro_tiles, "resolve_portolan", boom)
+    monkeypatch.setattr(tiles, "resolve_portolan", boom)
     monkeypatch.setattr(
-        hydro_tiles, "cut",
+        tiles, "cut",
         lambda name, *, force=False: pytest.fail("nothing may be cut"),
     )
 
     with pytest.raises(SystemExit) as excinfo:
-        hydro_tiles.main(["a"])
+        tiles.main(["nhd-area"])
 
     assert "portolan not found" in str(excinfo.value)
+
+
+def test_a_standalone_only_run_needs_no_portolan_at_all(monkeypatch, tmp_path):
+    """The machine cutting standalone tiles need not have Portolan installed."""
+    monkeypatch.setattr(tiles, "work_dir", lambda name: tmp_path / "work")
+
+    def boom():
+        raise SystemExit("portolan not found: 'portolan' is not on PATH")
+
+    monkeypatch.setattr(tiles, "resolve_portolan", boom)
+    monkeypatch.setattr(
+        tiles, "cut",
+        lambda name, *, force=False: {"pmtiles": _written(tmp_path / f"{name}.pmtiles")},
+    )
+    monkeypatch.setattr(tiles, "install", lambda name, artifacts: [])
+
+    assert tiles.main(["census-blocks-ca", "airports-edits"]) == 0
 
 
 # --- The thumbnail published is the rendered one, never portolan's ---------
@@ -503,7 +528,7 @@ def test_install_publishes_the_rendered_thumbnail_not_the_one_portolan_drew(
     artifacts = _touched_artifacts(tmp_path, "nhd-flowline", monkeypatch)
     artifacts["thumbnail"].write_bytes(b"three patches of california")
 
-    hydro_tiles.install("nhd-flowline", artifacts)
+    tiles.install("nhd-flowline", artifacts)
 
     published = tmp_path / layout.tiles_path("nhd-flowline", "thumbnail")
     assert published.read_bytes() == b"rendered"
@@ -511,19 +536,19 @@ def test_install_publishes_the_rendered_thumbnail_not_the_one_portolan_drew(
 
 def test_install_says_what_to_run_when_no_thumbnail_was_rendered(tmp_path, monkeypatch):
     monkeypatch.setattr(layout, "REPO", tmp_path)
-    monkeypatch.setattr(hydro_thumbs, "THUMBS", tmp_path / "nothing-here")
+    monkeypatch.setattr(layout, "thumbs_dir", lambda group, cfg=None: tmp_path / "nothing-here")
     artifacts = _touched_artifacts(tmp_path, "nhdplus-catchment")
 
     with pytest.raises(SystemExit) as excinfo:
-        hydro_tiles.install("nhdplus-catchment", artifacts)
+        tiles.install("nhdplus-catchment", artifacts)
 
-    assert "hydro_thumbs.py nhdplus-catchment" in str(excinfo.value)
+    assert "thumbs.py nhdplus-catchment" in str(excinfo.value)
 
 
 def test_an_empty_rendered_thumbnail_is_refused_rather_than_published(tmp_path, monkeypatch):
     monkeypatch.setattr(layout, "REPO", tmp_path)
     artifacts = _touched_artifacts(tmp_path, "nhd-area", monkeypatch)
-    hydro_thumbs.rendered_path("nhd-area").write_bytes(b"")
+    thumbs.rendered_path("nhd-area").write_bytes(b"")
 
     with pytest.raises(SystemExit, match="no rendered thumbnail"):
-        hydro_tiles.install("nhd-area", artifacts)
+        tiles.install("nhd-area", artifacts)

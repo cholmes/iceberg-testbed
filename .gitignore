@@ -2,5 +2,8 @@ build/
 .venv/
 __pycache__/
 .env
-hydrography/*/*.pmtiles
-hydrography/*/*.thumb.jpg
+# The tiles and thumbnails of every group whose visuals this catalog cuts.
+# They are published to the bucket, not committed: a 300 MB archive is not a
+# source file, and the style beside them is, so it is not matched here.
+*/*/*.pmtiles
+*/*/*.thumb.jpg

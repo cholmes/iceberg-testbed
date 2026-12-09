@@ -1,0 +1,79 @@
+{
+  "version": 8,
+  "name": "Mangrove patches by area",
+  "sources": {
+    "data": {
+      "type": "vector",
+      "url": "pmtiles://../mangrove-extent-annual.pmtiles",
+      "minzoom": 0,
+      "maxzoom": 8
+    }
+  },
+  "layers": [
+    {
+      "id": "mangrove-fill",
+      "type": "fill",
+      "source": "data",
+      "source-layer": "mangrove-extent-annual",
+      "paint": {
+        "fill-color": [
+          "step",
+          [
+            "get",
+            "area_ha"
+          ],
+          "#c7e9b4",
+          1,
+          "#7fcdbb",
+          10,
+          "#41b6c4",
+          100,
+          "#1d7b6e",
+          1000,
+          "#0b4d3c"
+        ],
+        "fill-opacity": 0.9
+      }
+    },
+    {
+      "id": "mangrove-outline",
+      "type": "line",
+      "source": "data",
+      "source-layer": "mangrove-extent-annual",
+      "paint": {
+        "line-color": [
+          "step",
+          [
+            "get",
+            "area_ha"
+          ],
+          "#c7e9b4",
+          1,
+          "#7fcdbb",
+          10,
+          "#41b6c4",
+          100,
+          "#1d7b6e",
+          1000,
+          "#0b4d3c"
+        ],
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          0.35,
+          4,
+          0.5,
+          8,
+          1.0
+        ],
+        "line-opacity": 0.95
+      }
+    }
+  ]
+}

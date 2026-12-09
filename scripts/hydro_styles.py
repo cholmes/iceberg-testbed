@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""The MapLibre style every spatial hydrography collection publishes.
+"""The MapLibre style and thumbnail framing of every spatial hydrography collection.
+
+This module holds the hydrography group's own data and nothing generic: the
+eleven `SPECS`, the zoom range each archive was cut to (`TILE_ZOOM`) and how
+each thumbnail is framed (`FRAMING`). The machinery that turns a spec into a
+style document, writes it and checks it against the archive lives in
+`scripts/visuals.py`, which every group's spec module shares; the functions
+below are kept as the names the rest of the repository already calls.
 
 `portolan add --pmtiles` writes a placeholder style: one layer, one flat
 `#3388ff`, the same on all eleven siblings. A catalog browser shows those
@@ -9,10 +16,10 @@ rendered from the same files, so the flat colour is published twice.
 This module is the generator for `hydrography/<name>/styles/default.json`.
 The styles are generated, never hand-edited: change `SPECS` here and re-run
 
-    python scripts/hydro_styles.py          # rewrite all eleven
-    python scripts/hydro_styles.py --check  # fail if any file is out of date
+    python scripts/visuals.py --group hydrography
+    python scripts/visuals.py --group hydrography --check
 
-`hydro_tiles.install()` calls `write()` instead of copying the style
+`tiles.install()` calls `visuals.write()` instead of copying the style
 `portolan add` produced, so cutting tiles and writing styles cannot disagree.
 
 Every field a style reads is a field the PMTiles archive actually carries:
@@ -34,17 +41,24 @@ Pure stdlib, like `layout.py`.
 
 from __future__ import annotations
 
-import argparse
-import gzip
-import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import layout  # noqa: E402
+import visuals  # noqa: E402
+
+#: The group these specs describe.
+GROUP = "hydrography"
+
+#: Which cutter makes these archives. `portolan add --pmtiles` chooses the
+#: zoom range and the thinning itself, which was right for eleven tables of
+#: one region and is why there is no `TILING` here; `tiles.py` explains why
+#: the standalone group needed the other cutter.
+CUTTER = "portolan"
 
 #: The zoom range each archive was cut to, read back from the PMTiles headers
-#: `scripts/hydro_tiles.py` produced. A style MUST declare it: without it
+#: `scripts/tiles.py` produced. A style MUST declare it: without it
 #: MapLibre assumes the source runs to zoom 22, asks for a tile the archive
 #: does not hold, and draws nothing.
 #:
@@ -66,54 +80,14 @@ TILE_ZOOM: dict[str, tuple[int, int]] = {
     "wbd-hu12": (0, 10),
 }
 
-#: Grey for anything a `match` does not name. Readable on white and on a pale
-#: street canvas, and never mistaken for one of the named classes.
-OTHER = "#9a9a9a"
-
-
-def _zoom_width(stops: list[tuple[float, float]], scale: float = 1.0) -> list:
-    """A `line-width`/`circle-radius` ramp over zoom."""
-    out: list = ["interpolate", ["linear"], ["zoom"]]
-    for zoom, value in stops:
-        out += [zoom, round(value * scale, 4)]
-    return out
-
-
-def _zoom_scaled(stops: list[tuple[float, float]], factor: object) -> list:
-    """The same ramp, with every stop multiplied by a per-feature `factor`.
-
-    The multiplication goes inside each stop rather than around the whole
-    ramp: the style spec allows a `zoom` expression only as the direct input
-    of a top-level `step` or `interpolate`, so `["*", factor, ramp]` is
-    invalid however well it would evaluate.
-    """
-    out: list = ["interpolate", ["linear"], ["zoom"]]
-    for zoom, value in stops:
-        out += [zoom, ["*", factor, value]]
-    return out
-
-
-def _match(field: str, pairs: list[tuple[int | str, object]], fallback: object) -> list:
-    """A `match` expression: the legend the browser derives comes from this.
-
-    The labels are the codes as the archive stores them -- integers for the
-    NHD `FType` columns -- so every label is a value a feature can actually
-    carry. What each code means is spelled out in the asset description that
-    `build_catalog.py` publishes beside the style.
-    """
-    out: list = ["match", ["get", field]]
-    for label, value in pairs:
-        out += [label, value]
-    out.append(fallback)
-    return out
-
-
-def _step(field: str, first: object, breaks: list[tuple[float, object]]) -> list:
-    """A `step` expression, which the browser also derives a legend from."""
-    out: list = ["step", ["get", field], first]
-    for threshold, value in breaks:
-        out += [threshold, value]
-    return out
+#: The shared MapLibre expression helpers, under the names these specs use.
+#: They live in `visuals.py` so two groups cannot disagree about what a
+#: legend-bearing expression looks like.
+OTHER = visuals.OTHER
+_zoom_width = visuals.zoom_width
+_zoom_scaled = visuals.zoom_scaled
+_match = visuals.match_expression
+_step = visuals.step_expression
 
 
 # ---------------------------------------------------------------------------
@@ -542,165 +516,107 @@ for _name, _level in WBD_LEVELS.items():
     }
 
 
+#: How each collection is framed, and why.
+#:
+#: **A, full extent** for the six watershed-boundary levels and for the
+#: sinks. The boundary levels are what full-extent framing is for, and the
+#: six cards are told apart by hue, outline weight and how many polygons
+#: cover the same ground -- three regions at HU2 against 4,453
+#: subwatersheds at HU12. The sinks are framed whole because their archive
+#: stops at zoom 7: there is no detail to zoom into.
+#:
+#: **B, a 3:2 window** for the four dense NHD layers, each on a different
+#: part of California so no two cards show the same ground. Each centre is
+#: the densest cell for that layer at that zoom, measured over the prepared
+#: Parquet; each window is at the archive's own maximum zoom, where tile
+#: thinning stops and a continuous fabric has no holes.
+FRAMING: dict[str, dict] = {
+    # The one bbox far enough from 3:2 that the default `MAX_CONTEXT` cap
+    # left the card at 1.325:1, which letterboxes in a 3:2 browser card. It
+    # is three HU2 regions over a wide, short footprint, so widening to the
+    # frame costs context nobody needs: the skill's `--max-context 99`.
+    "wbd-hu2": {"strategy": "A", "max_context": 99},
+    "wbd-hu4": {"strategy": "A"},
+    "wbd-hu6": {"strategy": "A"},
+    "wbd-hu8": {"strategy": "A"},
+    "wbd-hu10": {"strategy": "A"},
+    "wbd-hu12": {"strategy": "A"},
+    "nhdplus-sink": {"strategy": "A"},
+    "nhd-flowline": {
+        "strategy": "B", "center": (-119.1719, 37.0449), "zoom": 11,
+        "where": "the southern Sierra Nevada, 80,095 flowlines in the cell",
+    },
+    "nhdplus-catchment": {
+        "strategy": "B", "center": (-120.0378, 37.7917), "zoom": 12,
+        "where": "the Stanislaus and Tuolumne headwaters, 36,936 catchments",
+    },
+    "nhd-waterbody": {
+        "strategy": "B", "center": (-121.2281, 39.0585), "zoom": 12,
+        "where": "the Yuba and Bear river lakes, the densest cell of 5,400 water "
+                 "bodies, one level deeper so the small ponds are legible",
+    },
+    "nhd-area": {
+        "strategy": "B", "center": (-121.4862, 38.2), "zoom": 10,
+        "where": "the Sacramento-San Joaquin Delta and Suisun Bay, 665 areas",
+    },
+}
+
+
+# --- The names the rest of the repository calls ----------------------------
+# Thin delegations to `visuals.py`, which holds the machinery every group's
+# specs share. Kept here because this module was the generator before there
+# was a second group with tiles of its own.
+
+
 def names() -> list[str]:
-    """The eleven collections that have a style, in `tables.json` order."""
-    return [n for n in layout.tables_in_group("hydrography") if layout.is_spatial(n)]
+    """The eleven hydrography collections that have a style, in `tables.json` order."""
+    return visuals.names(GROUP)
 
 
 def fields_used(name: str) -> list[str]:
-    """The tile fields this collection's style reads."""
-    return list(SPECS[name]["fields"])
+    return visuals.fields_used(name)
 
 
 def legend(name: str) -> str:
-    """The style's legend in words, for the style asset's description."""
-    return SPECS[name]["legend"]
+    return visuals.legend(name)
 
 
 def style(name: str) -> dict:
-    """The MapLibre style document for one collection."""
-    if name not in SPECS:
-        raise SystemExit(f"no style for {name!r}")
-    minzoom, maxzoom = TILE_ZOOM[name]
-    return {
-        "version": 8,
-        "name": SPECS[name]["name"],
-        "sources": {
-            "data": {
-                "type": "vector",
-                "url": f"pmtiles://../{name}.pmtiles",
-                "minzoom": minzoom,
-                "maxzoom": maxzoom,
-            }
-        },
-        "layers": SPECS[name]["layers"](name),
-    }
+    return visuals.style(name)
 
 
 def style_text(name: str) -> str:
-    """The bytes written to disk: two-space JSON with a trailing newline."""
-    return json.dumps(style(name), indent=2) + "\n"
+    return visuals.style_text(name)
 
 
 def style_path(name: str) -> Path:
-    return layout.REPO / layout.tiles_path(name, "style")
+    return visuals.style_path(name)
 
 
 def write(name: str) -> bool:
-    """Write the collection's style; `True` if the bytes changed."""
-    path = style_path(name)
-    text = style_text(name)
-    if path.is_file() and path.read_text() == text:
-        return False
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text)
-    return True
-
-
-# --- Checking the styles against the tiles they draw -----------------------
-
-#: PMTiles v3 header: a fixed 127-byte block, with `min_zoom` and `max_zoom`
-#: as single bytes at offsets 100 and 101.
-_PMTILES_MAGIC = b"PMTiles"
-_MIN_ZOOM_OFFSET = 100
+    return visuals.write(name)
 
 
 def pmtiles_zoom(path: Path) -> tuple[int, int]:
-    """`(min_zoom, max_zoom)` from a PMTiles v3 header."""
-    with path.open("rb") as handle:
-        header = handle.read(127)
-    if len(header) < 127 or not header.startswith(_PMTILES_MAGIC):
-        raise SystemExit(f"not a PMTiles v3 archive: {path}")
-    return header[_MIN_ZOOM_OFFSET], header[_MIN_ZOOM_OFFSET + 1]
+    return visuals.pmtiles_zoom(path)
 
 
 def local_pmtiles(name: str) -> Path | None:
-    """The collection's PMTiles archive in this working tree, or `None`.
-
-    Beside the collection once `hydro_tiles.install()` has run, and in the
-    scratch catalog `hydro_tiles.cut()` writes before that. Both are
-    gitignored, so a clone holds neither.
-    """
-    for path in (
-        layout.REPO / layout.tiles_path(name, "pmtiles"),
-        layout.REPO / "build" / "hydro" / "tiles" / name / f"{name}.pmtiles",
-    ):
-        if path.is_file():
-            return path
-    return None
+    return visuals.local_pmtiles(name)
 
 
 def pmtiles_fields(path: Path) -> dict[str, set[str]]:
-    """`{vector layer id: field names}` from a PMTiles archive's own metadata.
-
-    The archive is the ground truth for what a style may read: a column that
-    was dropped at tiling time is not there however well the source table
-    carries it.
-    """
-    with path.open("rb") as handle:
-        header = handle.read(127)
-        if len(header) < 127 or not header.startswith(_PMTILES_MAGIC):
-            raise SystemExit(f"not a PMTiles v3 archive: {path}")
-        offset = int.from_bytes(header[24:32], "little")
-        length = int.from_bytes(header[32:40], "little")
-        internal_compression = header[97]
-        handle.seek(offset)
-        blob = handle.read(length)
-    if internal_compression == 2:  # gzip
-        blob = gzip.decompress(blob)
-    metadata = json.loads(blob)
-    layers = metadata.get("vector_layers") or []
-    if isinstance(layers, str):
-        layers = json.loads(layers)
-    return {layer["id"]: set((layer.get("fields") or {})) for layer in layers}
+    return visuals.pmtiles_fields(path)
 
 
 def check_tile_zoom() -> list[str]:
-    """Complaints about `TILE_ZOOM` disagreeing with an archive on disk.
-
-    Only archives present in this working tree are read: the PMTiles are
-    gitignored, so a clone that holds none produces no complaints and still
-    writes the styles the published tiles need.
-    """
-    complaints = []
-    for name in names():
-        path = local_pmtiles(name)
-        if path is None:
-            continue
-        found = pmtiles_zoom(path)
-        if found != TILE_ZOOM[name]:
-            complaints.append(f"{name}: TILE_ZOOM says {TILE_ZOOM[name]}, {path} says {found}")
-    return complaints
+    return visuals.check_tile_zoom(names())
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("names", nargs="*", metavar="NAME", help="collections (default: all eleven)")
-    ap.add_argument("--check", action="store_true", help="report what is out of date, write nothing")
-    args = ap.parse_args(sys.argv[1:] if argv is None else argv)
-    wanted = args.names or names()
-
-    complaints = check_tile_zoom()
-    for complaint in complaints:
-        print(f"::warning::{complaint}")
-
-    stale = []
-    for name in wanted:
-        if args.check:
-            path = style_path(name)
-            if not path.is_file() or path.read_text() != style_text(name):
-                stale.append(name)
-        elif write(name):
-            print(f"{name}: wrote {layout.tiles_path(name, 'style')}")
-        else:
-            print(f"{name}: already up to date")
-
-    if args.check:
-        if stale:
-            print(f"out of date: {', '.join(stale)}")
-            return 1
-        print(f"{len(wanted)} style(s) up to date")
-    return 1 if complaints else 0
+    """`python scripts/hydro_styles.py` still works: it is `visuals.py` on this group."""
+    argv = sys.argv[1:] if argv is None else argv
+    return visuals.main([*argv, "--group", GROUP] if "--group" not in argv else argv)
 
 
 if __name__ == "__main__":

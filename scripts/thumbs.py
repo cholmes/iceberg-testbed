@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Render each spatial hydrography collection's thumbnail with chiitiler.
+"""Render the thumbnail of any collection whose visuals this catalog cuts.
+
+Group-agnostic: the collection's own style, the zoom range of its own
+archive and its framing all come from `visuals.py`, so a new group needs a
+spec module and nothing here.
 
 Why this exists rather than the thumbnail `portolan add` draws: Portolan
 0.8.0's own renderer draws a leading subset of a large table's rows, and
@@ -17,12 +21,12 @@ this repository so the thumbnails are generated rather than hand-made.
     # a chiitiler server must be listening (see the skill's start_server.sh)
     CHIITILER_PORT=13681 CHIITILER_PROCESSES=1 CHIITILER_CACHE_METHOD=none \
         npx tsx src/main.ts
-    python scripts/hydro_thumbs.py --port 13681
+    python scripts/thumbs.py --port 13681 [NAME ...]
 
-Each image lands in ``build/hydro/thumbs/<name>.thumb.jpg``, and
-`hydro_tiles.install()` copies it beside the collection from there. Gate 2,
-the visual review, is a person looking at all eleven: this script cannot do
-it and does not claim to.
+Each image lands in ``build/<group>/thumbs/<name>.thumb.jpg``, and
+`tiles.install()` copies it beside the collection from there. Gate 2, the
+visual review, is a person looking at every image: this script cannot do it
+and does not claim to.
 
 Needs the PMTiles archives (gitignored), the network for the basemap, and
 `requests`-free stdlib HTTP only.
@@ -40,14 +44,12 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import hydro_styles  # noqa: E402
 import layout  # noqa: E402
-
-THUMBS = layout.REPO / "build" / "hydro" / "thumbs"
+import visuals  # noqa: E402
 
 #: Esri's World Light Gray Canvas: a pale street canvas built to sit under
 #: data, served without a key or a sign-up, and free to use with attribution.
-#: The attribution line is in `hydrography/README.md` and in the thumbnail
+#: The attribution line is in each group's README and in every thumbnail
 #: asset's description, which is where the skill puts it.
 BASEMAP_URL = (
     "https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/"
@@ -64,46 +66,9 @@ TARGET_ASPECT, MARGIN, MAX_CONTEXT = 1.5, 0.05, 2.5
 R = 6378137.0
 EARTH_CIRC = 40075016.686
 
-#: How each collection is framed, and why.
-#:
-#: **A, full extent** for the six watershed-boundary levels and for the
-#: sinks. The boundary levels are what full-extent framing is for, and the
-#: six cards are told apart by hue, outline weight and how many polygons
-#: cover the same ground -- three regions at HU2 against 4,453
-#: subwatersheds at HU12. The sinks are framed whole because their archive
-#: stops at zoom 7: there is no detail to zoom into.
-#:
-#: **B, a 3:2 window** for the four dense NHD layers, each on a different
-#: part of California so no two cards show the same ground. Each centre is
-#: the densest cell for that layer at that zoom, measured over the prepared
-#: Parquet; each window is at the archive's own maximum zoom, where tile
-#: thinning stops and a continuous fabric has no holes.
-FRAMING: dict[str, dict] = {
-    "wbd-hu2": {"strategy": "A"},
-    "wbd-hu4": {"strategy": "A"},
-    "wbd-hu6": {"strategy": "A"},
-    "wbd-hu8": {"strategy": "A"},
-    "wbd-hu10": {"strategy": "A"},
-    "wbd-hu12": {"strategy": "A"},
-    "nhdplus-sink": {"strategy": "A"},
-    "nhd-flowline": {
-        "strategy": "B", "center": (-119.1719, 37.0449), "zoom": 11,
-        "where": "the southern Sierra Nevada, 80,095 flowlines in the cell",
-    },
-    "nhdplus-catchment": {
-        "strategy": "B", "center": (-120.0378, 37.7917), "zoom": 12,
-        "where": "the Stanislaus and Tuolumne headwaters, 36,936 catchments",
-    },
-    "nhd-waterbody": {
-        "strategy": "B", "center": (-121.2281, 39.0585), "zoom": 12,
-        "where": "the Yuba and Bear river lakes, the densest cell of 5,400 water "
-                 "bodies, one level deeper so the small ponds are legible",
-    },
-    "nhd-area": {
-        "strategy": "B", "center": (-121.4862, 38.2), "zoom": 10,
-        "where": "the Sacramento-San Joaquin Delta and Suisun Bay, 665 areas",
-    },
-}
+#: How a collection is framed, and why, is in its group's spec module
+#: (`visuals.framing(name)`): strategy A is the full extent reshaped to 3:2,
+#: strategy B a 3:2 window at a named centre and zoom.
 
 
 # --- Framing ---------------------------------------------------------------
@@ -131,19 +96,28 @@ def span_for_zoom(zoom: float, size_px: int = SIZE) -> float:
     return EARTH_CIRC * size_px / (256 * 2**zoom)
 
 
-def frame_full(bbox: list[float]) -> tuple[tuple[float, ...], float]:
-    """Strategy A: the whole bbox reshaped to 3:2. Returns the box and `fill`."""
+def frame_full(
+    bbox: list[float], *, max_context: float = MAX_CONTEXT
+) -> tuple[tuple[float, ...], float]:
+    """Strategy A: the whole bbox reshaped to 3:2. Returns the box and `fill`.
+
+    Widening stops at `max_context` times the data's own span, so a frame
+    never swallows the data to reach the shape. A bbox whose own aspect is
+    far from 3:2 therefore comes out short of it -- the skill's remediation
+    for that is `--max-context 99`, which a collection asks for by putting
+    `max_context` in its `FRAMING` plan.
+    """
     west, south, east, north = bbox
     x0, x1, y0, y1 = _mx(west), _mx(east), _my(south), _my(north)
     dx, dy = (x1 - x0) * MARGIN, (y1 - y0) * MARGIN
     x0, x1, y0, y1 = x0 - dx, x1 + dx, y0 - dy, y1 + dy
     data_w, data_h = x1 - x0, y1 - y0
     if data_w / data_h < TARGET_ASPECT:
-        pad = (min(data_h * TARGET_ASPECT, data_w * MAX_CONTEXT) - data_w) / 2
+        pad = (min(data_h * TARGET_ASPECT, data_w * max_context) - data_w) / 2
         if pad > 0:
             x0, x1 = x0 - pad, x1 + pad
     elif data_w / data_h > TARGET_ASPECT:
-        pad = (min(data_w / TARGET_ASPECT, data_h * MAX_CONTEXT) - data_h) / 2
+        pad = (min(data_w / TARGET_ASPECT, data_h * max_context) - data_h) / 2
         if pad > 0:
             y0, y1 = y0 - pad, y1 + pad
     fill = min(data_w / (x1 - x0), data_h / (y1 - y0))
@@ -168,10 +142,13 @@ def collection_bbox(name: str) -> list[float]:
 
 
 def bbox_for(name: str) -> tuple[str, tuple[float, ...], float | None]:
-    """`(strategy, bbox, fill)` for one collection, from `FRAMING`."""
-    plan = FRAMING[name]
+    """`(strategy, bbox, fill)` for one collection, from its framing plan."""
+    plan = visuals.framing(name)
     if plan["strategy"] == "A":
-        box, fill = frame_full(collection_bbox(name))
+        box, fill = frame_full(
+            plan.get("bbox") or collection_bbox(name),
+            max_context=plan.get("max_context", MAX_CONTEXT),
+        )
         return "A", box, fill
     return "B", frame_window(*plan["center"], plan["zoom"]), None
 
@@ -196,8 +173,8 @@ def render_styles(name: str, pmtiles: Path, *, basemap: bool = True) -> dict[str
     to zoom 22, asks for a tile that does not exist and draws nothing, which
     is an all-basemap thumbnail.
     """
-    style = hydro_styles.style(name)
-    minzoom, maxzoom = hydro_styles.TILE_ZOOM[name]
+    style = visuals.style(name)
+    minzoom, maxzoom = visuals.tile_zoom(name)
     source = {
         "type": "vector",
         "tiles": [f"pmtiles://{pmtiles}/{{z}}/{{x}}/{{y}}"],
@@ -264,13 +241,22 @@ def gate1(probe: bytes, blank: bytes) -> str:
     return "PASS"
 
 
+def thumbs_dir(name: str) -> Path:
+    """Where this collection's group leaves its rendered thumbnails.
+
+    A module-level constant would bind one group's directory at import time;
+    `layout` composes the path per group instead.
+    """
+    return layout.thumbs_dir(layout.group_of(name))
+
+
 def rendered_path(name: str) -> Path:
-    return THUMBS / f"{name}.thumb.jpg"
+    return thumbs_dir(name) / f"{name}.thumb.jpg"
 
 
 def render(name: str, *, port: int, size: int = SIZE) -> dict:
     """Render one thumbnail and run Gate 1. Returns the record for the ledger."""
-    pmtiles = hydro_styles.local_pmtiles(name)
+    pmtiles = visuals.local_pmtiles(name)
     if pmtiles is None:
         raise SystemExit(
             f"{name}: no PMTiles archive in this working tree "
@@ -283,8 +269,8 @@ def render(name: str, *, port: int, size: int = SIZE) -> dict:
     blank = clip(styles["blank"], bbox, port=port, size=256, ext="png", quality=100)
     verdict = gate1(probe, blank)
 
-    THUMBS.mkdir(parents=True, exist_ok=True)
     out = rendered_path(name)
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(image)
     return {
         "collection": name,
@@ -304,10 +290,11 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("names", nargs="*", metavar="NAME")
     ap.add_argument("--port", type=int, default=13681, help="the chiitiler port")
+    ap.add_argument("--group", help="restrict the default list to one group")
     ap.add_argument("--size", type=int, default=SIZE)
     ap.add_argument("--ledger", type=Path, help="write the framing record here as TSV")
     args = ap.parse_args(sys.argv[1:] if argv is None else argv)
-    names = args.names or hydro_styles.names()
+    names = args.names or visuals.names(args.group)
 
     records, bad = [], []
     for name in names:

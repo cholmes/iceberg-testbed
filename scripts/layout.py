@@ -174,6 +174,58 @@ def build_dir(name: str) -> Path:
     return REPO / "build" / "tables" / name
 
 
+def has_own_visuals(name: str, cfg: dict | None = None) -> bool:
+    """``True`` if this catalog cuts the table's own tiles, style and thumbnail.
+
+    Set per table with ``own_visuals`` in ``tables.json``, or for a whole
+    group with the same key on the group. A table without it borrows the
+    visuals of the source collection it was converted from, which is honest
+    only while the two hold the same rows: see ``source_visual_assets()`` in
+    ``build_catalog.py``.
+    """
+    cfg = cfg or config()
+    if not is_spatial(name, cfg):
+        # Nothing to tile, style or draw: an attribute table has no geometry.
+        return False
+    e = entry(name, cfg)
+    if "own_visuals" in e:
+        return bool(e["own_visuals"])
+    return bool(cfg["groups"][group_of(name, cfg)].get("own_visuals"))
+
+
+def own_visual_names(group: str | None = None, cfg: dict | None = None) -> list[str]:
+    """Every table whose visuals this catalog cuts, in ``tables.json`` order.
+
+    Restricted to one group when ``group`` is given.
+    """
+    cfg = cfg or config()
+    names = table_names(cfg) if group is None else tables_in_group(group, cfg)
+    return [n for n in names if has_own_visuals(n, cfg)]
+
+
+def group_build_dir(group: str, cfg: dict | None = None) -> Path:
+    """Where this group's intermediate files live, under the gitignored ``build/``.
+
+    The directory name is the group's own, unless ``tables.json`` gives the
+    group a ``build_dir`` -- which ``hydrography`` does, because its tree was
+    written as ``build/hydro/`` before there was a second group with tiles of
+    its own.
+    """
+    cfg = cfg or config()
+    directory = cfg["groups"][group].get("build_dir", group)
+    return REPO / "build" / directory
+
+
+def tiles_work_dir(group: str, cfg: dict | None = None) -> Path:
+    """The scratch directory the group's tiles are cut in."""
+    return group_build_dir(group, cfg) / "tiles"
+
+
+def thumbs_dir(group: str, cfg: dict | None = None) -> Path:
+    """Where the group's rendered thumbnails land before they are installed."""
+    return group_build_dir(group, cfg) / "thumbs"
+
+
 def catalog_base(group: str, *, root: str | None = None, cfg: dict | None = None) -> str:
     cfg = cfg or config()
     if not has_rest_catalog(group, cfg):

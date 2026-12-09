@@ -1,83 +1,38 @@
-"""The eleven hydrography styles: what they read, what they say, and that
-nothing in them is the flat `#3388ff` `portolan add` writes.
+"""What is particular to the eleven hydrography styles.
 
-The tests that need the PMTiles archives skip themselves when the archives
-are not in the working tree -- they are gitignored -- so a clone still runs
-the suite green, while the machine that cut the tiles checks every style
-field against the archive that has to carry it.
+Everything true of every style this catalog writes -- that it is a version 8
+document over the collection's own tiles, that it is data-driven, that no two
+siblings share a palette, that the committed file is what the generator
+writes -- is in `tests/test_visuals.py`, parametrised over both groups. This
+file is the hydrography group's own specs: the six nested watershed levels,
+and that the module's public names still answer after the machinery moved to
+`visuals.py`.
 """
 
 import json
-import re
 
 import pytest
 
 import hydro_styles
-import hydro_thumbs
-import hydro_tiles
 import layout
+import tiles
+import visuals
 
 NAMES = hydro_styles.names()
 
-#: What `portolan add --pmtiles` writes, and what the grader found on nine of
-#: eleven siblings.
-PLACEHOLDER_COLOURS = {"#3388ff", "#2266cc"}
-
 
 def test_there_is_a_style_for_each_of_the_eleven_spatial_tables():
-    assert NAMES == hydro_tiles.table_names()
+    assert NAMES == tiles.table_names("hydrography")
     assert len(NAMES) == 11
     assert set(hydro_styles.SPECS) == set(NAMES)
     assert set(hydro_styles.TILE_ZOOM) == set(NAMES)
+    assert set(hydro_styles.FRAMING) == set(NAMES)
 
 
-@pytest.mark.parametrize("name", NAMES)
-def test_the_style_is_a_version_8_document_over_this_collections_own_tiles(name):
-    style = hydro_styles.style(name)
-    assert style["version"] == 8
-    assert style["name"] and style["name"] != "Default"
-    source = style["sources"]["data"]
-    assert source["type"] == "vector"
-    assert source["url"] == f"pmtiles://../{name}.pmtiles"
-    assert (source["minzoom"], source["maxzoom"]) == hydro_styles.TILE_ZOOM[name]
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_every_layer_draws_the_one_vector_layer_the_archive_holds(name):
-    for layer in hydro_styles.style(name)["layers"]:
-        assert layer["source"] == "data"
-        assert layer["source-layer"] == name
-        assert layer["type"] in {"fill", "line", "circle"}
-
-
-def _colours(style) -> set[str]:
-    return set(re.findall(r"#[0-9a-fA-F]{6}", json.dumps(style)))
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_no_style_keeps_the_flat_placeholder_palette(name):
-    assert not _colours(hydro_styles.style(name)) & PLACEHOLDER_COLOURS
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_every_style_is_data_driven_rather_than_one_flat_colour(name):
-    """At least one paint property is a `match` or `step` over a tile field."""
-    found = []
-    for layer in hydro_styles.style(name)["layers"]:
-        for value in layer["paint"].values():
-            if isinstance(value, list) and value[0] in {"match", "step"}:
-                found.append(value)
-    assert found, f"{name} paints everything the same colour"
-    assert any("get" in json.dumps(v) for v in found)
-
-
-def test_siblings_do_not_share_a_palette():
-    """A card grid of eleven styles in one blue reads as one dataset."""
-    palettes = {name: _colours(hydro_styles.style(name)) for name in NAMES}
-    for a in NAMES:
-        for b in NAMES:
-            if a < b:
-                assert palettes[a] != palettes[b], f"{a} and {b} share a palette"
+def test_the_group_is_cut_by_portolan_and_chooses_no_tiling_of_its_own():
+    assert hydro_styles.CUTTER == "portolan"
+    assert not hasattr(hydro_styles, "TILING")
+    assert visuals.tiling("nhd-area") == {}
 
 
 def test_the_six_watershed_levels_each_get_their_own_hue_and_outline_weight():
@@ -95,78 +50,29 @@ def test_the_six_watershed_levels_each_get_their_own_hue_and_outline_weight():
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_the_legend_sentence_names_the_field_the_style_reads(name):
-    said = hydro_styles.legend(name)
-    assert said.endswith(".")
-    for field in hydro_styles.fields_used(name):
-        assert f"`{field}`" in said, f"{name}: the legend never names {field}"
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_the_fields_a_style_reads_are_the_fields_it_declares(name):
-    read = set(re.findall(r'\["get", "([A-Za-z_]+)"\]', json.dumps(hydro_styles.style(name))))
-    assert read == set(hydro_styles.fields_used(name))
-
-
-# --- Against the archives themselves, when this tree holds them ------------
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_every_field_a_style_reads_exists_in_the_archive(name):
-    path = hydro_styles.local_pmtiles(name)
-    if path is None:
-        pytest.skip("the PMTiles archives are gitignored and not in this working tree")
-    fields = hydro_styles.pmtiles_fields(path)
-    assert name in fields, f"{path} has no vector layer named {name}"
-    missing = set(hydro_styles.fields_used(name)) - fields[name]
-    assert not missing, f"{name}: the style reads {sorted(missing)}, the tiles carry none of it"
-
-
-@pytest.mark.parametrize("name", NAMES)
-def test_the_declared_zoom_range_is_the_archives_own(name):
-    path = hydro_styles.local_pmtiles(name)
-    if path is None:
-        pytest.skip("the PMTiles archives are gitignored and not in this working tree")
-    assert hydro_styles.pmtiles_zoom(path) == hydro_styles.TILE_ZOOM[name]
+def test_the_modules_own_names_still_answer(name):
+    """`hydro_styles` was the generator before `visuals` was; both still work."""
+    assert hydro_styles.style(name) == visuals.style(name)
+    assert hydro_styles.style_text(name) == visuals.style_text(name)
+    assert hydro_styles.style_path(name) == visuals.style_path(name)
+    assert hydro_styles.legend(name) == visuals.legend(name)
+    assert hydro_styles.fields_used(name) == visuals.fields_used(name)
+    assert hydro_styles.local_pmtiles(name) == visuals.local_pmtiles(name)
 
 
 def test_check_tile_zoom_is_silent_when_nothing_disagrees():
     assert hydro_styles.check_tile_zoom() == []
 
 
-# --- Writing them ----------------------------------------------------------
-
-
-def test_writing_is_deterministic_and_idempotent(tmp_path, monkeypatch):
-    monkeypatch.setattr(layout, "REPO", tmp_path)
-    assert hydro_styles.write("wbd-hu8") is True
-    assert hydro_styles.write("wbd-hu8") is False
-    written = (tmp_path / layout.tiles_path("wbd-hu8", "style")).read_text()
-    assert written == hydro_styles.style_text("wbd-hu8")
-    assert written.endswith("\n")
-    assert json.loads(written) == hydro_styles.style("wbd-hu8")
-
-
-def test_the_committed_styles_are_what_the_generator_writes():
-    """The styles are generated, so a hand edit is a defect the suite catches."""
-    stale = [
-        name for name in NAMES
-        if hydro_styles.style_path(name).read_text() != hydro_styles.style_text(name)
-    ]
-    assert stale == []
-
-
 def test_install_writes_the_generated_style_not_the_one_portolan_cut(tmp_path, monkeypatch):
     monkeypatch.setattr(layout, "REPO", tmp_path)
-    # `install()` reads the rendered thumbnail from `hydro_thumbs.THUMBS`, a
-    # path bound at import time from the *real* `layout.REPO` -- patching
-    # `layout.REPO` above does not move it. Give it its own stand-in, the
-    # way `tests/test_hydro_tiles.py` does, so this test never reaches the
+    # `install()` reads the rendered thumbnail from the group's thumbs
+    # directory; give it its own stand-in so this test never reaches the
     # developer machine's actual `build/hydro/thumbs/`.
     thumbs = tmp_path / "rendered"
     thumbs.mkdir()
     (thumbs / "nhd-area.thumb.jpg").write_bytes(b"rendered")
-    monkeypatch.setattr(hydro_thumbs, "THUMBS", thumbs)
+    monkeypatch.setattr(layout, "thumbs_dir", lambda group, cfg=None: thumbs)
 
     scratch = tmp_path / "scratch"
     scratch.mkdir()
@@ -180,8 +86,9 @@ def test_install_writes_the_generated_style_not_the_one_portolan_cut(tmp_path, m
         path.write_text('{"version": 8, "layers": [{"paint": {"fill-color": "#3388ff"}}]}')
         artifacts[kind] = path
 
-    hydro_tiles.install("nhd-area", artifacts)
+    tiles.install("nhd-area", artifacts)
 
     installed = (tmp_path / layout.tiles_path("nhd-area", "style")).read_text()
-    assert installed == hydro_styles.style_text("nhd-area")
+    assert installed == visuals.style_text("nhd-area")
     assert "#3388ff" not in installed
+    assert json.loads(installed)["sources"]["data"]["minzoom"] == 0
