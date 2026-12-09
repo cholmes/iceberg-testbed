@@ -1451,7 +1451,7 @@ git commit -m "feat: finalize a table that carries no geometry"
     No credentials, no secret, no `httpfs` secret, and **never `SUPPORT_NESTED_NAMESPACES`** — against a static tree that option loops forever (Verified fact 2). Any exception propagates: **this function never swallows an attach failure.**
   - `read_joins(expected: dict) -> dict[str, int]` — `expected["joins"]`; `SystemExit` naming the key if absent.
   - `diff_joins(expected_joins: dict[str, int], observed: list[tuple[str, int]]) -> list[str]` — pure comparison, no network: one line per relation whose observed count differs, per observed relation with no expectation, and per expected relation not observed.
-  - `check_joins(con, group: str, *, expected: dict, alias: str = "hydro", root: str | None = None) -> list[str]` — calls `attach`, then for each relation of `relations.group(group)` runs `relations.exists_sql(rel, table_ref=lambda n: f"{alias}.{layout.table_id(n)}")`, prints one line per relation with the count, the expectation and `OK`/`MISMATCH`, and returns `diff_joins(...)`. If the attach raises, it returns **one failure line naming the group and the URI**; it does not return an empty list.
+  - `check_joins(con, group: str, *, expected: dict, alias: str = "hydro", root: str | None = None) -> tuple[list[str], int]` — calls `attach`, then for each relation of `relations.group(group)` runs `relations.exists_sql(rel, table_ref=lambda n: f"{alias}.{layout.table_id(n)}")`, prints one line per relation with the count, the expectation and `OK`/`MISMATCH`, and returns `(diff_joins(...), checked)` — `checked` being how many relations were attempted, so a caller can report coverage. If the attach raises, it returns **one failure line naming the group and the URI**, and `0` checked; it does not return an empty list. Having checked zero relations is itself a failure line naming the group.
   - `main(argv)` gains `--joins [GROUP]` (default every group where `layout.has_rest_catalog(group)` is true — today that is `hydrography` alone; defaulting to "every group with a namespace" would include `standalone`, which has no block in `relations.json`, and `relations.group("standalone")` would exit) and `--local-root URL` (so the rehearsal can run the same checks against `http://127.0.0.1:<port>`). With `--joins` and no table names it runs only the joins; with neither it runs the per-table checks as today. Exit 1 if anything failed.
   - `scripts/expected.json` gains `"joins": {"<relation name>": <expected_matches>}` — 26 entries, seeded from `scripts/relations.json`'s `expected_matches` by a one-off call in Task 10 Step 4. `layout.update_expected` must not drop the key: it writes `data["tables"][name]` into the document it read, so it already preserves it; the test below pins that.
 
@@ -1492,10 +1492,11 @@ def test_a_failed_attach_is_a_failure_not_a_skip(monkeypatch):
     # Review Focus 3
     class Boom:
         def execute(self, sql): raise RuntimeError("HTTP 403")
-    failures = readback.check_joins(Boom(), "hydrography", expected=layout.read_expected())
+    failures, checked = readback.check_joins(Boom(), "hydrography", expected=layout.read_expected())
     assert len(failures) == 1
     assert "hydrography" in failures[0] and "iceberg-rest" in failures[0]
     assert "403" in failures[0]
+    assert checked == 0
 
 def test_every_relation_has_a_committed_expected_count():
     joins = readback.read_joins(layout.read_expected())
@@ -1842,20 +1843,21 @@ uv run --no-project --with "duckdb==2.0.1" --with fastavro python - <<'PY'
 import sys, duckdb
 sys.path.insert(0, "scripts"); import static_catalog, layout, readback
 base = "http://127.0.0.1:8205"
-with static_catalog.serve("hydrography", port=8205, root=base):
+rehearsal = static_catalog.rehearsal_dir("hydrography")
+with static_catalog.serve("hydrography", dest=rehearsal, port=8205, root=base):
     print("serving", base)
-    problems = static_catalog.verify_tree("hydrography", root=base)
+    problems = static_catalog.verify_tree("hydrography", dest=rehearsal, root=base)
     print("verify:", problems or "clean")
     con = duckdb.connect()
     con.execute("INSTALL iceberg; LOAD iceberg; LOAD spatial; LOAD httpfs;")
     # No explicit readback.attach here: check_joins attaches, and DuckDB refuses a
     # second ATTACH under the same alias — which check_joins would then report as an
     # attach failure (Review Focus 3) and the rehearsal would fail spuriously.
-    failures = readback.check_joins(con, "hydrography",
-                                    expected=layout.read_expected(), root=base)
+    failures, checked = readback.check_joins(con, "hydrography",
+                                             expected=layout.read_expected(), root=base)
     print(sorted(r[2] for r in con.execute("SHOW ALL TABLES").fetchall()))
-    print("joins:", failures or "all OK")
-    raise SystemExit(1 if problems or failures else 0)
+    print("joins:", failures or "all OK", f"({checked} relations checked)")
+    raise SystemExit(1 if problems or failures or checked != 26 else 0)
 PY
 ```
 
@@ -2090,7 +2092,7 @@ Expected: 15 table names and five rows. Paste both into the task's report — th
 node scripts/check-tables.mjs
 ```
 
-`scripts/check-tables.mjs` needs no change: it walks every directory that is not `build`, `scripts`, `docs`, `tests` or `node_modules` and reads each collection's own `iceberg:metadata_location`. Expected: `STATUS.md` with 28 rows, each `200`, CORS `*`, range `206`, current snapshot `matches`.
+`scripts/check-tables.mjs` needs no change: it walks every directory that does not start with `.` and is not `build`, `scripts` or `node_modules` (its skip list, near line 21 — `docs` and `tests` are walked, and simply hold no `collection.json`), and reads each collection's own `iceberg:metadata_location`. Expected: `STATUS.md` with 28 rows, each `200`, CORS `*`, range `206`, current snapshot `matches`.
 
 ```bash
 git add STATUS.md && git commit -m "chore: refresh STATUS.md with the hydrography tables"
