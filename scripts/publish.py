@@ -29,17 +29,24 @@ import json
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Iterable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import layout  # noqa: E402
+import static_catalog  # noqa: E402
 
 CONTENT_TYPES: dict[str, str] = {
     ".json": "application/json",
     ".avro": "application/octet-stream",
     ".parquet": "application/octet-stream",
     ".puffin": "application/octet-stream",
+    ".yaml": "application/yaml",
+    ".pmtiles": "application/vnd.pmtiles",
+    ".jpg": "image/jpeg",
+    ".png": "image/png",
+    ".md": "text/markdown",
 }
 
 # The Source Cooperative S3 proxy refuses a request carrying an unsigned
@@ -52,12 +59,52 @@ AWS_ENV: dict[str, str] = {
 
 _CHUNK = 1024 * 1024  # 1 MiB, so a 67 MB Parquet file never loads whole.
 
+# Measured during the colocated-layout migration (2026-12-09): the Source
+# Cooperative gateway answered "An error occurred (520) when calling the
+# UploadPart operation" on large files often enough that one table needed
+# five attempts. `_cp` is the one place every upload goes through, so it is
+# the one place that retries.
+UPLOAD_ATTEMPTS = 6
+UPLOAD_BACKOFF_SECONDS = 5
+
+
+def _sleep(seconds: float) -> None:
+    time.sleep(seconds)
+
 
 def content_type(path: Path | str) -> str:
     path = Path(path)
     if path.name == "version-hint.text":
         return "text/plain"
+    if path.suffix == "":
+        # The only extensionless objects this repository publishes are the
+        # static Iceberg REST catalog's responses, every one a JSON body.
+        return "application/json"
     return CONTENT_TYPES.get(path.suffix, "application/octet-stream")
+
+
+def _cp(path: Path, dest: str, content_type: str, *, dry_run: bool = False) -> None:
+    """Upload one file, retrying a failed attempt up to ``UPLOAD_ATTEMPTS`` times.
+
+    A re-upload of the same key is safe: every object here is written
+    whole, never appended to. Each caller composes its own destination and
+    content type and calls this; none shells out to ``aws`` itself, so the
+    retry covers every upload in this module.
+    """
+    print(f"upload {dest}{' (dry run)' if dry_run else ''}")
+    if dry_run:
+        return
+    argv = ["aws", "s3", "cp", str(path), dest, "--content-type", content_type]
+    env = _env()
+    for attempt in range(1, UPLOAD_ATTEMPTS + 1):
+        try:
+            subprocess.run(argv, check=True, env=env)
+            return
+        except subprocess.CalledProcessError:
+            if attempt == UPLOAD_ATTEMPTS:
+                raise
+            print(f"retry {attempt}/{UPLOAD_ATTEMPTS} {dest}")
+            _sleep(UPLOAD_BACKOFF_SECONDS * attempt)
 
 
 def _tier(path: Path, table_dir: Path) -> int:
@@ -89,20 +136,12 @@ def upload_files(
     paths: list[Path], *, table_dir: Path, prefix: str, dry_run: bool = False
 ) -> list[str]:
     ordered = upload_order(paths, table_dir)
-    env = _env()
     keys: list[str] = []
     for path in ordered:
         rel = path.relative_to(table_dir).as_posix()
         dest = f"{prefix}/{rel}"
         keys.append(dest)
-        print(f"upload {dest}{' (dry run)' if dry_run else ''}")
-        if dry_run:
-            continue
-        subprocess.run(
-            ["aws", "s3", "cp", str(path), dest, "--content-type", content_type(path)],
-            check=True,
-            env=env,
-        )
+        _cp(path, dest, content_type(path), dry_run=dry_run)
     return keys
 
 
@@ -136,28 +175,43 @@ def upload_table(name: str, *, dry_run: bool = False) -> list[str]:
     )
 
 
-def upload_stac(*, dry_run: bool = False) -> list[str]:
+def _upload_local(rel: str, *, root: str, dry_run: bool) -> str | None:
+    """Upload one STAC document under `layout.REPO`, by its path relative to it.
+
+    Returns ``None`` (and prints a ``skip`` line) rather than failing when
+    the file is not on disk: a group with no children has no catalog.json,
+    and (in the group-scoped form) a table whose collection has not yet
+    been built has no collection.json, either -- `build_catalog.py` already
+    agrees, by never writing one.
+    """
+    local = layout.REPO / rel
+    if not local.is_file():
+        print(f"skip {rel} (not built)")
+        return None
+    dest = f"{root}/{rel}"
+    _cp(local, dest, content_type(local), dry_run=dry_run)
+    return dest
+
+
+def upload_stac(*, group: str | None = None, dry_run: bool = False) -> list[str]:
     # Collections first, then each group's catalog.json, then the root
     # catalog.json last: for a moment after a group catalog goes up but
     # before the root does, the root must never already be pointing at it.
-    rels = [layout.collection_path(name) for name in layout.table_names()]
-    rels += [f"{group}/catalog.json" for group in layout.config()["groups"]]
+    # The same order holds when `group` scopes this to one group's own
+    # collections and catalog, for the same reason.
+    table_list = layout.tables_in_group(group) if group is not None else layout.table_names()
+    groups = [group] if group is not None else list(layout.config()["groups"])
+
+    rels = [layout.collection_path(name) for name in table_list]
+    rels += [f"{g}/catalog.json" for g in groups]
     rels.append("catalog.json")
-    env = _env()
+
     root = layout.s3_root()
     keys: list[str] = []
     for rel in rels:
-        local = layout.REPO / rel
-        dest = f"{root}/{rel}"
-        keys.append(dest)
-        print(f"upload {dest}{' (dry run)' if dry_run else ''}")
-        if dry_run:
-            continue
-        subprocess.run(
-            ["aws", "s3", "cp", str(local), dest, "--content-type", content_type(local)],
-            check=True,
-            env=env,
-        )
+        dest = _upload_local(rel, root=root, dry_run=dry_run)
+        if dest is not None:
+            keys.append(dest)
     return keys
 
 
@@ -167,6 +221,10 @@ def remote_objects(prefix: str) -> dict[str, tuple[int, str | None]]:
     A multipart upload's ETag is not an MD5 of the object; AWS marks it with
     a ``-<part-count>`` suffix, which is the only reliable signal available
     without re-uploading. Such an object compares by size only.
+
+    ``list-objects-v2`` returns at most 1,000 keys per call: a prefix with
+    more needs every page, chased by ``NextContinuationToken``, or the keys
+    past the first page would compare as missing remotely.
     """
     if not prefix.startswith("s3://"):
         raise ValueError(f"not an s3:// prefix: {prefix!r}")
@@ -176,21 +234,23 @@ def remote_objects(prefix: str) -> dict[str, tuple[int, str | None]]:
     # "tableau/". The trailing slash makes the match (and the slice below
     # that turns a key into a path relative to it) a directory boundary.
     list_prefix = key_prefix.rstrip("/") + "/"
-    result = subprocess.run(
-        ["aws", "s3api", "list-objects-v2", "--bucket", bucket, "--prefix", list_prefix],
-        check=True,
-        env=_env(),
-        capture_output=True,
-        text=True,
-    )
-    data = json.loads(result.stdout or "{}")
+    env = _env()
     objects: dict[str, tuple[int, str | None]] = {}
-    for obj in data.get("Contents", []):
-        rel = obj["Key"][len(list_prefix):]
-        etag = obj.get("ETag", "").strip('"')
-        md5 = None if "-" in etag else etag
-        objects[rel] = (obj["Size"], md5)
-    return objects
+    continuation: str | None = None
+    while True:
+        argv = ["aws", "s3api", "list-objects-v2", "--bucket", bucket, "--prefix", list_prefix]
+        if continuation:
+            argv += ["--starting-token", continuation]
+        result = subprocess.run(argv, check=True, env=env, capture_output=True, text=True)
+        data = json.loads(result.stdout or "{}")
+        for obj in data.get("Contents", []):
+            rel = obj["Key"][len(list_prefix):]
+            etag = obj.get("ETag", "").strip('"')
+            md5 = None if "-" in etag else etag
+            objects[rel] = (obj["Size"], md5)
+        continuation = data.get("NextContinuationToken")
+        if not continuation:
+            return objects
 
 
 def _md5(path: Path) -> str:
@@ -236,23 +296,135 @@ def compare_table(name: str) -> list[str]:
     return diffs
 
 
+def _catalog_key_map(group: str) -> dict[str, str]:
+    keys_path = layout.catalog_build_dir(group) / static_catalog.KEYS_FILE
+    if not keys_path.is_file():
+        raise SystemExit(
+            f"missing {keys_path}; render it first: "
+            f"python scripts/static_catalog.py --render {group}"
+        )
+    return json.loads(keys_path.read_text())
+
+
+def upload_catalog_tree(group: str, *, dry_run: bool = False) -> list[str]:
+    """Upload the group's rendered Iceberg REST catalog tree.
+
+    Order: each table's load-table response first, one per table in
+    `layout.tables_in_group(group)` order, then the list-tables response,
+    then the namespace, then the namespaces listing, then `v1/config` last
+    -- the reverse of the order a client reads them. A missing `v1/config`
+    fails an ATTACH loudly; a missing `v1/namespaces` is silently an empty
+    listing, so `v1/config` goes up last on purpose: a client that arrives
+    mid-upload fails instead of seeing a catalog with no tables in it.
+    """
+    build_dir = layout.catalog_build_dir(group)
+    key_map = _catalog_key_map(group)
+
+    all_keys = static_catalog.keys(group, layout.tables_in_group(group))
+    listing_keys, table_keys = all_keys[:4], all_keys[4:]
+    order = table_keys + list(reversed(listing_keys))
+
+    prefix = layout.catalog_prefix(group)
+    keys: list[str] = []
+    for key in order:
+        local = build_dir / key_map[key]
+        dest = f"{prefix}/{key}"
+        _cp(local, dest, "application/json", dry_run=dry_run)
+        keys.append(dest)
+    return keys
+
+
+def upload_group_extras(group: str, *, dry_run: bool = False) -> list[str]:
+    """Upload the group's semantic model and, for each spatial table, its tiles.
+
+    Any of these not present on disk is skipped (one `skip` line each)
+    rather than failing: tiles are generated separately from the tables
+    themselves and may not exist yet.
+    """
+    root = layout.s3_root()
+    keys: list[str] = []
+
+    rel = layout.semantic_model_path(group)
+    dest = _upload_local(rel, root=root, dry_run=dry_run)
+    if dest is not None:
+        keys.append(dest)
+
+    for name in layout.tables_in_group(group):
+        if not layout.is_spatial(name):
+            continue
+        for kind in ("pmtiles", "style", "thumbnail"):
+            rel = layout.tiles_path(name, kind)
+            dest = _upload_local(rel, root=root, dry_run=dry_run)
+            if dest is not None:
+                keys.append(dest)
+
+    return keys
+
+
+def compare_catalog_tree(group: str) -> list[str]:
+    """One line per difference between the rendered tree and what is published.
+
+    Unlike `compare_table`, an extra remote key under this prefix IS a
+    difference: a stale load-table response for a table that no longer
+    exists in the group would still be served to a client.
+    """
+    build_dir = layout.catalog_build_dir(group)
+    key_map = _catalog_key_map(group)
+    prefix = layout.catalog_prefix(group)
+    remote = remote_objects(prefix)
+
+    diffs: list[str] = []
+    for key in sorted(key_map):
+        local = build_dir / key_map[key]
+        if key not in remote:
+            diffs.append(f"{key}: missing remotely")
+            continue
+        size, _ = remote[key]
+        local_size = local.stat().st_size
+        if local_size != size:
+            diffs.append(f"{key}: size differs (local {local_size}, remote {size})")
+
+    for key in sorted(set(remote) - set(key_map)):
+        diffs.append(f"{key}: extra remote object (not part of this group's rendered tree)")
+
+    return diffs
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--table", metavar="NAME", help="one table, by name")
     ap.add_argument("--all", action="store_true", help="every table in tables.json")
-    ap.add_argument("--stac", action="store_true", help="catalog.json and every collection.json")
+    ap.add_argument(
+        "--stac",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="GROUP",
+        help="catalog.json and every collection.json (optionally scoped to one group)",
+    )
+    ap.add_argument("--catalog", metavar="GROUP", help="the group's rendered Iceberg REST catalog tree")
+    ap.add_argument("--extras", metavar="GROUP", help="the group's semantic model and tiles")
     ap.add_argument("--compare", action="store_true", help="compare instead of uploading")
     ap.add_argument("--dry-run", action="store_true", help="print what would upload")
     args = ap.parse_args(argv)
 
-    if not (args.table or args.all or args.stac):
-        ap.error("pass one of --table, --all or --stac")
+    if not (args.table or args.all or args.stac is not None or args.catalog or args.extras):
+        ap.error("pass one of --table, --all, --stac, --catalog or --extras")
 
     names = [args.table] if args.table else (layout.table_names() if args.all else [])
 
     if args.compare:
+        if args.catalog:
+            diffs = compare_catalog_tree(args.catalog)
+            if diffs:
+                print(f"{args.catalog}: {len(diffs)} difference(s)")
+                for line in diffs:
+                    print(f"  {line}")
+                return 1
+            print(f"{args.catalog}: matches")
+            return 0
         if not names:
-            ap.error("--compare needs --table or --all")
+            ap.error("--compare needs --table, --all or --catalog")
         failed = False
         total_files = 0
         for name in names:
@@ -272,8 +444,14 @@ def main(argv: list[str] | None = None) -> int:
     for name in names:
         keys = upload_table(name, dry_run=args.dry_run)
         print(f"{name}: {len(keys)} file(s)")
-    if args.stac:
-        keys = upload_stac(dry_run=args.dry_run)
+    if args.catalog:
+        keys = upload_catalog_tree(args.catalog, dry_run=args.dry_run)
+        print(f"catalog: {len(keys)} file(s)")
+    if args.extras:
+        keys = upload_group_extras(args.extras, dry_run=args.dry_run)
+        print(f"extras: {len(keys)} file(s)")
+    if args.stac is not None:
+        keys = upload_stac(group=(args.stac or None), dry_run=args.dry_run)
         print(f"stac: {len(keys)} file(s)")
     return 0
 
