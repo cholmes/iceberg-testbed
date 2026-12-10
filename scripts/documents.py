@@ -449,7 +449,7 @@ def default_quickstart(name: str, doc: dict) -> Example:
     # current metadata, and DuckDB follows it.
     target = (
         layout.table_location(name)
-        if layout.entry(name).get("live")
+        if layout.is_live(name)
         else doc["iceberg:metadata_location"]
     )
     code = (
@@ -749,17 +749,49 @@ def provenance_section(name: str, doc: dict) -> list[str]:
         + "; the collection's own `description` states the writer, the dropped and "
         "cast columns and the file layout."
     )
-    out.append(
-        f"The table is `{doc['iceberg:table_id']}`, Iceberg format version "
-        f"{doc['iceberg:format_version']}, current snapshot "
-        f"`{doc['iceberg:current_snapshot_id']}`."
-    )
+    # The current snapshot of a live table is the scheduled append's to name,
+    # not this generator's: it changes on every run, and this document is not
+    # rewritten when it does.
+    if layout.is_live(name):
+        out.append(
+            f"The table is `{doc['iceberg:table_id']}`, Iceberg format version "
+            f"{doc['iceberg:format_version']}; `version-hint.text` beside its metadata "
+            "names the snapshot that is current now, and the collection JSON beside "
+            "this document names the one the last append left."
+        )
+    else:
+        out.append(
+            f"The table is `{doc['iceberg:table_id']}`, Iceberg format version "
+            f"{doc['iceberg:format_version']}, current snapshot "
+            f"`{doc['iceberg:current_snapshot_id']}`."
+        )
     return out
 
 
 def read_it_section(name: str, doc: dict) -> list[str]:
-    """How to open this table, which differs between the two groups."""
+    """How to open this table, which differs between the two groups.
+
+    A live table is named by its directory rather than by a metadata file. The
+    scheduled append publishes a new `vN.metadata.json` on every run and
+    rewrites only its own collection.json, so a document naming that file would
+    be pointing at the previous snapshot within the hour. The directory does
+    not move, and `version-hint.text` beside the metadata names whatever is
+    current -- which is the way the quirks in the agent guide already tell a
+    reader to open this one.
+    """
     group = layout.group_of(name)
+    if layout.is_live(name):
+        return [
+            "There is no catalog server over this table, and no metadata file worth "
+            "naming here: a scheduled job publishes a new one on every run. A reader "
+            "hands " + link("the table's directory", layout.table_location(name))
+            + " to DuckDB's `iceberg_scan()`, which follows the `version-hint.text` "
+            "beside the metadata to the current snapshot. A client that insists on a "
+            "metadata location -- PyIceberg's `StaticTable`, for one -- should read "
+            "that hint first, or take `iceberg:metadata_location` from the collection "
+            "JSON beside this document, which the same job keeps current. No "
+            "credential is involved."
+        ]
     metadata = doc["iceberg:metadata_location"]
     if layout.has_rest_catalog(group):
         return [
@@ -852,11 +884,24 @@ def collection_readme(name: str) -> str:
     lede = text.get("lede")
     if lede:
         out += [lede.strip(), ""]
-    facts = [f"{thousands(doc['table:row_count'])} rows."]
+    # A live table's row count, extent and snapshot commit time all move with
+    # an append this generator never sees, so the fact line says what kind of
+    # table it is and sends the reader to the JSON the append keeps current
+    # instead of printing numbers that are wrong by the next morning.
+    live = layout.is_live(name)
+    if live:
+        facts = [
+            "Small enough to scan whole, and bigger after every run of its job: "
+            "the row count, the snapshot list and the temporal extent are in "
+            + link("the collection JSON", "collection.json")
+            + " beside this document, as of the last append."
+        ]
+    else:
+        facts = [f"{thousands(doc['table:row_count'])} rows."]
     creator = creator_sentence(doc)
     if creator:
         facts.append(creator)
-    vintage = text.get("vintage") or vintage_sentence(doc)
+    vintage = text.get("vintage") or (None if live else vintage_sentence(doc))
     if vintage:
         facts.append(vintage.strip())
     out += [" ".join(facts), ""]
@@ -996,7 +1041,15 @@ def children_table(doc: dict, base: str) -> list[str]:
 
 
 def summary_cell(directory: str) -> str:
-    """A child's one measured number: rows for a collection, children for a catalog."""
+    """A child's one measured number: rows for a collection, children for a catalog.
+
+    A live table gets a phrase instead. Its row count moves with an append this
+    generator never runs, so a number here would be stale in the parent's
+    README while the child's own JSON beside it was right.
+    """
+    name = directory.rsplit("/", 1)[-1]
+    if name in layout.table_names() and layout.is_live(name):
+        return "grows with each run of its job"
     path = f"{directory}/collection.json"
     if (layout.REPO / path).exists():
         return thousands(stac(path)["table:row_count"]) + " rows"

@@ -86,6 +86,22 @@ def is_spatial(name: str, cfg: dict | None = None) -> bool:
     return not entry(name, cfg).get("no_geometry", False)
 
 
+def is_live(name: str, cfg: dict | None = None) -> bool:
+    """Whether a scheduled job rewrites this table's collection between builds.
+
+    The `live` block in `scripts/tables.json` is the catalog's one statement
+    that `scripts/append_live.py` owns a table: it appends a snapshot, rewrites
+    that collection.json and `scripts/expected.json`, uploads the collection,
+    and touches nothing else. Everything that must not state a fact only that
+    job changes asks this one question rather than keeping its own list:
+    `root_description` and the TABLES.md row in `build_catalog.py`, and the
+    generated documents in `documents.py`. `newest_updated` reads the same flag
+    off the summary it is handed, having no table name to ask about.
+    """
+    cfg = cfg or config()
+    return bool(entry(name, cfg).get("live"))
+
+
 def geometry_column(name: str, cfg: dict | None = None) -> str | None:
     cfg = cfg or config()
     if not is_spatial(name, cfg):

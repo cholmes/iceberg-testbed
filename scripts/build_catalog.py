@@ -1518,6 +1518,58 @@ def live_summary(entry: dict, doc: dict) -> dict:
     }
 
 
+#: What a TABLES.md cell says in place of a count only the daily append moves.
+GROWS = "grows"
+
+
+def tables_row(summary: dict) -> str:
+    """One TABLES.md row.
+
+    A live table's row count and snapshot count are not stated here.
+    `scripts/append_live.py` appends a snapshot most days without ever running
+    this generator, so either number would be wrong from that append until the
+    next human rebuild -- the same reason `newest_updated` and
+    `root_description` leave a live table out, and TABLES.md has no check to
+    catch it going stale. The two cells say the table grows instead, and the
+    note under the table says where the current numbers are.
+    """
+    live = layout.is_live(summary["name"])
+    # A live table has no local build to measure either, so those cells are
+    # empty rather than a stale or invented number.
+    files = "—" if summary["data_files"] is None else str(summary["data_files"])
+    groups = "—" if summary["row_groups"] is None else str(summary["row_groups"])
+    size = "—" if summary["table_bytes"] is None else mb(summary["table_bytes"])
+    rows = GROWS if live else f"{summary['rows']:,}"
+    snaps = GROWS if live else ("—" if summary["snapshots"] is None else str(summary["snapshots"]))
+    return (
+        f"| [`{summary['name']}`]({summary['group']}/{summary['name']}/collection.json) | "
+        f"{summary['group']} | {rows} | {files} | {groups} | {size} | {summary['crs'] or '—'} | "
+        f"{', '.join(summary['geometry_types']) or '—'} | {snaps} | {', '.join(summary['keywords'])} |"
+    )
+
+
+def tables_markdown(summaries: list[dict], stamp: str) -> str:
+    """The whole of TABLES.md: the facts table the repository README links to."""
+    lines = [
+        "| Table | Group | Rows | Data files | Row groups | Size | CRS | Geometry | Snapshots | What it tests |",
+        "| ----- | ----- | ---: | ---------: | ---------: | ---: | --- | -------- | --------: | ------------- |",
+        *(tables_row(s) for s in summaries),
+    ]
+    live = [s["name"] for s in summaries if layout.is_live(s["name"])]
+    if live:
+        lines += [
+            "",
+            f"A `{GROWS}` cell is a table a scheduled job appends to, outside any run of "
+            "this generator: " + ", ".join(f"`{n}`" for n in live) + ". Its row count and "
+            "its snapshot list are in its own `collection.json`, which that job rewrites "
+            "and republishes on every run.",
+        ]
+    return (
+        f"# Tables\n\nMeasured from the tables as written, {stamp}. "
+        "Rebuild with `scripts/build_catalog.py`.\n\n" + "\n".join(lines) + "\n"
+    )
+
+
 def _keep_unmeasurable(assets: dict, committed: dict) -> dict:
     """Committed file metadata an unmeasurable rebuild would otherwise drop.
 
@@ -1738,7 +1790,7 @@ def root_description(summaries: list[dict], children: dict[str, list]) -> str:
     merely unlikely; the live table's growth is named in its own clause
     instead of being folded into a number that would go stale under it.
     """
-    built = [s for s in summaries if not layout.entry(s["name"]).get("live")]
+    built = [s for s in summaries if not layout.is_live(s["name"])]
     total_rows = sum(s["rows"] for s in built)
     row_counts = [s["rows"] for s in summaries] or [0]
     no_geometry = sum(1 for s in summaries if not layout.is_spatial(s["name"]))
@@ -2027,25 +2079,8 @@ def main() -> None:
         },
     )
 
-    lines = [
-        "| Table | Group | Rows | Data files | Row groups | Size | CRS | Geometry | Snapshots | What it tests |",
-        "| ----- | ----- | ---: | ---------: | ---------: | ---: | --- | -------- | --------: | ------------- |",
-    ]
-    for s in summaries:
-        # A live table has no local build to measure, so those cells are empty
-        # rather than a stale or invented number.
-        files = "—" if s["data_files"] is None else str(s["data_files"])
-        groups = "—" if s["row_groups"] is None else str(s["row_groups"])
-        size = "—" if s["table_bytes"] is None else mb(s["table_bytes"])
-        snaps = "—" if s["snapshots"] is None else str(s["snapshots"])
-        lines.append(
-            f"| [`{s['name']}`]({s['group']}/{s['name']}/collection.json) | {s['group']} | {s['rows']:,} | {files} | "
-            f"{groups} | {size} | {s['crs'] or '—'} | {', '.join(s['geometry_types']) or '—'} | {snaps} | {', '.join(s['keywords'])} |"
-        )
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    (HERE / "TABLES.md").write_text(
-        f"# Tables\n\nMeasured from the tables as written, {stamp}. Rebuild with `scripts/build_catalog.py`.\n\n" + "\n".join(lines) + "\n"
-    )
+    (HERE / "TABLES.md").write_text(tables_markdown(summaries, stamp))
     write_json(HERE / "build" / "summary.json", summaries)
 
     # The 62 README.md and AGENTS.md files, written from the documents above

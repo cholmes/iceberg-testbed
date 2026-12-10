@@ -693,7 +693,8 @@
       },
       "quality": {
         "codes": {
-          "nrt": 953577
+          "nrt": "near-real-time, which every row of this table is",
+          "sp": "science-quality; no row here carries it, because this table never rewrites a file it has published"
         },
         "description": "`sp` for science-quality, `nrt` for near-real-time. Every row in this live window is `nrt`. NRT rows are published within hours and are later replaced by SP rows, roughly three to four months behind. NRT geolocation is less accurate and NRT rows carry no `type`. Filter on this column whenever consistency matters more than freshness.",
         "note": " This table is read from the mirror's rolling 7-day live.parquet window (not the year archive), and only grows by one appended snapshot per scheduled run.",
@@ -701,10 +702,11 @@
       },
       "satellite": {
         "codes": {
-          "Aqua": 49081,
-          "NOAA-20": 457859,
-          "NOAA-21": 436525,
-          "Terra": 10112
+          "Aqua": "NASA Aqua, carrying MODIS",
+          "NOAA-20": "NOAA-20, carrying VIIRS",
+          "NOAA-21": "NOAA-21, carrying VIIRS",
+          "Suomi-NPP": "Suomi-NPP, carrying VIIRS",
+          "Terra": "NASA Terra, carrying MODIS"
         },
         "description": "Platform name: Terra, Aqua, Suomi-NPP, NOAA-20 or NOAA-21. Which of them appear depends on the window the live table holds; as published it carries all but Suomi-NPP. Expanded here from the short codes FIRMS publishes. Each platform has its own overpass times, which is what makes detection counts a function of how many satellites were flying that year as much as of how much burned.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json"
@@ -716,10 +718,11 @@
       },
       "sensor": {
         "codes": {
-          "MODIS (satellite=Aqua)": 49081,
-          "MODIS (satellite=Terra)": 10112,
-          "VIIRS_NOAA20 (satellite=NOAA-20)": 457859,
-          "VIIRS_NOAA21 (satellite=NOAA-21)": 436525
+          "MODIS (satellite=Aqua)": "MODIS on Aqua, 1 km",
+          "MODIS (satellite=Terra)": "MODIS on Terra, 1 km",
+          "VIIRS_NOAA20 (satellite=NOAA-20)": "VIIRS on NOAA-20, 375 m",
+          "VIIRS_NOAA21 (satellite=NOAA-21)": "VIIRS on NOAA-21, 375 m",
+          "VIIRS_SNPP (satellite=Suomi-NPP)": "VIIRS on Suomi-NPP, 375 m"
         },
         "description": "MODIS, VIIRS_SNPP, VIIRS_NOAA20 or VIIRS_NOAA21, of which the live window as published carries all but VIIRS_SNPP. The single most important grouping column: resolution, confidence encoding and the brightness columns all differ by sensor, so a query that mixes them without saying so is usually wrong. MODIS runs from November 2000, VIIRS from January 2012. See the [MODIS](https://www.earthdata.nasa.gov/data/instruments/modis) and [VIIRS](https://www.earthdata.nasa.gov/data/instruments/viirs) instrument pages.",
         "source": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json"

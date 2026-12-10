@@ -1322,6 +1322,52 @@ def test_the_roots_row_total_is_unchanged_with_no_live_table():
     assert "209 rows" in text
 
 
+def _tables_summary(name, **over):
+    base = {
+        "name": name,
+        "group": layout.group_of(name),
+        "rows": 87,
+        "data_files": 1,
+        "row_groups": 1,
+        "table_bytes": 1_000_000,
+        "crs": "OGC:CRS84",
+        "geometry_types": ["point"],
+        "snapshots": 1,
+        "keywords": ["points"],
+    }
+    return {**base, **over}
+
+
+def test_the_tables_row_of_a_live_table_states_no_count():
+    """TABLES.md is written by this generator alone and has no check to catch
+    it going stale, so the one table a scheduled job appends to must not state
+    a row or snapshot count there -- the same rule as `newest_updated` and
+    `root_description`, applied to the row.
+    """
+    live = next(n for n in layout.table_names() if layout.is_live(n))
+    row = build_catalog.tables_row(_tables_summary(live, rows=1_032_150, snapshots=3))
+    assert "1,032,150" not in row
+    assert "| 3 |" not in row
+    assert row.count(f"| {build_catalog.GROWS} |") == 2
+
+    static = build_catalog.tables_row(_tables_summary("ch-aerodromes"))
+    assert "| 87 |" in static
+    assert build_catalog.GROWS not in static
+
+
+def test_tables_markdown_says_where_a_growing_table_s_numbers_are():
+    live = next(n for n in layout.table_names() if layout.is_live(n))
+    text = build_catalog.tables_markdown(
+        [_tables_summary("ch-aerodromes"), _tables_summary(live)], "2026-12-10"
+    )
+    assert f"A `{build_catalog.GROWS}` cell" in text
+    assert f"`{live}`" in text
+    assert "collection.json`, which that job rewrites" in text
+
+    only_static = build_catalog.tables_markdown([_tables_summary("ch-aerodromes")], "2026-12-10")
+    assert build_catalog.GROWS not in only_static
+
+
 # --- Final review item 6: the invalid geometries the source has ------------
 
 def _sidecar(tmp_path, name, snapshots, current="1"):

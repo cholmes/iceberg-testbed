@@ -99,6 +99,10 @@ def test_a_collection_readme_states_its_row_count_once(rendered):
     prose: the concision area penalises a document that repeats the JSON's
     own numbers. A sourced column description may cite it again, because
     there it is the denominator of a measurement.
+
+    A live table is the exception and states no count at all: the daily append
+    moves it, and the document is not rewritten when it does. It says where the
+    current count is instead.
     """
     for name in layout.table_names():
         text = rendered[f"{layout.collection_dir(name)}/README.md"]
@@ -107,7 +111,11 @@ def test_a_collection_readme_states_its_row_count_once(rendered):
             if not line.startswith("Returns ")
         )
         count = f"{documents.collection(name)['table:row_count']:,}"
-        assert prose.count(f"{count} rows") == 1, name
+        if layout.is_live(name):
+            assert count not in text, name
+            assert "the row count" in prose and "collection JSON" in prose, name
+        else:
+            assert prose.count(f"{count} rows") == 1, name
 
 
 def test_an_agents_guide_does_not_repeat_the_row_count_or_the_licence(rendered):
@@ -465,3 +473,116 @@ def test_the_summary_json_is_not_what_the_documents_measure():
         assert doc["table:row_count"] == json.loads(
             (layout.REPO / layout.collection_path(name)).read_text()
         )["table:row_count"]
+
+
+# ------------------------------- the daily append and the generated documents
+
+#: Facts a later append would carry, all different from the committed ones and
+#: none of them real: the point is that no document may notice.
+LATER_APPEND = {
+    "current_snapshot_id": "4071200978577329711",
+    "total_rows": 1_234_567,
+    "rows_appended": 202_417,
+    "snapshots": 4,
+    "newest_row_time": "2026-12-10T18:12:00Z",
+    "snapshot_updated": "2026-12-10T19:31:04Z",
+    "appended_at": "2026-12-10T19:31:05Z",
+    "metadata_file_meta": {"file:size": 7913, "file:checksum": "1220deadbeef"},
+}
+
+
+def test_an_append_restates_the_live_collection_and_no_document(tmp_path, monkeypatch):
+    """The defect this guards against: `scripts/append_live.py` rewrites and
+    uploads one document a day, the live table's own collection.json, and
+    nothing else. Any generated document or TABLES.md row that stated a fact
+    that append moves -- the snapshot id, the metadata version, the row count,
+    the extent -- was therefore wrong from the append until the next human
+    rebuild, and turned the "Documents regenerate identically" check red on the
+    very push the job makes.
+
+    So: take the committed tree, run the job's own `update_collection()` with
+    the facts of a later snapshot, and regenerate. The live collection.json
+    must change; nothing else may.
+    """
+    import shutil
+
+    import append_live
+    import build_catalog
+
+    live = [n for n in layout.table_names() if layout.is_live(n)]
+    assert live, "no live table in this catalog; this test is pointless"
+    name = live[0]
+    path = layout.collection_path(name)
+    committed = json.loads((layout.REPO / path).read_text())
+
+    def every_document():
+        return {
+            f"{p}/{doc}" if p else doc: text
+            for p, _ in documents.levels()
+            for doc, text in documents.render(p).items()
+        }
+
+    before = every_document()
+    before_row = build_catalog.tables_row(
+        build_catalog.live_summary(layout.entry(name), committed)
+    )
+    assert before_row in (layout.REPO / "TABLES.md").read_text(), (
+        "the committed TABLES.md is not the row this generator writes"
+    )
+
+    # The append, by the function the workflow calls, in a tree of its own.
+    (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(layout.REPO / path, tmp_path / path)
+    monkeypatch.setattr(append_live, "REPO", tmp_path)
+    written = append_live.update_collection(
+        name,
+        f"{layout.table_location(name)}/metadata/v4.metadata.json",
+        LATER_APPEND,
+    )
+    appended = json.loads(written.read_text())
+    assert appended != committed, "the simulated append changed nothing"
+    assert appended["iceberg:current_snapshot_id"] == LATER_APPEND["current_snapshot_id"]
+    assert appended["table:row_count"] == LATER_APPEND["total_rows"]
+
+    # Regenerate with that document in place of the committed one.
+    real_stac = documents.stac.__wrapped__
+    monkeypatch.setattr(
+        documents,
+        "stac",
+        lambda p: appended if p == path else real_stac(p),
+    )
+    documents.catalog_measures.cache_clear()
+    try:
+        after = every_document()
+        after_row = build_catalog.tables_row(
+            build_catalog.live_summary(layout.entry(name), appended)
+        )
+    finally:
+        documents.catalog_measures.cache_clear()
+
+    changed = sorted(p for p in before if before[p] != after[p])
+    assert changed == [], f"an append staled these documents: {changed}"
+    assert after_row == before_row, "an append staled the TABLES.md row"
+
+
+def test_no_document_states_a_fact_only_the_daily_append_moves(rendered):
+    """The step-3 grep, as a test: the live table's current snapshot id, its
+    metadata file, its row count and the end of its extent appear in its own
+    collection.json and in `scripts/expected.json`, and in no document.
+    """
+    for name in layout.table_names():
+        if not layout.is_live(name):
+            continue
+        doc = documents.collection(name)
+        interval = doc["extent"]["temporal"]["interval"][0]
+        moving = [
+            str(doc["iceberg:current_snapshot_id"]),
+            doc["iceberg:metadata_location"],
+            f"{doc['table:row_count']:,}",
+            str(doc["table:row_count"]),
+            interval[1],
+            doc["assets"]["iceberg"]["href"],
+        ]
+        for path, text in rendered.items():
+            for value in moving:
+                assert value not in text, (path, value)
