@@ -1683,7 +1683,7 @@
         "2"
       ]
     ],
-    "seconds": 4.62,
+    "seconds": 5.2,
     "stated": "Returns 1 row; the first is quality = nrt, detections = 281201, type_attributed = 0, version_strings = 2."
   },
   "standalone/firms-detections-live|AGENTS.md|seed-snapshot-days": {
@@ -1707,7 +1707,7 @@
         "105046"
       ]
     ],
-    "seconds": 4.93,
+    "seconds": 4.89,
     "stated": "Returns 3 rows; the first is acq_date = 2026-11-19, detections = 85309."
   },
   "standalone/firms-detections-live|README.md|first-rows": {
@@ -1735,7 +1735,7 @@
         "VIIRS_NOAA20"
       ]
     ],
-    "seconds": 6.31,
+    "seconds": 7.89,
     "stated": "Returns 3 rows; the first is acq_datetime = 2026-11-20 04:53:00, acq_date = 2026-11-20, sensor = VIIRS_NOAA21."
   },
   "standalone/gem-oil-ngl-pipelines|AGENTS.md|boolean-and-date": {
