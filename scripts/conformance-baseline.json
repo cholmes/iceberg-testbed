@@ -1,0 +1,59 @@
+{
+  "comment": [
+    "The findings this catalog knowingly carries, reviewed one by one, with the",
+    "reason each is accepted. `scripts/check_conformance.py` compares a rashid",
+    "run against this file: a rule not listed here fails the check, and so does",
+    "a listed rule whose count rises. A count that FALLS is not a failure -- it",
+    "is reported as a baseline to lower, so a fix lands without touching CI.",
+    "",
+    "Do not add a rule here to make a red check green. A waiver is a statement",
+    "that the rule does not apply to this catalog, and it needs the reason",
+    "written beside it. If the rule does apply, fix the catalog."
+  ],
+  "rashid": {
+    "version": "0.4.0",
+    "applied_profile": "v0.3.0",
+    "arguments": [
+      "--json",
+      "--all",
+      "--no-data",
+      "--no-live"
+    ],
+    "why_these_arguments": [
+      "--no-data: the asset bytes are Iceberg tables, PMTiles and thumbnails that",
+      "are not in git and run to many gigabytes. A check that downloaded them",
+      "could not run on a pull request.",
+      "--no-live: the hosting probes need the network. Keeping them out is what",
+      "makes this check safe and repeatable on a fork, where no run should depend",
+      "on data.source.coop being reachable. The scheduled workflow probes the",
+      "published catalog instead."
+    ]
+  },
+  "measured": "2026-12-09",
+  "accepted": [
+    {
+      "rule_id": "PTL-AST-009",
+      "severity": "error",
+      "count": 24,
+      "reason": "The rule wants each PMTiles asset to reference its collection's GeoParquet. These collections hold Apache Iceberg tables by design, not GeoParquet, so there is no GeoParquet for the tiles to reference. This is the deliberate waiver that follows from the catalog's format choice, and it clears only if the rule learns about Iceberg."
+    },
+    {
+      "rule_id": "PTL-AST-003",
+      "severity": "warning",
+      "count": 2,
+      "reason": "Two assets are self-references that the rule asks to carry file metadata. The bytes are upstream PMTiles too large to hash here, so size and checksum cannot be recorded honestly. A measured value is preferred to a guessed one, and a guessed one is what filling these in would be. This was 8 until the six collections whose borrowed visuals showed other data were given tiles of their own, whose bytes this repository hosts and measures."
+    },
+    {
+      "rule_id": "PTL-PRO-002",
+      "severity": "info",
+      "count": 15,
+      "reason": "Fifteen mirrored collections do not link an upstream STAC with rel:'canonical'. Their sources are USGS geodatabases and similar file downloads that publish no STAC to link. The `via` link names the specific upstream page instead."
+    },
+    {
+      "rule_id": "PTL-EXT-002",
+      "severity": "info",
+      "count": 1,
+      "reason": "The OSI semantic-model extension is not pinned by the Portolan extension registry, so the objects declaring it were not validated against its schema. Validating it would need --schema-allow-network, which would make this check depend on a third-party host being up."
+    }
+  ]
+}

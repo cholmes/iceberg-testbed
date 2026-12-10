@@ -1,0 +1,127 @@
+# Authored content for hydrography/wbd-hu2.
+
+lede: >
+  The coarsest level of the national watershed hierarchy,
+  limited to the regions that region 18's downloads touch.
+
+world: >
+  The Watershed Boundary Dataset splits the United States into nested
+  drainage areas, each with a hydrologic unit code. Two digits is a region.
+  This table holds the three a query over region 18 can run into: region 18
+  itself (California), plus 16 (Great Basin) and 17 (Pacific Northwest),
+  which the HU4 geodatabases carry across the boundary.
+
+
+  Nothing joins to this table by identifier from the NHDPlus side. It is
+  reached by taking the first two characters of any longer HUC, which is
+  what makes the whole hierarchy work: a HUC12 contains its HUC10 contains
+  its HUC8, all the way up, as string prefixes.
+
+limitations:
+  - >
+    The polygons are the whole regions, not the part inside California. The
+    Pacific Northwest polygon in this table is 836,517 square kilometres,
+    the figure the claim check below reads, and its drainage is the Columbia
+    basin rather than anything in region 18. An area sum over this table is
+    not the area of anything this catalog covers.
+  - >
+    Three rows is not a sample of the WBD. Use `wbd-hu8` or finer for any
+    summary that is meant to describe region 18.
+
+quirks:
+  - title: This is the only WBD level here with a populated GNIS_ID
+    text: >
+      All three rows carry a non-null, distinct `GNIS_ID`. Every row of
+      `wbd-hu4`, `wbd-hu6`, `wbd-hu8`, `wbd-hu10` and `wbd-hu12` in this
+      release has `GNIS_ID = NULL`, which is consistent with the WBD data
+      dictionary: it lists the field for the HU2, HU4 and HU8 classes only,
+      and records that it was removed from the WBD as of the 2.3 schema.
+      The claim check below is both halves.
+  - title: HUC2 is a string, not a number
+    text: >
+      `'18'`, not `18`. Every HUC in the WBD is a fixed-width zero-padded
+      string, and casting one to an integer loses the leading zero that the
+      region 01 through 09 codes depend on.
+
+quickstart:
+  - id: three-regions
+    title: The three regions and the states they cover
+    intro: >
+      Three rows. `States` is a comma-separated list, as the WBD publishes
+      it.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "HUC2", "Name", "States", round("AreaAcres") AS area_acres
+      FROM hydro.nhdplus_hr.wbd_hu2
+      ORDER BY "HUC2";
+
+recipes:
+  - id: climb-from-hu4
+    title: Climb the hierarchy from the subregions
+    intro: >
+      The prefix join that every WBD level uses, here from `wbd-hu4` up to
+      this table. The same shape works at any two adjacent levels.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT r."Name" AS region, count(*) AS subregions
+      FROM hydro.nhdplus_hr.wbd_hu4 s
+      JOIN hydro.nhdplus_hr.wbd_hu2 r ON SUBSTRING(s."HUC4", 1, 2) = r."HUC2"
+      GROUP BY 1
+      ORDER BY subregions DESC, 1;
+
+claims:
+  - about: >
+      All three rows carry a distinct GNIS_ID, and no row of the five finer
+      WBD levels carries one at all.
+    sql: |
+      WITH here AS (
+        SELECT count(*) AS rows_here,
+               count("GNIS_ID") AS with_id,
+               count(DISTINCT "GNIS_ID") AS distinct_ids
+        FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu2/table')
+      ), finer AS (
+        SELECT count("GNIS_ID") AS populated FROM (
+          SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu4/table')
+          UNION ALL SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu6/table')
+          UNION ALL SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu8/table')
+          UNION ALL SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu10/table')
+          UNION ALL SELECT "GNIS_ID" FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table')
+        )
+      )
+      SELECT * FROM here, finer
+      WHERE rows_here <> 3 OR with_id <> 3 OR distinct_ids <> 3 OR populated <> 0;
+  - about: The Pacific Northwest polygon's published area is 836,517 square kilometres.
+    sql: |
+      SELECT "HUC2", round("AreaSqKm") AS area_sq_km
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu2/table')
+      WHERE "HUC2" = '17' AND round("AreaSqKm") <> 836517;
+
+suggested_uses:
+  - >
+    Labelling a map by water resource region, and as the top of the
+    prefix hierarchy the finer levels nest inside.
+  - >
+    Testing a reader on a three-row table with very large multipolygons.
+
+inappropriate_uses:
+  - >
+    Treating the three rows as California. They are the three regions
+    region 18's downloads reach into.
+  - >
+    Computing area from the polygon. `AreaSqKm` is the published figure
+    and these coordinates are degrees.
+
+sources:
+  - title: "Watershed Boundary Dataset Data Dictionary"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary
+    note: Defines TNMID, the HUC columns, Name, States, AreaAcres and AreaSqKm.

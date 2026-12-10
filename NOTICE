@@ -1,0 +1,20 @@
+# Third-party material in this repository
+
+## logo.svg
+
+The logo is the Apache Iceberg mark, from the project's official logo
+(https://iceberg.apache.org, Apache-2.0). Apache Iceberg and its logo are
+trademarks of the Apache Software Foundation; this catalog is not an ASF
+project.
+
+The file was extracted from
+https://iceberg.apache.org/assets/images/Iceberg-logo.svg and cropped to the
+mark alone. It is published at the catalog root and linked from the root
+`catalog.json` with `rel: "icon"`.
+
+## The data
+
+Each table keeps the license of its source, recorded in its collection's
+`license` field and linked from it with `rel: "license"`. The metadata and
+scripts in this repository are CC0 1.0 (see LICENSE); the data they describe
+is not.

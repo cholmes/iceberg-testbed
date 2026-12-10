@@ -1,0 +1,142 @@
+# Authored content for hydrography/nhd-flowline.
+
+lede: >
+  Every mapped stream, river, canal, ditch and connector in hydrologic
+  region 18, as a line. This is the spine of the group: nine of the other
+  fourteen tables join to it, and the four that carry no geometry of their
+  own are only mappable through it.
+
+world: >
+  A flowline is one reach of moving water: the segment between two
+  confluences, or between a confluence and a lake outlet. Cut that way,
+  California's surface drainage comes to just under two million segments,
+  from the Sacramento below Shasta down to a ditch behind a field in the
+  Imperial Valley. The lines are not all natural. `FCode` separates a stream
+  or river from a canal or ditch, a pipeline, an artificial path drawn
+  through a lake to keep the network connected, and a connector drawn where
+  the water goes underground or the mapping stops. In a state that moves
+  much of its water through aqueducts, that distinction is the difference
+  between a watershed and a plumbing diagram, and a query that ignores it
+  gets both at once.
+
+
+  `LengthKM` is the reach's length as USGS computed it, and `ReachCode` is
+  its address: the first eight characters are the subbasin it drains, which
+  is how a flowline is summarised to a watershed without a spatial join.
+
+limitations:
+  - >
+    The M coordinate is gone. In the source, a flowline's M is the measure
+    along the reach, which is how NHD locates an event (a gauge, a dam, a
+    water-quality sample) on a line. DuckDB 2.0.1 cannot write it, so this
+    table cannot place an event by measure. `FromMeas` and `ToMeas` in the
+    value-added attributes are the reach's own measure endpoints and survive;
+    the per-vertex measures do not.
+  - >
+    `MainPath` is 0 on every row and `Enabled` is 1 on every row. Both are
+    legacy ArcGIS geometric-network fields. What NHDPlus HR actually uses for
+    the same purpose is `StreamOrde` and `Divergence` in
+    `nhdplus-flowline-vaa`.
+  - >
+    `VisibilityFilter` is 0 on 1,792,730 of the 1,943,065 rows, and 0 means
+    "not evaluated", not "always visible". Filtering on it drops most of the
+    network.
+  - >
+    71,538 flowlines have no row in `nhdplus-flowline-vaa` and none in
+    `nhdplus-eromma`, so stream order and modelled flow are missing for them.
+    115,730 have no catchment.
+
+quirks:
+  - title: Nothing here is unique except NHDPlusID
+    text: >
+      `Permanent_Identifier` is the NHD identifier and is unique in practice,
+      but `NHDPlusID` is the one this group's joins use and the one measured
+      unique over the table. `ReachCode` is not unique: several flowlines
+      share a reach.
+  - title: FCode and FType are two depths of the same classification
+    text: >
+      `FType` is the broad class (460 StreamRiver, 336 CanalDitch, 558
+      ArtificialPath, 334 Connector) and `FCode` refines it with the
+      attributes behind it. Join `FCode` to `nhd-fcode` rather than hard
+      coding either; the lookup is 122 rows and decodes every code used here.
+  - title: A flowline through a lake is drawn, not observed
+    text: >
+      `FType = 558` (ArtificialPath) is a line USGS drew through a waterbody
+      so the network stays connected. It has a length and a reach code, and
+      it is not a stream. `WBArea_Permanent_Identifier` names the waterbody
+      or area feature it runs through.
+
+quickstart:
+  - id: named-reaches
+    title: Five named reaches
+    intro: >
+      Ordered by the key, so every reader gets the same five rows: a `LIMIT`
+      with nothing to order by answers with whichever rows the parallel scan
+      finished first. Three columns and the key move; the geometry does not.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "GNIS_Name", "ReachCode", round("LengthKM", 3) AS length_km
+      FROM hydro.nhdplus_hr.nhd_flowline
+      WHERE "GNIS_Name" IS NOT NULL
+      ORDER BY "NHDPlusID"
+      LIMIT 5;
+
+recipes:
+  - id: decode-fcode
+    title: Decode the feature code
+    intro: >
+      `FCode` is an integer. `nhd-fcode` is the 122-row lookup that says what
+      each one is, and it is published here as a table so a client can join
+      rather than carry a copy of the domain.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT f."GNIS_Name", f."FCode", c."Description", round(f."LengthKM", 3) AS length_km
+      FROM hydro.nhdplus_hr.nhd_flowline f
+      JOIN hydro.nhdplus_hr.nhd_fcode c ON c."FCode" = f."FCode"
+      WHERE f."GNIS_Name" IS NOT NULL
+      ORDER BY f."NHDPlusID"
+      LIMIT 5;
+
+claims:
+  - about: >
+      NHDPlusID identifies a flowline: no two rows of this table share one.
+    sql: |
+      SELECT "NHDPlusID", count(*) AS rows_sharing_this_id
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table')
+      GROUP BY 1 HAVING count(*) > 1;
+
+suggested_uses:
+  - >
+    Drawing or tracing the stream network of California at full
+    resolution, and joining attributes to it by `NHDPlusID`.
+  - >
+    Testing a reader on a {nhd_flowline_rows} row table with a multilinestring
+    geometry column. Every geometry here passes `ST_IsValid`, unlike the
+    polygon tables in the group.
+
+inappropriate_uses:
+  - >
+    Measuring length from the geometry. Use `LengthKM`, which USGS
+    computed before the 2D forcing, or project first: these coordinates
+    are degrees.
+  - >
+    Placing an event by measure along a reach. The M coordinate did not
+    survive the conversion.
+
+sources:
+  - title: "NHD Data Dictionary: feature classes (NHDFlowline)"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes
+    note: Where Permanent_Identifier, ReachCode, LengthKM, FCode, FType and VPUID are defined.
+  - title: "NHD Data Dictionary: feature domains"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains
+    note: The Resolution, MainPath, VisibilityFilter and HydroFlowDirections domains.

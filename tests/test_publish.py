@@ -68,13 +68,24 @@ def _render_catalog_tree_fixture(repo: Path, group: str = "hydrography") -> dict
 
 def _touch_stac_tree(repo: Path, groups: list[str]) -> None:
     """Touch a `collection.json` per real table and a `catalog.json` per
-    group named in `groups`, plus the root `catalog.json`.
+    group named in `groups`, plus the root `catalog.json` -- and, beside each
+    of those, the README.md and AGENTS.md it links, plus the root's logo.
+
+    A published level without its documents is refused (`document_gaps`), so a
+    tree that stands in for the published one carries them.
     """
     for group in groups:
         for name in layout.tables_in_group(group):
             _touch(repo / layout.collection_path(name))
+            for doc in layout.DOCUMENTS:
+                _touch(repo / layout.collection_doc_path(name, doc))
         _touch(repo / f"{group}/catalog.json")
+        for doc in layout.DOCUMENTS:
+            _touch(repo / layout.group_doc_path(group, doc))
     _touch(repo / "catalog.json")
+    for doc in layout.DOCUMENTS:
+        _touch(repo / layout.root_doc_source(doc))
+    _touch(repo / layout.logo_path())
 
 
 def _touch_group_extras(repo: Path, group: str = "hydrography") -> None:
@@ -387,12 +398,25 @@ def test_upload_stac_uploads_collections_first_then_group_catalogs_then_the_root
     monkeypatch.setattr(
         layout,
         "config",
-        lambda path=None: {"groups": {"standalone": {"title": "Standalone tables"}}},
+        lambda path=None: {
+            "groups": {"standalone": {"title": "Standalone tables"}},
+            "tables": [{"name": "t1", "group": "standalone"}],
+        },
     )
 
-    _touch(tmp_path / "catalog.json")
-    _touch(tmp_path / "standalone" / "catalog.json")
-    _touch(tmp_path / "standalone" / "t1" / "collection.json")
+    for rel in (
+        "catalog.json",
+        "logo.svg",
+        f"{layout.ROOT_DOC_DIR}/README.md",
+        f"{layout.ROOT_DOC_DIR}/AGENTS.md",
+        "standalone/catalog.json",
+        "standalone/README.md",
+        "standalone/AGENTS.md",
+        "standalone/t1/collection.json",
+        "standalone/t1/README.md",
+        "standalone/t1/AGENTS.md",
+    ):
+        _touch(tmp_path / rel)
 
     calls = []
 
@@ -403,12 +427,169 @@ def test_upload_stac_uploads_collections_first_then_group_catalogs_then_the_root
     monkeypatch.setattr(publish.subprocess, "run", fake_run)
 
     keys = publish.upload_stac()
-    assert keys == [
+    assert [key for key in keys if key.endswith(".json")] == [
         "s3://bucket/root/standalone/t1/collection.json",
         "s3://bucket/root/standalone/catalog.json",
         "s3://bucket/root/catalog.json",
     ]
-    assert all("--content-type" in c and "application/json" in c for c in calls)
+    json_calls = [c for c in calls if c[3].endswith(".json")]
+    assert all("--content-type" in c and "application/json" in c for c in json_calls)
+
+
+def test_upload_stac_sends_each_level_s_documents_before_the_document_that_links_them(
+    tmp_path, monkeypatch
+):
+    """The profile requires README.md and AGENTS.md beside every catalog and
+    collection, and the root links its logo: all three are published, and each
+    arrives before the JSON document whose links name it.
+    """
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    monkeypatch.setattr(layout, "table_names", lambda cfg=None: ["t1"])
+    monkeypatch.setattr(
+        layout, "collection_path", lambda name, cfg=None: f"standalone/{name}/collection.json"
+    )
+    monkeypatch.setattr(layout, "s3_root", lambda cfg=None: "s3://bucket/root")
+    monkeypatch.setattr(
+        layout,
+        "config",
+        lambda path=None: {
+            "groups": {"standalone": {"title": "Standalone tables"}},
+            "tables": [{"name": "t1", "group": "standalone"}],
+        },
+    )
+    for rel in (
+        "catalog.json",
+        "catalog-root/README.md",
+        "catalog-root/AGENTS.md",
+        "logo.svg",
+        "standalone/catalog.json",
+        "standalone/README.md",
+        "standalone/AGENTS.md",
+        "standalone/t1/collection.json",
+        "standalone/t1/README.md",
+        "standalone/t1/AGENTS.md",
+    ):
+        _touch(tmp_path / rel)
+    monkeypatch.setattr(
+        publish.subprocess,
+        "run",
+        lambda cmd, **kwargs: subprocess.CompletedProcess(cmd, 0),
+    )
+
+    keys = [key.removeprefix("s3://bucket/root/") for key in publish.upload_stac()]
+    assert keys == [
+        "standalone/t1/README.md",
+        "standalone/t1/AGENTS.md",
+        "standalone/t1/collection.json",
+        "standalone/README.md",
+        "standalone/AGENTS.md",
+        "standalone/catalog.json",
+        "README.md",
+        "AGENTS.md",
+        "logo.svg",
+        "catalog.json",
+    ]
+
+
+def test_the_repositorys_own_readme_is_not_published_as_the_catalogs(tmp_path, monkeypatch):
+    """The root `catalog.json` sits at the repository root, so the `README.md`
+    beside it is the repository's: how the tables were made. The catalog's own
+    root pair is written under `layout.ROOT_DOC_DIR` and published at the
+    bucket root from there; the repository's README is never read.
+    """
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    monkeypatch.setattr(layout, "table_names", lambda cfg=None: [])
+    monkeypatch.setattr(layout, "s3_root", lambda cfg=None: "s3://bucket/root")
+    monkeypatch.setattr(
+        layout,
+        "config",
+        lambda path=None: {"groups": {}, "tables": []},
+    )
+    _touch(tmp_path / "catalog.json")
+    _touch(tmp_path / layout.logo_path())
+    (tmp_path / "README.md").write_text("the repository's own README")
+    (tmp_path / "AGENTS.md").write_text("instructions for working on the repository")
+    (tmp_path / layout.ROOT_DOC_DIR).mkdir()
+    (tmp_path / layout.ROOT_DOC_DIR / "README.md").write_text("the catalog's root README")
+    (tmp_path / layout.ROOT_DOC_DIR / "AGENTS.md").write_text("the catalog's root agent guide")
+
+    copied: list[tuple[str, str]] = []
+
+    def record(cmd, **kwargs):
+        if cmd[:3] == ["aws", "s3", "cp"]:
+            copied.append((cmd[3], cmd[4]))
+        return subprocess.CompletedProcess(cmd, 0)
+
+    monkeypatch.setattr(publish.subprocess, "run", record)
+
+    keys = publish.upload_stac()
+    assert keys == [
+        "s3://bucket/root/README.md",
+        "s3://bucket/root/AGENTS.md",
+        "s3://bucket/root/logo.svg",
+        "s3://bucket/root/catalog.json",
+    ]
+    sources = {dest: src for src, dest in copied}
+    assert sources["s3://bucket/root/README.md"] == str(
+        tmp_path / layout.ROOT_DOC_DIR / "README.md"
+    )
+    assert sources["s3://bucket/root/AGENTS.md"] == str(
+        tmp_path / layout.ROOT_DOC_DIR / "AGENTS.md"
+    )
+
+
+def test_upload_stac_refuses_when_a_document_a_published_level_links_is_missing(
+    tmp_path, monkeypatch
+):
+    """Every catalog and collection links its README.md, its AGENTS.md and (at
+    the root) the logo. Uploading the JSON without them publishes 63 links
+    that 404 -- worse than not publishing at all -- so the two cannot be done
+    one without the other: the missing files are named and nothing goes up.
+    """
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    monkeypatch.setattr(layout, "table_names", lambda cfg=None: ["t1"])
+    monkeypatch.setattr(
+        layout, "collection_path", lambda name, cfg=None: f"standalone/{name}/collection.json"
+    )
+    monkeypatch.setattr(layout, "s3_root", lambda cfg=None: "s3://bucket/root")
+    monkeypatch.setattr(
+        layout,
+        "config",
+        lambda path=None: {
+            "groups": {"standalone": {"title": "Standalone tables"}},
+            "tables": [{"name": "t1", "group": "standalone"}],
+        },
+    )
+    _touch(tmp_path / "catalog.json")
+    _touch(tmp_path / "standalone" / "catalog.json")
+    _touch(tmp_path / "standalone" / "t1" / "collection.json")
+
+    def fail_run(*a, **k):
+        raise AssertionError("nothing may be uploaded while a linked document is missing")
+
+    monkeypatch.setattr(publish.subprocess, "run", fail_run)
+
+    with pytest.raises(SystemExit) as exc:
+        publish.upload_stac()
+    message = str(exc.value)
+    for expected in (
+        "standalone/t1/README.md",
+        "standalone/t1/AGENTS.md",
+        "standalone/README.md",
+        f"{layout.ROOT_DOC_DIR}/README.md",
+        "logo.svg",
+    ):
+        assert expected in message
+
+    # a level that is not published does not ask for its documents
+    for rel in ("standalone/t1/README.md", "standalone/t1/AGENTS.md"):
+        _touch(tmp_path / rel)
+    (tmp_path / "standalone" / "catalog.json").unlink()
+    (tmp_path / "catalog.json").unlink()
+    keys = publish.upload_stac(dry_run=True)
+    assert keys == ["s3://bucket/root/standalone/t1/README.md",
+                    "s3://bucket/root/standalone/t1/AGENTS.md",
+                    "s3://bucket/root/standalone/t1/collection.json"]
 
 
 # ---------------------------------------------------------------- catalog tree
@@ -547,6 +728,239 @@ def test_the_extras_skip_a_missing_tile_instead_of_failing(tmp_path, monkeypatch
     assert not any("nhd-flowline.pmtiles" in k for k in keys)    # nothing on disk in this fixture
 
 
+# -------------------------------------------- extras skip published copies
+class _HeadResponse:
+    def __init__(self, headers: dict):
+        self.headers = headers
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+class _GetResponse:
+    def __init__(self, body: bytes):
+        self._chunks = [body]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self, _size=None):
+        if not self._chunks:
+            return b""
+        return self._chunks.pop(0)
+
+
+def test_published_file_size_reads_content_length(monkeypatch):
+    def fake_urlopen(request, timeout=None):
+        assert request.get_method() == "HEAD"
+        return _HeadResponse({"Content-Length": "1234"})
+
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fake_urlopen)
+    assert publish.published_file_size("https://example/x") == 1234
+
+
+def test_published_file_size_is_none_on_a_missing_header(monkeypatch):
+    monkeypatch.setattr(
+        publish.urllib.request, "urlopen", lambda request, timeout=None: _HeadResponse({})
+    )
+    assert publish.published_file_size("https://example/x") is None
+
+
+def test_published_file_size_is_none_on_a_network_error(monkeypatch):
+    def fail(request, timeout=None):
+        raise OSError("name resolution failed")
+
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fail)
+    assert publish.published_file_size("https://example/x") is None
+
+
+def test_published_file_size_is_none_on_a_404(monkeypatch):
+    def fail(request, timeout=None):
+        raise publish.urllib.error.HTTPError("https://example/x", 404, "not found", {}, None)
+
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fail)
+    assert publish.published_file_size("https://example/x") is None
+
+
+def test_published_md5_hashes_the_response_body(monkeypatch):
+    body = b"hello world"
+    monkeypatch.setattr(
+        publish.urllib.request, "urlopen", lambda url, timeout=None: _GetResponse(body)
+    )
+    assert publish.published_md5("https://example/x") == publish.hashlib.md5(body).hexdigest()
+
+
+def test_published_md5_is_none_on_a_network_error(monkeypatch):
+    def fail(url, timeout=None):
+        raise OSError("boom")
+
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fail)
+    assert publish.published_md5("https://example/x") is None
+
+
+def test_extras_should_skip_a_large_file_on_size_alone(tmp_path, monkeypatch):
+    big = tmp_path / "big.pmtiles"
+    big.write_bytes(b"x" * (publish.EXTRAS_HASH_LIMIT + 1))
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: big.stat().st_size)
+
+    def fail(url):
+        raise AssertionError("a file above EXTRAS_HASH_LIMIT must not be downloaded to hash")
+
+    monkeypatch.setattr(publish, "published_md5", fail)
+
+    skip, reason = publish._extras_should_skip(big, "https://example/big.pmtiles")
+    assert skip
+    assert "same size" in reason
+
+
+def test_extras_should_skip_refuses_on_a_size_mismatch_without_hashing(tmp_path, monkeypatch):
+    f = tmp_path / "small.json"
+    f.write_bytes(b"x" * 10)
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: 99)
+
+    def fail(url):
+        raise AssertionError("a size mismatch is conclusive; no need to hash")
+
+    monkeypatch.setattr(publish, "published_md5", fail)
+
+    skip, reason = publish._extras_should_skip(f, "https://example/small.json")
+    assert not skip
+    assert "size differs" in reason
+
+
+def test_extras_should_skip_a_small_file_only_when_the_checksum_also_matches(tmp_path, monkeypatch):
+    f = tmp_path / "style.json"
+    f.write_bytes(b"same bytes")
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: f.stat().st_size)
+    monkeypatch.setattr(publish, "published_md5", lambda url: publish._md5(f))
+
+    skip, reason = publish._extras_should_skip(f, "https://example/style.json")
+    assert skip
+    assert "checksum" in reason
+
+
+def test_extras_does_not_skip_a_small_file_with_the_same_size_but_different_content(
+    tmp_path, monkeypatch
+):
+    """A changed style or thumbnail that happens to land on the same byte
+    count as the published copy must still upload: a size match alone is
+    not enough evidence below EXTRAS_HASH_LIMIT.
+    """
+    f = tmp_path / "style.json"
+    f.write_bytes(b"new content")
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: f.stat().st_size)
+    monkeypatch.setattr(publish, "published_md5", lambda url: publish.hashlib.md5(b"old content").hexdigest())
+
+    skip, reason = publish._extras_should_skip(f, "https://example/style.json")
+    assert not skip
+    assert "checksum differs" in reason
+
+
+def test_extras_does_not_skip_when_the_checksum_cannot_be_read(tmp_path, monkeypatch):
+    f = tmp_path / "style.json"
+    f.write_bytes(b"x" * 10)
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: f.stat().st_size)
+    monkeypatch.setattr(publish, "published_md5", lambda url: None)
+
+    skip, reason = publish._extras_should_skip(f, "https://example/style.json")
+    assert not skip
+
+
+def test_extras_does_not_skip_when_no_published_copy_can_be_measured(tmp_path, monkeypatch):
+    f = tmp_path / "style.json"
+    f.write_bytes(b"x" * 10)
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: None)
+
+    skip, reason = publish._extras_should_skip(f, "https://example/style.json")
+    assert not skip
+    assert "no published copy" in reason
+
+
+def test_upload_group_extras_skips_a_file_that_matches_published_and_uploads_the_rest(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_group_extras(tmp_path)
+
+    pmtiles_rel = layout.tiles_path("nhd-flowline", "pmtiles")
+    style_rel = layout.tiles_path("nhd-flowline", "style")
+
+    def fake_should_skip(local, url):
+        if local == tmp_path / pmtiles_rel:
+            return True, "same size (fixture)"
+        return False, "fixture says upload"
+
+    monkeypatch.setattr(publish, "_extras_should_skip", fake_should_skip)
+
+    calls = []
+    monkeypatch.setattr(
+        publish.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or _ok()
+    )
+
+    keys = publish.upload_group_extras("hydrography")
+
+    assert not any(k.endswith(pmtiles_rel) for k in keys)
+    assert any(k.endswith(style_rel) for k in keys)
+    # the skipped PMTiles must never reach the AWS CLI
+    assert not any(pmtiles_rel in str(c) for c in calls)
+
+
+def test_upload_group_extras_prints_one_line_per_file(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_group_extras(tmp_path)
+
+    pmtiles_rel = layout.tiles_path("nhd-flowline", "pmtiles")
+
+    def fake_should_skip(local, url):
+        if local == tmp_path / pmtiles_rel:
+            return True, "same size (fixture)"
+        return False, "fixture says upload"
+
+    monkeypatch.setattr(publish, "_extras_should_skip", fake_should_skip)
+
+    publish.upload_group_extras("hydrography", dry_run=True)
+    out = capsys.readouterr().out.splitlines()
+
+    skip_lines = [line for line in out if line.startswith(f"skip {pmtiles_rel}")]
+    assert len(skip_lines) == 1
+    assert "same size (fixture)" in skip_lines[0]
+
+    upload_lines = [line for line in out if "upload" in line and pmtiles_rel not in line]
+    assert upload_lines  # every other extras file still prints an upload line
+    assert all("fixture says upload" in line for line in upload_lines)
+
+
+def test_a_failed_head_probe_does_not_block_an_upload(tmp_path, monkeypatch):
+    """A HEAD that cannot be answered must upload, not skip -- the safe
+    default when the published copy cannot be measured at all.
+    """
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_group_extras(tmp_path)
+
+    monkeypatch.setattr(publish, "published_file_size", lambda url: None)
+
+    calls = []
+    monkeypatch.setattr(
+        publish.subprocess, "run", lambda cmd, **kw: calls.append(cmd) or _ok()
+    )
+
+    keys = publish.upload_group_extras("hydrography")
+    assert keys  # nothing was wrongly skipped
+    assert calls
+
+
 def test_listing_a_prefix_with_more_than_a_thousand_keys_reads_every_page(monkeypatch):
     page1 = {
         "Contents": [{"Key": f"p/k{i:04d}", "Size": 1, "ETag": '"aa"'} for i in range(1000)],
@@ -594,11 +1008,174 @@ def test_scoping_the_stac_upload_to_one_group_leaves_the_other_alone(monkeypatch
         _touch_stac_tree(repo, groups=["hydrography"])
 
         keys = publish.upload_stac(group="hydrography", dry_run=True)
-        assert len(keys) == 17                       # 15 collections, the group catalog, the root
+        # 15 collections, the group catalog and the root, each preceded by its
+        # own two documents, and the logo before the root that links it
+        assert len(keys) == 17 * 3 + 1
+        assert len([k for k in keys if k.endswith(".json")]) == 17
         assert not any("/standalone/" in k for k in keys)
-        assert keys[0].endswith("/hydrography/nhd-flowline/collection.json")
-        assert keys[-2].endswith("/hydrography/catalog.json")
+        assert keys[2].endswith("/hydrography/nhd-flowline/collection.json")
+        assert keys[-5].endswith("/hydrography/catalog.json")
         assert keys[-1].endswith("/catalog.json")
+
+
+# ------------------------------------------------- the live collection's own
+LIVE = "firms-detections-live"
+
+
+@pytest.fixture(autouse=True)
+def _never_reach_the_network(monkeypatch):
+    """No test in this file fetches a real published document.
+
+    `upload_stac` compares the live collection with the published one before
+    it uploads anything; the tests that exercise that comparison say what the
+    bucket holds themselves, and for every other test the bucket holds nothing.
+    """
+    monkeypatch.setattr(publish, "published_document", lambda rel: None)
+
+
+def _live_tree(repo: Path, monkeypatch, *, local_updated: str | None = "2026-12-09T00:08:42Z"):
+    monkeypatch.setattr(layout, "REPO", repo)
+    _touch_stac_tree(repo, groups=["standalone"])
+    doc = {"id": LIVE, "updated": local_updated} if local_updated else {"id": LIVE}
+    (repo / layout.collection_path(LIVE)).write_text(json.dumps(doc))
+    return repo / layout.collection_path(LIVE)
+
+
+def test_publishing_refuses_to_roll_the_live_collection_back(tmp_path, monkeypatch):
+    """The daily job publishes a newer live collection than any branch holds.
+    Uploading a branch's copy over it would revert the metadata location, the
+    snapshot id, the row count, `updated` and the asset's size and checksum --
+    publishing a size that does not match the file the href names. Nothing is
+    uploaded at all, because the check runs before the first upload.
+    """
+    _live_tree(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        publish, "published_document", lambda rel: {"updated": "2026-12-10T05:44:01Z"}
+    )
+
+    def fail_run(*a, **k):
+        raise AssertionError("nothing may be uploaded once a rollback is possible")
+
+    monkeypatch.setattr(publish.subprocess, "run", fail_run)
+
+    with pytest.raises(SystemExit) as exc:
+        publish.upload_stac()
+    message = str(exc.value)
+    assert layout.collection_path(LIVE) in message
+    assert "2026-12-10T05:44:01Z" in message and "2026-12-09T00:08:42Z" in message
+
+
+def test_a_dry_run_refuses_the_rollback_too(tmp_path, monkeypatch):
+    _live_tree(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        publish, "published_document", lambda rel: {"updated": "2026-12-10T05:44:01Z"}
+    )
+    with pytest.raises(SystemExit):
+        publish.upload_stac(dry_run=True)
+
+
+def test_the_live_collection_is_published_when_it_is_the_newer_one(
+    tmp_path, monkeypatch, capsys
+):
+    _live_tree(tmp_path, monkeypatch)
+    monkeypatch.setattr(
+        publish, "published_document", lambda rel: {"updated": "2026-12-08T05:44:01Z"}
+    )
+    keys = publish.upload_stac(dry_run=True)
+    assert any(key.endswith(f"/{layout.collection_path(LIVE)}") for key in keys)
+    # the comparison is on the record, so a dry run shows it was made
+    out = capsys.readouterr().out
+    assert f"live {layout.collection_path(LIVE)}: published copy updated 2026-12-08" in out
+
+
+def test_a_live_collection_that_is_not_published_yet_is_published(tmp_path, monkeypatch):
+    _live_tree(tmp_path, monkeypatch)
+    keys = publish.upload_stac(dry_run=True)
+    assert any(key.endswith(f"/{layout.collection_path(LIVE)}") for key in keys)
+
+
+def test_a_published_live_collection_beats_a_local_one_that_states_no_time(
+    tmp_path, monkeypatch
+):
+    """A local copy with no `updated` cannot be shown to be the newer one."""
+    _live_tree(tmp_path, monkeypatch, local_updated=None)
+    monkeypatch.setattr(
+        publish, "published_document", lambda rel: {"updated": "2026-12-10T05:44:01Z"}
+    )
+    with pytest.raises(SystemExit):
+        publish.upload_stac(dry_run=True)
+
+
+def test_a_published_copy_with_more_rows_is_ahead_however_it_is_dated(tmp_path, monkeypatch):
+    """The live table is append-only, so it never loses rows. This is the
+    check that still catches a rollback against a copy published before
+    `updated` was a field at all.
+    """
+    path = _live_tree(tmp_path, monkeypatch)
+    path.write_text(json.dumps({"id": LIVE, "updated": "2026-12-09T00:08:42Z",
+                                "table:row_count": 1_000}))
+    monkeypatch.setattr(publish, "published_document", lambda rel: {"table:row_count": 1_200})
+    with pytest.raises(SystemExit) as exc:
+        publish.upload_stac(dry_run=True)
+    assert "1,200 rows are published" in str(exc.value)
+
+
+def test_a_comparison_that_cannot_be_made_refuses_the_upload(tmp_path, monkeypatch):
+    """Inconclusive is not a pass: a publisher who cannot see what is already
+    published cannot know whether this upload rolls it back. A dry run, which
+    uploads nothing, says so and goes on listing.
+    """
+    _live_tree(tmp_path, monkeypatch)
+
+    def refuse(rel):
+        raise OSError("name resolution failed")
+
+    monkeypatch.setattr(publish, "published_document", refuse)
+    monkeypatch.setattr(publish.subprocess, "run", lambda *a, **k: _ok())
+    with pytest.raises(SystemExit) as exc:
+        publish.upload_stac()
+    assert "name resolution failed" in str(exc.value)
+    assert any(
+        key.endswith(f"/{layout.collection_path(LIVE)}")
+        for key in publish.upload_stac(dry_run=True)
+    )
+
+
+def test_a_group_without_the_live_table_is_not_compared(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_stac_tree(tmp_path, groups=["hydrography"])
+
+    def refuse(rel):
+        raise AssertionError("no live table in this group; nothing to compare")
+
+    monkeypatch.setattr(publish, "published_document", refuse)
+    assert publish.upload_stac(group="hydrography", dry_run=True)
+
+
+def test_the_compared_document_is_read_from_the_url_layout_composes(monkeypatch):
+    seen = {}
+
+    class _Response:
+        def read(self):
+            return b'{"updated": "2026-12-10T05:44:01Z"}'
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+    def fake_urlopen(url, timeout=None):
+        seen["url"] = url
+        seen["timeout"] = timeout
+        return _Response()
+
+    monkeypatch.undo()  # this test wants the real published_document
+    monkeypatch.setattr(publish.urllib.request, "urlopen", fake_urlopen)
+    rel = layout.collection_path(LIVE)
+    assert publish.published_document(rel)["updated"] == "2026-12-10T05:44:01Z"
+    assert seen["url"] == layout.published_json_url(rel)
+    assert seen["timeout"]
 
 
 # -------------------------------------------------------------------- compare
@@ -820,3 +1397,51 @@ def test_main_exits_0_when_compare_finds_nothing(tmp_path, monkeypatch):
 
     rc = publish.main(["--table", "t", "--compare"])
     assert rc == 0
+
+
+# ------------------------------------------------------- the standalone group
+# Thirteen collections, six of which now have tiles, a style and a thumbnail
+# of their own, and no semantic model: the group is published from upstream
+# tables this repository converts, and the model is a hydrography artifact.
+
+
+def test_a_group_with_no_semantic_model_uploads_only_its_own_visuals(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    # Every standalone collection's three files on disk, including the ones
+    # that borrow their visuals and must not be published.
+    for name in layout.tables_in_group("standalone"):
+        if not layout.is_spatial(name):
+            continue
+        for kind in ("pmtiles", "style", "thumbnail"):
+            _touch(tmp_path / layout.tiles_path(name, kind))
+
+    monkeypatch.setattr(publish, "_extras_should_skip", lambda local, url: (False, "fixture"))
+    monkeypatch.setattr(publish.subprocess, "run", lambda cmd, **kw: _ok())
+
+    keys = publish.upload_group_extras("standalone", dry_run=True)
+
+    own = layout.own_visual_names("standalone")
+    assert len(own) == 6
+    assert len(keys) == 3 * len(own)
+    for name in own:
+        assert sum(1 for k in keys if f"/{name}" in k or k.endswith(f"{name}.pmtiles")) >= 1
+    for name in layout.tables_in_group("standalone"):
+        if name in own:
+            continue
+        assert not any(f"standalone/{name}/" in k for k in keys), name
+    # The semantic model is a hydrography artifact. Asking for this group's
+    # is itself an error, which is why the upload has to ask the config
+    # first rather than compose the path and look.
+    assert not any(k.endswith(".yaml") for k in keys)
+    with pytest.raises(SystemExit, match="no semantic model"):
+        layout.semantic_model_path("standalone")
+
+
+def test_the_hydrography_group_still_publishes_its_semantic_model(tmp_path, monkeypatch):
+    monkeypatch.setattr(layout, "REPO", tmp_path)
+    _touch_group_extras(tmp_path)
+    monkeypatch.setattr(publish, "_extras_should_skip", lambda local, url: (False, "fixture"))
+    monkeypatch.setattr(publish.subprocess, "run", lambda cmd, **kw: _ok())
+
+    keys = publish.upload_group_extras("hydrography", dry_run=True)
+    assert any(k.endswith(layout.semantic_model_path("hydrography")) for k in keys)

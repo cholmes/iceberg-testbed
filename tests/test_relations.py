@@ -1,5 +1,6 @@
 import pytest
 
+import columns
 import layout
 import relations
 
@@ -106,19 +107,20 @@ def test_relations_of_finds_a_table_on_either_side():
     assert relations.related_tables("nhd-fcode") == ["nhd-flowline", "nhd-waterbody", "nhd-area"]
 
 
-def test_every_described_column_exists_in_its_table():
+def test_relations_no_longer_carries_its_own_column_descriptions():
+    """One file describes columns: `scripts/columns.json`, through
+    `scripts/columns.py`. A second copy here would be a second answer to
+    the same question, and the sourced research is the one that wins.
+    """
     doc = layout.read_relations()
-    for name in layout.tables_in_group("hydrography"):
-        if not (layout.build_dir(name) / "metadata").exists():
-            pytest.skip(f"{name} not built")
-        have = relations.schema_columns(name)
-        assert set(relations.column_descriptions(name, doc)) <= have, name
+    assert "column_descriptions" not in relations.group("hydrography", doc)
+    assert not hasattr(relations, "column_descriptions")
 
 
 def test_every_key_and_join_column_has_a_description():
     doc = layout.read_relations()
     for name in layout.tables_in_group("hydrography"):
-        described = set(relations.column_descriptions(name, doc))
+        described = set(columns.table(name))
         for c in (relations.primary_key(name, doc) or []):
             assert c in described, (name, c)
         for rel in relations.relations_of(name, doc):

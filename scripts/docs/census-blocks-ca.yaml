@@ -1,0 +1,159 @@
+# Authored content for standalone/census-blocks-ca.
+
+lede: >
+  Every 2020 census block in California with its decennial counts: the
+  smallest geography the Census Bureau publishes anything for, and the table
+  this catalog's `keywords` call large and dense.
+
+licence_note: >
+  `CC0-1.0` is a practical mapping rather than a quote: Census data is a US
+  government work in the public domain by statute (17 U.S.C. 105), and the
+  Census Bureau does not itself label it CC0.
+
+world: >
+  A census block is the area bounded by streets, streams and other visible
+  features that the Bureau uses as its atom: a city block downtown, a few
+  square kilometres of desert elsewhere. One row is one block, with the 2020
+  Decennial Census P.L. 94-171 redistricting counts attached: total
+  population and the race-alone counts, Hispanic or Latino origin, the
+  voting-age population, housing units occupied and vacant, and the
+  group-quarters population.
+
+
+  The counts are a complete enumeration rather than a survey estimate, but
+  the Bureau applies disclosure-avoidance noise before publishing at this
+  level, so a single block's number is not exact. The geometry is TIGER/Line 2024, which extends past the shoreline for
+  coastal blocks because TIGER blocks are not clipped to the coast.
+
+vintage: >
+  Counts as of Census Day, 1 April 2020. Geometry from TIGER/Line 2024. This
+  table is the California partition of a national collection.
+
+creator: >
+  U.S. Census Bureau. The derived share and density columns were computed by
+  the Portolan mirror this table was converted from.
+
+limitations:
+  - >
+    142,132 of the 519,723 blocks have `pop_total = 0`. Most are unpopulated
+    by design: water, parks, industrial land, highway interchanges. They are
+    not missing data.
+  - >
+    `pct_white_nh`, `pct_black` and `pct_hispanic` are NULL on exactly those
+    142,132 rows rather than dividing by zero; `pct_vacant` is NULL on the
+    142,339 blocks with no housing units, which is a different set. An average
+    over a `pct_*` column is an average over the blocks that have its
+    denominator. An average over a `pct_*` column is an average over
+    populated blocks only.
+  - >
+    `pop_density` is population over `aland_sqkm`, and `aland_sqkm` can be
+    tiny. The densest block in the table reports 3,000,000 people per square
+    kilometre from 30 people on a sliver of land. Order by it and the top of
+    the list is an artefact of the denominator.
+  - >
+    2020 disclosure avoidance means a single block's count is noisy. Published
+    counts at this level are protected, not exact.
+  - >
+    Geometry is unclipped TIGER/Line, so coastal blocks extend into the water
+    and an area sum over the table is not a land area.
+
+quirks:
+  - title: Zero population is a value, not a gap
+    text: >
+      Over a quarter of the rows hold a real zero. Treating zero as missing
+      removes most of California's land area; treating the NULL `pct_*`
+      columns as zero invents a demographic composition for blocks that have
+      no people.
+  - title: Density is computed and can explode
+    text: >
+      `pop_density` has no ceiling because `aland_sqkm` has no floor.
+      Any ranking by density needs a minimum land area or a minimum
+      population to be about anything real.
+  - title: The whole table cannot be drawn
+    text: >
+      Half a million polygons in ten data files and 167 row groups. A client has to
+      prune to the view: a bounding box over San Francisco reaches 6,284
+      blocks, which is a bit over 1% of the table.
+
+recipes:
+  - id: how-many-are-empty
+    title: How many blocks have no people
+    intro: >
+      The zero-population blocks, and the rows where the percentage columns
+      are NULL. They are the same rows.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT count(*) AS blocks,
+             count(*) FILTER (WHERE pop_total = 0) AS empty_blocks,
+             count(*) FILTER (WHERE pct_hispanic IS NULL) AS null_pct
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/table');
+  - id: density-artefacts
+    title: The densest blocks, and why the figure is an artefact
+    intro: >
+      Ordered by `pop_density` among populated blocks. The first row is 30
+      people on a sliver of recorded land area, which is how a block reaches
+      three million people per square kilometre.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT geoid, pop_total, round(pop_density, 1) AS people_per_sq_km
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/table')
+      WHERE pop_total > 0
+      ORDER BY pop_density DESC, geoid
+      LIMIT 3;
+  - id: prune-to-a-city
+    title: Population inside a bounding box
+    intro: >
+      A box over San Francisco, which is the way to use this table: the
+      predicate prunes row groups, and the sum is over whole blocks that
+      intersect the box rather than a clipped area.
+    code: |
+      INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
+
+      SELECT count(*) AS blocks, sum(pop_total) AS people
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/table')
+      WHERE ST_Intersects(geometry, ST_MakeEnvelope(-122.52, 37.70, -122.35, 37.84));
+
+claims:
+  - about: >
+      The percentage columns are null on exactly the blocks whose total
+      population is zero.
+    sql: |
+      SELECT count(*) AS blocks_breaking_the_pattern
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/census-blocks-ca/table')
+      WHERE (pop_total = 0) <> (pct_hispanic IS NULL)
+      HAVING count(*) > 0;
+
+suggested_uses:
+  - >
+    Testing pruning on a large, dense polygon table: a client that cannot
+    narrow to the view cannot use this at all.
+  - >
+    Block-level demographic work for California, aggregated up to a
+    geography large enough that the disclosure-avoidance noise averages out.
+  - >
+    Joining to other geographies on `geoid`, which carries the state, county,
+    tract and block in its digits.
+
+inappropriate_uses:
+  - >
+    Reading one block's count as exact. Disclosure avoidance perturbs it.
+  - >
+    Ranking by `pop_density` without a floor on land area.
+  - >
+    Land area or coastline work. TIGER blocks are unclipped and run into the
+    water.
+
+sources:
+  - title: "2020 Census P.L. 94-171 Redistricting Data Summary Files"
+    url: https://www.census.gov/programs-surveys/decennial-census/about/rdo/summary-files.html
+    note: The source of every count column; the schema cites the table (P1, P2, P3, H1, P5) per column.
+  - title: "data.census.gov"
+    url: https://data.census.gov/
+  - title: "U.S. Census Bureau open data policy"
+    url: https://www.census.gov/about/policies/open-gov/open-data.html
+    note: The policy page the licence field points at.
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/us-census-catalog/blocks/collection.json
+    note: The national table; this one is the California partition of it.

@@ -139,3 +139,111 @@ def test_update_expected_stores_a_zero_null_count_as_absent(tmp_path, monkeypatc
     assert data["tables"]["gem-oil-ngl-pipelines"]["snapshots"] == [
         {"snapshot_id": "111", "rows": 1926}
     ]
+
+
+# ------------------------------------------------- documents, logo, REST entry
+def test_a_document_is_linked_as_a_sibling_at_every_level():
+    assert layout.doc_href("README.md") == "./README.md"
+    assert layout.root_doc_path("AGENTS.md") == "AGENTS.md"
+    assert layout.group_doc_path("hydrography", "README.md") == "hydrography/README.md"
+    assert (
+        layout.collection_doc_path("nhd-flowline", "AGENTS.md")
+        == "hydrography/nhd-flowline/AGENTS.md"
+    )
+
+
+def test_every_level_has_both_documents_and_nothing_is_listed_twice():
+    paths = layout.document_paths()
+    assert len(paths) == len(set(paths))
+    # 1 root + 2 groups + 28 tables, each with two documents
+    assert len(paths) == 2 * (1 + len(layout.group_names()) + len(layout.table_names()))
+    assert paths[:2] == ["README.md", "AGENTS.md"]
+    assert "standalone/ch-aerodromes/README.md" in paths
+
+
+def test_the_catalog_roots_pair_is_written_away_from_the_repository_root():
+    """Published beside the root catalog.json, written under ROOT_DOC_DIR:
+    the repository's own README.md stays the developer README, and no
+    AGENTS.md at the repository root tells a coding agent how to work here.
+    """
+    assert layout.root_doc_source("README.md") == "catalog-root/README.md"
+    assert layout.root_doc_source("AGENTS.md") == "catalog-root/AGENTS.md"
+    assert layout.root_doc_path("README.md") == "README.md"
+    assert layout.document_source("README.md") == "catalog-root/README.md"
+
+
+def test_every_other_document_is_published_where_it_is_written():
+    assert layout.document_source("hydrography/README.md") == "hydrography/README.md"
+    assert (
+        layout.document_source("standalone/ch-aerodromes/AGENTS.md")
+        == "standalone/ch-aerodromes/AGENTS.md"
+    )
+
+
+def test_document_uploads_pairs_every_published_path_with_its_source():
+    uploads = layout.document_uploads()
+    assert [published for _, published in uploads] == layout.document_paths()
+    assert uploads[:2] == [
+        ("catalog-root/README.md", "README.md"),
+        ("catalog-root/AGENTS.md", "AGENTS.md"),
+    ]
+    # Only the root pair is written somewhere other than where it publishes.
+    assert [p for s, p in uploads if s != p] == ["README.md", "AGENTS.md"]
+
+
+def test_each_document_path_sits_beside_the_object_that_links_it():
+    for name in layout.table_names():
+        directory = layout.collection_path(name).rsplit("/", 1)[0]
+        for doc in layout.DOCUMENTS:
+            assert layout.collection_doc_path(name, doc) == f"{directory}/{doc}"
+
+
+def test_the_logo_is_a_relative_svg_beside_the_root_catalog():
+    assert layout.logo_path() == "logo.svg"
+    assert layout.logo_href() == "./logo.svg"
+    assert layout.LOGO_MEDIA_TYPE == "image/svg+xml"
+
+
+def test_the_rest_catalog_entry_point_is_the_config_endpoint():
+    assert layout.catalog_config_url("hydrography") == (
+        layout.catalog_base("hydrography") + "/v1/config"
+    )
+
+
+def test_a_group_with_no_rest_catalog_has_no_entry_point():
+    with pytest.raises(SystemExit, match="standalone"):
+        layout.catalog_config_url("standalone")
+
+
+# ------------------------------------------------------- navigation targets
+def test_the_project_urls_come_from_one_configuration():
+    assert layout.repo_url() == "https://github.com/cholmes/iceberg-testbed"
+    assert layout.issues_url() == layout.repo_url() + "/issues"
+    assert layout.hosting_page() == "https://source.coop/portolan-mirrors/iceberg-testbed"
+
+
+def test_the_browser_route_keeps_the_json_path_as_it_is():
+    """The canonical Portolan browser route is #/external/<host>/<path>: the
+    scheme comes off and the path is not encoded as one segment.
+    """
+    url = layout.browser_url(
+        "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/catalog.json"
+    )
+    assert url == (
+        "https://browser.portolan-sdi.org/#/external/"
+        "data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/catalog.json"
+    )
+
+
+def test_a_browser_link_needs_an_absolute_url():
+    with pytest.raises(SystemExit, match="not an absolute URL"):
+        layout.browser_url("./collection.json")
+
+
+def test_the_published_url_of_each_level():
+    root = layout.published_root()
+    assert layout.published_json_url("") == f"{root}/catalog.json"
+    assert layout.published_json_url("hydrography/catalog.json") == f"{root}/hydrography/catalog.json"
+    assert layout.published_json_url(layout.collection_path("wbd-hu2")) == (
+        f"{root}/hydrography/wbd-hu2/collection.json"
+    )

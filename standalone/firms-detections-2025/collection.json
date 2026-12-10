@@ -2,13 +2,15 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "firms-detections-2025",
-  "title": "Active Fire Detections (MODIS and VIIRS)",
+  "title": "Active Fire Detections, 2025 (MODIS and VIIRS)",
   "description": "The largest table: 58,352,900 fire detections for 2025. Only metadata-driven pruning makes any view of it affordable.\n\n**Source.** Active Fire Detections (MODIS and VIIRS). Global satellite active fire and thermal anomaly detections from NASA FIRMS, as one year-partitioned GeoParquet 2.0 table of 632,265,577 rows covering 2000 to 2026. Carries MODIS (Terra and Aqua, 1 km) and VIIRS (Suomi-NPP, NOAA-20, NOAA-21, 375 m). Near-real-time rows are appended hourly and replaced by science-quality rows as NASA finalizes them; the `quality` column says which is which. Rows are ordered along a Hilbert curve, so a bounding-box filter prunes row groups; the year in the path is what prunes time. One partition of the source collection: the year 2025.\n\n**The table, as written.** 58,352,900 rows in 18 data files (1,156.9 MB, 1584 row groups, ZSTD). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding point. 19 top-level columns. 1 snapshot. 18 of 18 data files carry geometry bounds in the manifest.",
   "keywords": [
     "standalone",
@@ -19,6 +21,7 @@
     "date"
   ],
   "license": "CC0-1.0",
+  "updated": "2026-12-03T21:46:37Z",
   "providers": [
     {
       "name": "NASA LANCE FIRMS",
@@ -30,19 +33,13 @@
       "url": "https://firms.modaps.eosdis.nasa.gov/"
     },
     {
-      "name": "Portolan Mirrors",
-      "roles": [
-        "host"
-      ],
-      "url": "https://github.com/portolan-mirrors/firms-catalog"
-    },
-    {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -59,8 +56,8 @@
     "temporal": {
       "interval": [
         [
-          "2000-11-01T00:13:00Z",
-          "2026-11-26T23:45:00Z"
+          "2025-01-01T00:00:00Z",
+          "2025-12-31T23:49:00Z"
         ]
       ]
     }
@@ -77,79 +74,98 @@
   "table:columns": [
     {
       "name": "acq_datetime",
-      "type": "timestamp"
+      "type": "timestamp",
+      "description": "Acquisition time in UTC, composed here from the published acq_date and acq_time. This is the satellite OVERPASS time, so it records when the fire was seen, not when it started or ended."
     },
     {
       "name": "acq_date",
-      "type": "date"
+      "type": "date",
+      "description": "Acquisition date as published, UTC."
     },
     {
       "name": "sensor",
-      "type": "string"
+      "type": "string",
+      "description": "MODIS, VIIRS_SNPP, VIIRS_NOAA20 or VIIRS_NOAA21. The single most important grouping column: resolution, confidence encoding and the brightness columns all differ by sensor, so a query that mixes them without saying so is usually wrong. MODIS runs from November 2000, VIIRS from January 2012. See the [MODIS](https://www.earthdata.nasa.gov/data/instruments/modis) and [VIIRS](https://www.earthdata.nasa.gov/data/instruments/viirs) instrument pages."
     },
     {
       "name": "satellite",
-      "type": "string"
+      "type": "string",
+      "description": "Platform name: Terra, Aqua, Suomi-NPP, NOAA-20 or NOAA-21. Expanded here from the short codes FIRMS publishes. Each platform has its own overpass times, which is what makes detection counts a function of how many satellites were flying that year as much as of how much burned."
     },
     {
       "name": "instrument",
-      "type": "string"
+      "type": "string",
+      "description": "MODIS or VIIRS. The sensor family behind `sensor`."
     },
     {
       "name": "quality",
-      "type": "string"
+      "type": "string",
+      "description": "`sp` for science-quality, `nrt` for near-real-time. NRT rows are published within hours and are later replaced by SP rows, roughly three to four months behind. NRT geolocation is less accurate and NRT rows carry no `type`. Filter on this column whenever consistency matters more than freshness."
     },
     {
       "name": "version",
-      "type": "string"
+      "type": "string",
+      "description": "Collection and processing designation exactly as published, for example `2.0NRT` or `61.03`. Changes here mark upstream algorithm revisions, so a long time series can span more than one."
     },
     {
       "name": "brightness",
-      "type": "double"
+      "type": "double",
+      "description": "MODIS channel 21/22 brightness temperature, kelvin. NULL for VIIRS rows. Defined in the [MODIS fire user guide](https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf)."
     },
     {
       "name": "bright_t31",
-      "type": "double"
+      "type": "double",
+      "description": "MODIS channel 31 brightness temperature, kelvin. NULL for VIIRS rows. Used with `brightness` in the MODIS detection algorithm; the contrast between the two is what separates a fire from a hot background."
     },
     {
       "name": "bright_ti4",
-      "type": "double"
+      "type": "double",
+      "description": "VIIRS I-4 channel brightness temperature, kelvin. NULL for MODIS rows. The VIIRS analogue of `brightness`, and NOT interchangeable with it."
     },
     {
       "name": "bright_ti5",
-      "type": "double"
+      "type": "double",
+      "description": "VIIRS I-5 channel brightness temperature, kelvin. NULL for MODIS rows. The VIIRS analogue of `bright_t31`."
     },
     {
       "name": "scan",
-      "type": "double"
+      "type": "double",
+      "description": "Along-scan footprint of the pixel at the detection, in kilometres for both sensors: MODIS runs 1.0 to 4.8 km, VIIRS 0.32 to 0.8 km. Grows away from nadir, so a detection at the swath edge covers several times the ground a nadir detection does."
     },
     {
       "name": "track",
-      "type": "double"
+      "type": "double",
+      "description": "Along-track footprint of the pixel, in kilometres for both sensors as `scan` is: MODIS 1.0 to 2.0 km, VIIRS 0.36 to 0.78 km. Multiply the two for the approximate ground area the detection represents."
     },
     {
       "name": "frp",
-      "type": "double"
+      "type": "double",
+      "description": "Fire radiative power in megawatts: the rate at which the pixel radiates energy, which scales with how much biomass is burning per unit time. It is the closest thing in this table to fire intensity, and it is what to sum when you want a measure of fire ACTIVITY rather than a count of flagged pixels. Integrate FRP over time to approximate total radiated energy and hence fuel consumed. Not comparable pixel-for-pixel across sensors of different resolution, and suppressed by cloud and heavy smoke. Derivation is in the [MODIS fire user guide](https://modis-fire.umd.edu/files/MODIS_C6_C6.1_Fire_User_Guide_1.0.pdf)."
     },
     {
       "name": "daynight",
-      "type": "string"
+      "type": "string",
+      "description": "`D` for a daytime overpass, `N` for night. Worth splitting on: night detections have a cleaner thermal background and behave differently from daytime ones, and the day/night mix shifts with latitude and season."
     },
     {
       "name": "confidence",
-      "type": "string"
+      "type": "string",
+      "description": "As published, and NOT comparable across instruments. MODIS gives an integer 0-100; VIIRS gives `l` (low), `n` (nominal) or `h` (high). No crosswalk is published here because none is documented upstream. It is a measure of how sure the ALGORITHM is that the pixel is a fire, not of how large or how real the fire is, and it is intended for filtering rather than for weighting. A common starting point is to drop `l` and MODIS below 30 for analysis. Defined in the [FIRMS FAQ](https://www.earthdata.nasa.gov/data/tools/firms/faq)."
     },
     {
       "name": "confidence_pct",
-      "type": "int"
+      "type": "int",
+      "description": "Numeric confidence 0-100, added here so MODIS rows can be filtered arithmetically. MODIS rows only; NULL for VIIRS, which has no numeric equivalent. Never coalesce this with a VIIRS category to make one scale."
     },
     {
       "name": "type",
-      "type": "int"
+      "type": "int",
+      "description": "0 vegetation fire, 1 active volcano, 2 other static land source (gas flares, industrial heat), 3 offshore. NULL for EVERY near-real-time row, because FIRMS does not attribute type in near-real-time -- so a filter on `type = 0` silently drops the most recent months unless you also allow NULL. Defined in the [FIRMS FAQ](https://www.earthdata.nasa.gov/data/tools/firms/faq)."
     },
     {
       "name": "geometry",
-      "type": "geometry(OGC:CRS84)"
+      "type": "geometry(OGC:CRS84)",
+      "description": "Detection centre point (CRS84). The centre of the flagged PIXEL, not the located fire: the true source can be anywhere inside the footprint that `scan` and `track` describe, and is often smaller than one pixel. Do not read the coordinate as a fire perimeter or a point ignition."
     }
   ],
   "assets": {
@@ -157,71 +173,50 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table/metadata/49c737ac-5884-460c-aa04-2f1fec9dfbea.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 4390,
+      "file:checksum": "1220f2efd1c4ff2d060df2c7791b98d1dfdc96a60743b3bcc27960af975958fa8bf6"
     },
-    "style-default": {
-      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/default.json",
+    "firms-detections-2025-tiles": {
+      "href": "./firms-detections-2025.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "roles": [
+        "visual"
+      ],
+      "title": "Active Fire Detections, 2025 (MODIS and VIIRS): vector tiles",
+      "description": "Vector tiles cut from this table's own rows with tippecanoe, zoom 0 to 6. Not every row: a uniform 1-in-20 sample of the table's 58,352,900 detections, taken by hashing six measured columns so the same rows come out of every run. Tiling the whole year would make an archive no reader could load; a sample a reader has been told about is not a picture of other data.",
+      "pmtiles:layers": [
+        "firms-detections-2025"
+      ],
+      "file:size": 20299980,
+      "file:checksum": "12207c5795bdc8a74ecb61268ea8c11c98186c592be0dcf4acdef1434ba4bfec9669"
+    },
+    "styles/default": {
+      "href": "./styles/default.json",
       "type": "application/vnd.mapbox.style+json",
-      "title": "Fire detections, last 7 days (density)",
-      "description": "MapLibre style: aggregate cells colored by detection count, with individual detections drawn at high zoom.",
       "roles": [
         "style",
         "default"
       ],
-      "file:size": 2350,
-      "file:checksum": "122029d42707fe5450bcdfe3e28036178c4f39495f4aa91929caf9d78de4d2a4c618"
-    },
-    "style-avg-frp": {
-      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/avg-frp.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Fire radiative power, last 7 days (average)",
-      "description": "MapLibre style: aggregate cells colored by mean fire radiative power in megawatts.",
-      "roles": [
-        "style"
-      ],
-      "file:size": 2353,
-      "file:checksum": "1220fcc009418eef8a3f08066e605ffcf24c2ef47948bd5111dda46bc627c9133e56"
-    },
-    "style-day-night": {
-      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/styles/day-night.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Day and night, last 7 days",
-      "description": "MapLibre style: aggregate cells colored by the share of night-time detections, with individual detections colored day or night at high zoom.",
-      "roles": [
-        "style"
-      ],
-      "file:size": 1795,
-      "file:checksum": "12202a66584b597f2b2127d7e2a6efc93122c5184c0b1c7a472c322e5ff0f22c1c69"
-    },
-    "pmtiles": {
-      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/fire-latest.pmtiles",
-      "type": "application/vnd.pmtiles",
-      "title": "Fire detections, aggregate bands plus raw points",
-      "description": "Vector tiles published with the source collection, referenced in place. They hold the mirror's most recent detections and an all-time aggregate, not the year 2025 that this table holds.",
-      "roles": [
-        "visual",
-        "data"
-      ],
-      "pmtiles:layers": [
-        "aggregate",
-        "features"
-      ],
-      "file:size": 38466202,
-      "file:checksum": "1220d7f3f3c2e5f9c8157c19f1ff8e12408dd4d900e2e7e101981525e19699eded5c"
+      "title": "Detections by month of 2025 (Active Fire Detections, 2025 (MODIS and VIIRS))",
+      "description": "A point per detection, coloured by `month`, 1 to 12: cold blue in January through to dark red in December, with the warm tones on the August peak (8,403,769 detections, against 3,367,317 in December). A year of fire has both hemispheres' seasons in it, so the ramp is cyclic rather than ordered. The archive holds a stated uniform sample of the table, not all 58,352,900 rows: the asset description says which.",
+      "file:size": 1217,
+      "file:checksum": "1220cd22959cbc1ba5f6ff982376a01b240ce971d2a4311abf4e92074caef206f696"
     },
     "thumbnail": {
-      "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/detections.thumb.jpg",
+      "href": "./firms-detections-2025.thumb.jpg",
       "type": "image/jpeg",
-      "title": "Global fire detection density, rendered from the default style",
-      "description": "Render of the default style over the rolling seven-day window.",
       "roles": [
         "thumbnail"
       ],
-      "file:size": 64637,
-      "file:checksum": "1220d7a7dba00968a029dc360e5e41c8924c6caa8d5ae65cfe2c9e6a1b4f585aa490"
+      "title": "Active Fire Detections, 2025 (MODIS and VIIRS): thumbnail",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`). Framed on maritime and mainland South-East Asia with northern Australia, where one year holds three burning seasons in three different months.",
+      "file:size": 77340,
+      "file:checksum": "1220f17ccd7f8f4201a43b640a30675e8d59dea3d6f39bf492c00816b0cff1e43994"
     }
   },
   "links": [
@@ -238,10 +233,55 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://firms.modaps.eosdis.nasa.gov/",
+      "type": "text/html",
+      "title": "NASA FIRMS (upstream source)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./firms-detections-2025.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Active Fire Detections, 2025 (MODIS and VIIRS): vector tiles",
+      "pmtiles:layers": [
+        "firms-detections-2025"
+      ]
+    },
+    {
+      "rel": "license",
+      "href": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance",
+      "type": "text/html",
+      "title": "The publisher's statement of the terms this data is under"
     }
   ]
 }

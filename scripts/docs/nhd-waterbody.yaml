@@ -1,0 +1,116 @@
+# Authored content for hydrography/nhd-waterbody.
+
+lede: >
+  Standing water as polygons: lakes, reservoirs, ponds, playas, swamps and
+  the wide parts of rivers that are mapped as area rather than line.
+
+world: >
+  California's standing water is mostly not natural. The large polygons in
+  this table are reservoirs behind dams, and the small ones are farm ponds,
+  settling basins and the seasonal playas of the closed basins in the south
+  east. `FCode` separates them: a lake or pond, a reservoir with its
+  construction material and its purpose, a swamp or marsh, a playa, an
+  estuary. A reservoir polygon is the surface at the mapped stage, not at
+  today's stage, so the table says where water can be, not where it is.
+
+
+  Each waterbody is tied into the flow network through the flowlines drawn
+  across it: a flowline with `FType = 558` and this waterbody's
+  `Permanent_Identifier` in `WBArea_Permanent_Identifier` is the artificial
+  path that carries flow from the inlet to the outlet.
+
+limitations:
+  - >
+    25 of the 112,407 geometries fail `ST_IsValid` in DuckDB 2.0.1, as
+    published. Nothing was repaired.
+  - >
+    `Elevation` has no stated unit. The NHD feature-domains page gives the
+    `ElevationRange` domain as a range of -400 to 9000 and names no unit;
+    the User's Guide implies metres elsewhere but not for this column, so
+    this catalog publishes the column as a stated gap rather than asserting
+    metres.
+  - >
+    The Z coordinate the source carries on this layer was dropped with the
+    rest, so the elevation of a waterbody is only in the `Elevation` column,
+    not in its geometry.
+  - >
+    407 flowlines name a `WBArea_Permanent_Identifier` that matches neither
+    this table nor `nhd-area`.
+
+quirks:
+  - title: Permanent_Identifier is the join key here, not NHDPlusID
+    text: >
+      The flowlines reference a waterbody by
+      `WBArea_Permanent_Identifier = nhd_waterbody."Permanent_Identifier"`,
+      a string, while almost every other join in this group is on the
+      integer `NHDPlusID`. Filter the flowline side on
+      `WBArea_Permanent_Identifier IS NOT NULL` first: most flowlines do not
+      run through a waterbody.
+  - title: AreaSqKm is computed, Shape_Area is not
+    text: >
+      `AreaSqKm` is the area in square kilometres. `Shape_Area` is the Esri
+      field in the units of the coordinate system, which here is degrees
+      squared, and it is not comparable between a polygon in the north of
+      the region and one in the south.
+
+quickstart:
+  - id: largest-waterbodies
+    title: The ten largest waterbodies, five shown
+    intro: >
+      A full scan of two columns over every row. The geometry column is
+      never fetched.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "GNIS_Name", round("AreaSqKm", 2) AS area_sq_km
+      FROM hydro.nhdplus_hr.nhd_waterbody
+      WHERE "GNIS_Name" IS NOT NULL
+      ORDER BY area_sq_km DESC, "Permanent_Identifier", "NHDPlusID"
+      LIMIT 5;
+
+recipes:
+  - id: waterbody-kinds
+    title: What kinds of waterbody there are
+    intro: >
+      Grouping by the decoded feature code rather than by the integer, so
+      the answer is readable without the domain in hand.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT c."Description", count(*) AS waterbodies
+      FROM hydro.nhdplus_hr.nhd_waterbody w
+      JOIN hydro.nhdplus_hr.nhd_fcode c ON c."FCode" = w."FCode"
+      GROUP BY 1
+      ORDER BY waterbodies DESC, 1
+      LIMIT 5;
+
+suggested_uses:
+  - >
+    Finding lakes, reservoirs and ponds by name or by feature code, and
+    joining them to the flowlines that enter them.
+  - >
+    Testing a reader on a multipolygon column with 25 invalid geometries
+    in it.
+
+inappropriate_uses:
+  - >
+    Taking the table as a complete inventory of standing water. It holds
+    what NHD mapped at this scale, and small ponds are inconsistently
+    present.
+  - >
+    Reading `Elevation` as a surface elevation. It is populated on
+    almost no rows.
+
+sources:
+  - title: "NHD Data Dictionary: feature classes (NHDWaterbody)"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-classes
+  - title: "NHD Data Dictionary: feature domains (ElevationRange, ReservoirType)"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/national-hydrography-dataset-nhd-data-dictionary-feature-domains

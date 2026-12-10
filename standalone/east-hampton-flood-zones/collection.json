@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "east-hampton-flood-zones",
@@ -19,6 +21,7 @@
     "us-survey-foot"
   ],
   "license": "other",
+  "updated": "2026-12-03T21:46:44Z",
   "providers": [
     {
       "name": "Federal Emergency Management Agency",
@@ -35,19 +38,13 @@
       "url": "https://www.ehamptonny.gov/1955/Geographic-Information-System-GIS"
     },
     {
-      "name": "Nissim Lebovits",
-      "roles": [
-        "host"
-      ],
-      "url": "https://source.coop/portolan-mirrors/east-hampton-catalog"
-    },
-    {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -82,35 +79,43 @@
   "table:columns": [
     {
       "name": "OBJECTID",
-      "type": "long"
+      "type": "long",
+      "description": "ArcGIS object ID in the source layer. Not confirmed: Standard Esri ArcGIS internal row identifier; not confirmed as stable across republications of this specific layer."
     },
     {
       "name": "FLD_ZONE",
-      "type": "string"
+      "type": "string",
+      "description": "Flood zone. A, AE, AO, V, and VE are Special Flood Hazard Areas, the 1-percent-annual-chance flood. V and VE also carry wave action. \"0.2 PCT ANNUAL CHANCE FLOOD HAZARD\" lies between the 1-percent and 0.2-percent-annual-chance floods. See the FEMA flood zone glossary."
     },
     {
       "name": "SFHA_TF",
-      "type": "string"
+      "type": "string",
+      "description": "T when the zone is a Special Flood Hazard Area, F otherwise."
     },
     {
       "name": "STATIC_BFE",
-      "type": "double"
+      "type": "double",
+      "description": "Base flood elevation. -9999 means no value."
     },
     {
       "name": "V_DATUM",
-      "type": "string"
+      "type": "string",
+      "description": "Vertical datum of STATIC_BFE, NAVD88 or a single space."
     },
     {
       "name": "LEN_UNIT",
-      "type": "string"
+      "type": "string",
+      "description": "Unit of STATIC_BFE, FEET or a single space."
     },
     {
       "name": "bbox",
-      "type": "struct"
+      "type": "struct",
+      "description": "Bounding box of the geometry, for spatial filters."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:2263)"
+      "type": "geometry(EPSG:2263)",
+      "description": "Feature geometry in EPSG:2263 (US survey feet)."
     }
   ],
   "assets": {
@@ -118,51 +123,62 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table/metadata/cb53f4b7-634b-4247-8180-63a48e49f158.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 3681,
+      "file:checksum": "122065a2125c1514cfb739bf64de2aa5edff403d13da26576246899a0c464fc862d3"
     },
     "flood-zones-tiles": {
       "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/flood-zones.pmtiles",
       "type": "application/vnd.pmtiles",
       "title": "flood-zones (vector tiles)",
-      "file:size": 5470074,
-      "file:checksum": "1220f31a0259e6329fc14d82658fd69b649fa957cce9e09e3e644612f7ac46d65068",
       "roles": [
+        "visual",
         "data"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+      "description": "Vector tiles published with the source collection, referenced in place. They are the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
+      "pmtiles:layers": [
+        "flood-zones"
+      ],
+      "file:size": 5470074,
+      "file:checksum": "1220f31a0259e6329fc14d82658fd69b649fa957cce9e09e3e644612f7ac46d65068"
     },
     "styles/default": {
       "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/styles/default.json",
       "type": "application/vnd.mapbox.style+json",
       "title": "FEMA Flood Zones, 2009 by flood zone",
-      "file:size": 1153,
-      "file:checksum": "1220260a1bf745d9f87dcdc762f0eb0c331fc530dc683a59099c11b42ab3b304aecb",
       "roles": [
         "style",
         "default"
-      ]
+      ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
+      "file:size": 1153,
+      "file:checksum": "1220260a1bf745d9f87dcdc762f0eb0c331fc530dc683a59099c11b42ab3b304aecb"
     },
     "styles/sfha": {
       "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/styles/sfha.json",
       "type": "application/vnd.mapbox.style+json",
       "title": "FEMA Flood Zones, 2009: special flood hazard area",
-      "file:size": 924,
-      "file:checksum": "12204d40ab153adf2f34510267f6eb23543cb0e6b182737591a9b37bf1b08f203218",
       "roles": [
         "style"
-      ]
+      ],
+      "description": "A MapLibre GL style published with the source collection, referenced in place; it draws the source collection's tiles.",
+      "file:size": 924,
+      "file:checksum": "12204d40ab153adf2f34510267f6eb23543cb0e6b182737591a9b37bf1b08f203218"
     },
     "thumbnail": {
       "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/flood-zones.thumb.jpg",
       "type": "image/jpeg",
-      "file:size": 78688,
-      "file:checksum": "1220c4a8c7ca68ef405c0cda638fc0e99ac79ca198189019b95daa8213007189968c",
       "roles": [
         "thumbnail"
-      ]
+      ],
+      "title": "FEMA Flood Zones, 2009: thumbnail",
+      "description": "Thumbnail published with the source collection, referenced in place. It is the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
+      "file:size": 78688,
+      "file:checksum": "1220c4a8c7ca68ef405c0cda638fc0e99ac79ca198189019b95daa8213007189968c"
     }
   },
   "links": [
@@ -179,10 +195,49 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://eh-gis.ehamptonny.gov/arcgis/rest/services/MapServiceForOpenGov/MapServer/36",
+      "type": "text/html",
+      "title": "Original source"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/east-hampton-catalog/fema-dfirm-2009/flood-zones/flood-zones.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "flood-zones (vector tiles)",
+      "pmtiles:layers": [
+        "flood-zones"
+      ]
     },
     {
       "rel": "license",

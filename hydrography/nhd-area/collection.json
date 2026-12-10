@@ -2,10 +2,13 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
-    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "nhd-area",
   "title": "NHD area features, hydrologic region 18 (California)",
@@ -17,7 +20,8 @@
     "medium",
     "california"
   ],
-  "license": "public-domain",
+  "license": "other",
+  "updated": "2026-12-09T01:15:40Z",
   "providers": [
     {
       "name": "U.S. Geological Survey",
@@ -30,10 +34,11 @@
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -69,69 +74,77 @@
     {
       "name": "Permanent_Identifier",
       "type": "string",
-      "description": "USGS's permanent feature identifier for this areal water feature; not unique because features split across a processing unit boundary share one identifier."
+      "description": "USGS's globally-unique identifier for this areal water feature, stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others; not unique here because features split across a VPU boundary share one identifier."
     },
     {
       "name": "FDate",
       "type": "timestamp",
-      "description": "The date USGS last reviewed or updated this feature's attribution."
+      "description": "The date USGS last modified this feature's attribution."
     },
     {
       "name": "Resolution",
-      "type": "int"
+      "type": "int",
+      "description": "The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product."
     },
     {
       "name": "GNIS_ID",
-      "type": "string"
+      "type": "string",
+      "description": "The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name."
     },
     {
       "name": "GNIS_Name",
-      "type": "string"
+      "type": "string",
+      "description": "The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name."
     },
     {
       "name": "AreaSqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The area feature's area, in square kilometers, based on an Albers Equal Area projection (not the geometry as delivered here)."
     },
     {
       "name": "Elevation",
-      "type": "double"
+      "type": "double",
+      "description": "The feature's elevation, relative to the vertical datum used for the source DEM, null when not surveyed. Non-null on 160 of 13,245 rows: 159 InundationArea features and the single AreaToBeSubmerged feature. Not confirmed: Unit not stated on the domain page; not confirmed in a source opened for this column."
     },
     {
       "name": "FType",
-      "type": "int"
+      "type": "int",
+      "description": "The 3-digit feature-type group this area feature's FCode belongs to."
     },
     {
       "name": "FCode",
       "type": "int",
-      "description": "The 5-digit feature code that classifies the area feature (braided stream, inundation area, etc.), looked up in nhd-fcode for its name."
+      "description": "The 5-digit feature code classifying this area feature (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table."
     },
     {
       "name": "VisibilityFilter",
       "type": "int",
-      "description": "The minimum map scale at which USGS cartography draws this area feature."
+      "description": "The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 11,797 of 13,245 area features here are VisibilityFilter=0 (not evaluated)."
     },
     {
       "name": "Shape_Length",
       "type": "double",
-      "description": "The perimeter of the area polygon in the units of its coordinate reference system."
+      "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres)."
     },
     {
       "name": "Shape_Area",
       "type": "double",
-      "description": "The area of the area polygon in the units of its coordinate reference system."
+      "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres)."
     },
     {
       "name": "NHDPlusID",
-      "type": "long"
+      "type": "long",
+      "description": "The identifier shared with this area feature's NHDPlus HR record."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The vector processing unit this area feature was processed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18)."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:4269)"
+      "type": "geometry(EPSG:4269)",
+      "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group."
     }
   ],
   "assets": {
@@ -139,19 +152,25 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-area/table/metadata/7078876c-bf0e-4d02-abbc-978ca475a6fb.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 3841,
+      "file:checksum": "122096f98be9d778e70b2a49503fe8cfba01d91104f04b06d3ba2f119a1c33bf3c3c"
     },
     "semantic-model": {
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
       "type": "application/yaml",
       "title": "Apache Ossie semantic model for the group",
+      "description": "One YAML document for the whole group: every table's keys and every join between them, measured against the tables as written. The same file is linked from each collection in the group.",
       "roles": [
         "osi",
         "semantic-model"
-      ]
+      ],
+      "file:size": 26887,
+      "file:checksum": "122090e86f7d3de4c0b4ccef7d4574482b28e2ca2d4c841258a4205ae78a4dc0c3bf"
     },
     "nhd-area-tiles": {
       "href": "./nhd-area.pmtiles",
@@ -159,10 +178,13 @@
       "roles": [
         "visual"
       ],
+      "title": "NHD area features, hydrologic region 18 (California): vector tiles",
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles`, which drives tippecanoe, zoom 0 to 12. It is cut from every row of the table.",
       "pmtiles:layers": [
         "nhd-area"
       ],
-      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+      "file:size": 18117638,
+      "file:checksum": "12206ca2ea48499dbb17b9278115271338560cfc1103b175ccb927cd6d3abacc8458"
     },
     "styles/default": {
       "href": "./styles/default.json",
@@ -170,14 +192,22 @@
       "roles": [
         "style",
         "default"
-      ]
+      ],
+      "title": "Water-surface areas by type (NHD area features, hydrologic region 18 (California))",
+      "description": "Fill and outline are the `FType` feature type: sand washes (484), pale blue inundation areas (403), indigo stream and river surfaces (460), olive foreshore (364), rose canals and ditches (336), purple rapids (431), wine dams and weirs (343), teal sea and ocean (445), green spillways (455). The eight types with fewer than sixty features each are grey. `nhd-fcode` decodes the codes.",
+      "file:size": 1729,
+      "file:checksum": "12209d855f665687b5415a914dd4553f3822b95a7e92e9d1de354478cca69fb2ffd7"
     },
     "thumbnail": {
       "href": "./nhd-area.thumb.jpg",
       "type": "image/jpeg",
       "roles": [
         "thumbnail"
-      ]
+      ],
+      "title": "NHD area features, hydrologic region 18 (California): thumbnail",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`). Framed on the Sacramento-San Joaquin Delta and Suisun Bay, 665 areas.",
+      "file:size": 141910,
+      "file:checksum": "12204e1b7cf8b4e6abe5bac0ac2ef9d8d696f6fa3b85ac4e1259e5a4aaf3618df702"
     }
   },
   "links": [
@@ -192,6 +222,36 @@
       "href": "../catalog.json",
       "type": "application/json",
       "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-area/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "type": "text/html",
+      "title": "The publisher's page for this data"
     },
     {
       "rel": "osi-semantic-model",
@@ -221,10 +281,16 @@
       "rel": "pmtiles",
       "href": "./nhd-area.pmtiles",
       "type": "application/vnd.pmtiles",
-      "title": "Vector tiles cut from this table",
+      "title": "NHD area features, hydrologic region 18 (California): vector tiles",
       "pmtiles:layers": [
         "nhd-area"
       ]
+    },
+    {
+      "rel": "license",
+      "href": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "type": "text/html",
+      "title": "The publisher's statement of the terms this data is under"
     }
   ],
   "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",

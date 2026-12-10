@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "nhdplus-eromma",
   "title": "NHDPlus HR EROM mean annual flow estimates, hydrologic region 18 (California)",
@@ -17,7 +19,8 @@
     "attribute-table",
     "california"
   ],
-  "license": "public-domain",
+  "license": "other",
+  "updated": "2026-12-09T01:16:07Z",
   "providers": [
     {
       "name": "U.S. Geological Survey",
@@ -30,10 +33,11 @@
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -67,116 +71,142 @@
     {
       "name": "NHDPlusID",
       "type": "long",
-      "description": "The flowline this row of modeled runoff and streamflow estimates (EROM) describes; joins one-to-one to nhd-flowline."
+      "description": "The flowline this row of modeled runoff and streamflow estimates (EROM) describes: one row per in-network flowline, joining to nhd-flowline on NHDPlusID. A flowline with InNetwork=0 has no row here."
     },
     {
       "name": "QAMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow estimated from catchment runoff alone (EROM step 1, before any adjustment)."
     },
     {
       "name": "VAMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QAMA, from the Jobson (1996) method."
     },
     {
       "name": "QIncrAMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental (this catchment's own) contribution to QAMA, before accumulation downstream."
     },
     {
       "name": "QBMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow after subtracting estimated losses to excess evapotranspiration from QAMA (EROM step 2)."
     },
     {
       "name": "VBMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QBMA."
     },
     {
       "name": "QIncrBMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental contribution to QBMA from excess evapotranspiration losses in this catchment."
     },
     {
       "name": "QCMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow after a reference-gage regression adjustment applied to QBMA (EROM step 3)."
     },
     {
       "name": "VCMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QCMA."
     },
     {
       "name": "QIncrCMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental adjustment to QCMA made by subtracting the upstream QCMA value."
     },
     {
       "name": "QDMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow after applying the NHDPlusAdditionRemoval table of transfers, withdrawals and augmentations to QCMA (EROM step 4). As of this release that table is empty nationwide, so QDMA equals QCMA everywhere."
     },
     {
       "name": "VDMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QDMA."
     },
     {
       "name": "QIncrDMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental contribution to QDMA from the (currently empty) addition/removal step."
     },
     {
       "name": "QEMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow after gage adjustment applied to QDMA (EROM step 5); the recommended 'best' NHDPlus HR mean annual flow estimate for most uses."
     },
     {
       "name": "VEMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow velocity corresponding to QEMA; the recommended 'best' NHDPlus HR mean annual velocity estimate."
     },
     {
       "name": "QIncrEMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental contribution to QEMA from gage adjustment."
     },
     {
       "name": "QFMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow from the gage-sequestration step (EROM step 6), in which about 20 percent of gages are randomly withheld from gage adjustment to estimate the accuracy of QEMA; included for quality assurance only. The Guide explicitly says QFMA should not be used in applications."
     },
     {
       "name": "QIncrFMA",
-      "type": "double"
+      "type": "double",
+      "description": "The incremental contribution to QFMA from the gage-sequestration step."
     },
     {
       "name": "ArQNavMA",
-      "type": "double"
+      "type": "double",
+      "description": "The portion of NHDPlusFlowAR (addition/removal) mean annual flow not available for this flowline."
     },
     {
       "name": "PETMA",
-      "type": "double"
+      "type": "double",
+      "description": "Potential evapotranspiration for mean annual conditions, averaged over this flowline's catchment."
     },
     {
       "name": "QLossMA",
-      "type": "double"
+      "type": "double",
+      "description": "Mean annual flow lost to excess evapotranspiration within this flowline's catchment."
     },
     {
       "name": "QGAdjMA",
-      "type": "double"
+      "type": "double",
+      "description": "Flow adjusted to match an appropriate streamgage's measured flow."
     },
     {
       "name": "QGNavMA",
-      "type": "double"
+      "type": "double",
+      "description": "The mean annual flow adjustment not available for the relevant gage on this flowline."
     },
     {
       "name": "GageAdjMA",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this flowline's mean annual flow estimates are gage-adjusted."
     },
     {
       "name": "AvgQAdjMA",
-      "type": "double"
+      "type": "double",
+      "description": "The gage-adjusted flow, pro-rated to the downstream end (bottom) of this flowline."
     },
     {
       "name": "GageIDMA",
-      "type": "string"
+      "type": "string",
+      "description": "The NWIS identifier of the streamgage used for gage adjustment on this flowline; null when none was used."
     },
     {
       "name": "GageQMA",
-      "type": "double"
+      "type": "double",
+      "description": "The mean annual flow calculated directly from the gage's measured flows at this flowline, when a gage is on it."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The vector processing unit this EROM row was computed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18)."
     }
   ],
   "assets": {
@@ -184,19 +214,25 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-eromma/table/metadata/v1.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 5480,
+      "file:checksum": "122084c3ff6ff3d8c0151c2fe54e2c35fcf492d1f9a99b41f99867308d4c871266df"
     },
     "semantic-model": {
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
       "type": "application/yaml",
       "title": "Apache Ossie semantic model for the group",
+      "description": "One YAML document for the whole group: every table's keys and every join between them, measured against the tables as written. The same file is linked from each collection in the group.",
       "roles": [
         "osi",
         "semantic-model"
-      ]
+      ],
+      "file:size": 26887,
+      "file:checksum": "122090e86f7d3de4c0b4ccef7d4574482b28e2ca2d4c841258a4205ae78a4dc0c3bf"
     }
   },
   "links": [
@@ -211,6 +247,36 @@
       "href": "../catalog.json",
       "type": "application/json",
       "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-eromma/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "type": "text/html",
+      "title": "The publisher's page for this data"
     },
     {
       "rel": "osi-semantic-model",
@@ -229,6 +295,12 @@
       "href": "../wbd-hu4/collection.json",
       "type": "application/json",
       "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)"
+    },
+    {
+      "rel": "license",
+      "href": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "type": "text/html",
+      "title": "The publisher's statement of the terms this data is under"
     }
   ],
   "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",

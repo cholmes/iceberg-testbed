@@ -1,0 +1,147 @@
+# Authored content for standalone/mangrove-extent-annual.
+
+lede: >
+  Global Mangrove Watch's annual mangrove extent, held as an initial load and two whole-table overwrites: the current snapshot
+  is the 2025 release, and time travel reaches the 2024 and 2023 ones
+  underneath it.
+
+licence_note: >
+  Bunting and others produced the v4.1.12 timeseries and published it on
+  Zenodo under CC BY 4.0.
+
+world: >
+  One row is one mangrove polygon in one annual release, with the ISO code,
+  the name and a numeric id of the country it falls in. The source maps
+  mangrove extent from radar and optical imagery for every year from 1985 to
+  2025; this table carries the 2023, 2024 and 2025 releases, one per
+  snapshot.
+
+
+  Indonesia dominates: 288,686 of the current snapshot's polygons, against
+  132,147 for Australia and 115,223 for Mexico. 133 countries appear in the
+  2025 release.
+
+vintage: >
+  Global Mangrove Watch v4.1.12. The current snapshot is the 2025 extent; the
+  collection lists the three snapshots and the release each one loaded.
+
+creator: >
+  Bunting and others, Aberystwyth University and Wetlands International with
+  partners, published on Zenodo. The `year` column and the snapshot
+  arrangement are this repository's own.
+
+limitations:
+  - >
+    Polygon counts are not a proxy for area. A later release can hold more
+    polygons than an earlier one because its map is more fragmented rather
+    than because mangroves grew; the source's own guide warns against reading
+    the count as extent, and this table carries no area column at all.
+  - >
+    `year` is not a column of the upstream GeoParquet. There it is a Hive
+    partition key in the file path. It exists here as a real column because
+    these releases were loaded as whole-table overwrites rather than as
+    partitions, and it was added by this repository's build script.
+  - >
+    `cntry_id` is a numeric country identifier the producer does not
+    document. The schema marks it unconfirmed; `cntry_iso3` is the column to
+    join on.
+  - >
+    Only three of the forty-one annual releases are here. The full 1985 to
+    2025 timeseries is in the source collection, year-partitioned; this table
+    exists to hold a snapshot history, not the archive.
+  - >
+    The geometry column is named `geom` rather than `geometry`, which is the
+    name every other table in this group uses.
+
+quirks:
+  - title: An overwrite retires every row, and the files stay
+    text: >
+      Each release replaced the whole table: the prior rows were retired by a
+      deletion vector and the new year written fresh. Summing `record_count` across
+      the data files reports 4,242,368 rows, against the live count the
+      collection states: a factor of nearly three, with nothing erroring.
+  - title: Time travel is how you get an earlier year
+    text: >
+      Filtering `year = 2023` against the current snapshot returns nothing,
+      because the 2023 rows are deleted there. Read them by pinning
+      `snapshot_from_id => 7565244709429661446`, the first snapshot, where
+      `year` is 2023 on every row. One snapshot holds exactly one year.
+  - title: It is one snapshot per release, not per year
+    text: >
+      Three snapshots, three releases, three years: 2023, 2024, 2025. The
+      snapshot list in the collection says which is which and how many rows
+      each loaded.
+
+recipes:
+  - id: current-year
+    title: What year the current snapshot holds
+    intro: >
+      One group, because an overwrite leaves exactly one release in place.
+      The country count is of the 2025 release.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT year, count(*) AS polygons, count(DISTINCT cntry_id) AS countries
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table')
+      GROUP BY 1
+      ORDER BY 1
+      LIMIT 5;
+  - id: top-countries
+    title: Which countries contribute the most polygons
+    intro: >
+      Polygon counts, which are not areas: a more fragmented map yields more
+      polygons for the same mangrove.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT cntry_name, count(*) AS polygons
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table')
+      GROUP BY 1
+      ORDER BY 2 DESC, 1
+      LIMIT 3;
+  - id: earlier-release
+    title: The 2023 release, through time travel
+    intro: >
+      The first snapshot, pinned by id. Its rows are the ones the later
+      overwrites retired, and they are still readable.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT year, count(*) AS polygons
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/mangrove-extent-annual/table',
+                        snapshot_from_id => 7565244709429661446)
+      GROUP BY 1;
+
+suggested_uses:
+  - >
+    Testing time travel across overwrite snapshots, and testing that deletion
+    vectors are applied: the live row count and the file row count differ by
+    nearly three times here.
+  - >
+    Mapping where mangroves were in 2023, 2024 or 2025, by pinning the
+    snapshot that holds that year.
+  - >
+    Comparing one country's mangrove geometry between two releases, with the
+    fragmentation caveat in mind.
+
+inappropriate_uses:
+  - >
+    Reading polygon counts as mangrove extent or as change over time.
+  - >
+    Timeseries analysis. Three releases is not the 1985 to 2025 series; the
+    source collection has that.
+  - >
+    Joining on `cntry_id`. It is undocumented; use `cntry_iso3`.
+
+sources:
+  - title: "Global Mangrove Watch"
+    url: https://www.globalmangrovewatch.org
+  - title: "The v4.1.12 release on Zenodo"
+    url: https://zenodo.org/records/21346457
+  - title: "Creative Commons Attribution 4.0 International"
+    url: https://creativecommons.org/licenses/by/4.0/
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/global-mangrove-watch/annual-extent/extent-vector/collection.json
+    note: >
+      Holds all forty-one annual releases, year-partitioned, and warns
+      against reading polygon counts as area.

@@ -2,30 +2,43 @@
   "root": "https://data.source.coop/portolan-mirrors/iceberg-testbed",
   "source_root": "https://data.source.coop/portolan-mirrors",
   "s3_root": "s3://portolan-mirrors/iceberg-testbed",
+  "repo": "https://github.com/cholmes/iceberg-testbed",
+  "hosting_page": "https://source.coop/portolan-mirrors/iceberg-testbed",
+  "browser_prefix": "https://browser.portolan-sdi.org/#/external/",
+  "record_time_columns": {
+    "FDate": "NHD's own date for the feature record, 2001 to 2019, not when the water was observed: the hydrography extent is the NHDPlus HR release this catalog converted.",
+    "LoadDate": "When the polygon was loaded into the Watershed Boundary Dataset, 2012 to 2018, not when the watershed was delineated or surveyed.",
+    "last_updated": "The date Global Energy Monitor last edited the record, which runs past the June 2026 release the extent states.",
+    "reviewed_on": "This repository's own review date, written by scripts/build_airports_edits.py so the edit history has a column a later snapshot changes; it is not part of the OpenStreetMap history the extent describes."
+  },
   "groups": {
     "standalone": {
       "title": "Standalone tables",
       "namespace": "testbed",
-      "description": "Independent tables, each exercising one reader case. Ten were converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY; three were written by DuckDB through a small local REST catalog so they could gain a snapshot history. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and three coordinate reference systems. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it every day, without rewriting any file it has already published."
+      "description": "Independent tables, each exercising one reader case. Ten were converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY; three were written by DuckDB through a small local REST catalog so they could gain a snapshot history. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and {proj_codes} distinct `proj:code` values. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it whenever it runs, without rewriting any file it has already published."
     },
     "hydrography": {
       "title": "Hydrography: NHDPlus HR for California",
       "namespace": "nhdplus_hr",
       "iceberg_rest": true,
+      "build_dir": "hydro",
+      "own_visuals": true,
       "semantic_model": "nhdplus-hr.osi.yaml",
-      "license": "public-domain",
+      "license": "other",
+      "license_page": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "source_page": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
       "temporal": ["2025-02-01T00:00:00Z", null],
       "providers": [
         {"name": "U.S. Geological Survey", "roles": ["producer", "licensor"],
          "url": "https://www.usgs.gov/national-hydrography"}
       ],
-      "description": "Fifteen tables from USGS NHDPlus High Resolution for hydrologic region 18 (California), published so that one `ATTACH` reaches all of them and the joins between them are written down. Eleven carry geometry in EPSG:4269; four are attribute tables with none. A static tree of JSON files under `iceberg-rest/` answers the read endpoints of the Iceberg REST catalog protocol, so a client attaches to plain object storage with no credentials and no running service. The keys and the relations are recorded in one Apache Ossie semantic model and summarised on each collection."
+      "description": "{tables} tables from USGS NHDPlus High Resolution for hydrologic region 18 (California), published so that one `ATTACH` reaches all of them and the joins between them are written down. {spatial} carry geometry in EPSG:4269; {aspatial} are attribute tables with none. A static tree of JSON files under `iceberg-rest/` answers the read endpoints of the Iceberg REST catalog protocol, so a client attaches to plain object storage with no credentials and no running service. The keys and the relations are recorded in one Apache Ossie semantic model and summarised on each collection."
     }
   },
   "wild": [
     {
       "href": "https://data.source.coop/c-loftus/iceberg-geo-test-fixtures/catalog.json",
-      "title": "Iceberg v3 geospatial test fixtures (Colton Loftus, written with iceberg-go)"
+      "title": "Iceberg v3 geospatial test fixtures (c-loftus/iceberg-geo-test-fixtures, written with iceberg-go)"
     }
   ],
   "tables": [
@@ -44,6 +57,7 @@
       "name": "gem-oil-ngl-pipelines",
       "group": "standalone",
       "source": "global-energy-monitor-catalog/oil-and-gas/oil-ngl-pipelines/collection.json",
+      "tiles_note": "The tiles can only show projects that have a route; rows without geometry are in the table only.",
       "keywords": [
         "lines",
         "multilinestring",
@@ -103,6 +117,7 @@
     {
       "name": "osm-airfield-features",
       "group": "standalone",
+      "own_visuals": true,
       "source": "global-airports-catalog/openstreetmap/osm-airfield-features/collection.json",
       "keywords": [
         "mixed-geometry",
@@ -115,6 +130,8 @@
     {
       "name": "census-blocks-ca",
       "group": "standalone",
+      "own_visuals": true,
+      "title": "2020 Census Counts — Blocks, California",
       "source": "us-census-catalog/blocks/collection.json",
       "source_note": "One partition of the source collection: California (state_fips=06).",
       "keywords": [
@@ -122,12 +139,12 @@
         "large",
         "dense"
       ],
-      "tests": "519,723 census block polygons for California: large and dense. A client cannot draw this whole, and has to prune to the view.",
-      "tiles_note": "They cover every state; this table holds California only."
+      "tests": "519,723 census block polygons for California: large and dense. A client cannot draw this whole, and has to prune to the view."
     },
     {
       "name": "unosat-pakistan-flood-2025",
       "group": "standalone",
+      "time_column": "Sensor_Date",
       "source": "unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
       "keywords": [
         "polygons",
@@ -140,6 +157,10 @@
     {
       "name": "firms-detections-2025",
       "group": "standalone",
+      "own_visuals": true,
+      "title": "Active Fire Detections, 2025 (MODIS and VIIRS)",
+      "license_page": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance",
+      "time_column": "acq_datetime",
       "source": "firms-catalog/detections/collection.json",
       "source_note": "One partition of the source collection: the year 2025.",
       "keywords": [
@@ -148,12 +169,13 @@
         "timestamp",
         "date"
       ],
-      "tests": "The largest table: 58,352,900 fire detections for 2025. Only metadata-driven pruning makes any view of it affordable.",
-      "tiles_note": "They hold the mirror's most recent detections and an all-time aggregate, not the year 2025 that this table holds."
+      "tests": "The largest table: 58,352,900 fire detections for 2025. Only metadata-driven pruning makes any view of it affordable."
     },
     {
       "name": "airports-edits",
       "group": "standalone",
+      "own_visuals": true,
+      "title": "Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap)",
       "versioned": true,
       "source": "global-airports-catalog/openstreetmap/osm-aerodromes/collection.json",
       "keywords": [
@@ -164,12 +186,13 @@
         "update",
         "schema-evolution"
       ],
-      "tests": "An edit history: appends, a delete, an update and a schema change, one per snapshot.",
-      "tiles_note": "They show every OpenStreetMap aerodrome worldwide; this table holds a regional subset with an edit history, so the two differ on purpose."
+      "tests": "An edit history: appends, a delete, an update and a schema change, one per snapshot."
     },
     {
       "name": "mangrove-extent-annual",
       "group": "standalone",
+      "own_visuals": true,
+      "title": "Mangrove extent, 2025 with the earlier releases as snapshots",
       "versioned": true,
       "source": "global-mangrove-watch/annual-extent/extent-vector/collection.json",
       "keywords": [
@@ -179,12 +202,14 @@
         "polygons",
         "annual-releases"
       ],
-      "tests": "Past releases as snapshots: each year's mangrove extent replaces the last, so time travel shows the 2023, 2024 or 2025 extent.",
-      "tiles_note": "They hold every annual extent from 1985 to 2025; this table's current snapshot is 2025 alone."
+      "tests": "Past releases as snapshots: each year's mangrove extent replaces the last, so time travel shows the 2023, 2024 or 2025 extent."
     },
     {
       "name": "firms-detections-live",
       "group": "standalone",
+      "own_visuals": true,
+      "title": "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS)",
+      "license_page": "https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance",
       "versioned": true,
       "source": "firms-catalog/detections/collection.json",
       "source_note": "Read from the mirror's rolling 7-day window file (year=<YYYY>/live.parquet), not the 938 MB year archive.",
@@ -227,8 +252,7 @@
           "type",
           "geometry"
         ]
-      },
-      "tiles_note": "They hold the mirror's most recent detections, which overlap this table's window but are not the same rows."
+      }
     },
     {
       "name": "nhd-flowline",

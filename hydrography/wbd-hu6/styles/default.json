@@ -1,6 +1,6 @@
 {
   "version": 8,
-  "name": "Default",
+  "name": "Basin boundaries by area",
   "sources": {
     "data": {
       "type": "vector",
@@ -16,9 +16,49 @@
       "source": "data",
       "source-layer": "wbd-hu6",
       "paint": {
-        "fill-color": "#3388ff",
-        "fill-opacity": 0.6,
-        "fill-outline-color": "#2266cc"
+        "fill-color": [
+          "step",
+          [
+            "get",
+            "AreaSqKm"
+          ],
+          "#d6ecd2",
+          12000,
+          "#97cf8e",
+          25000,
+          "#4a9e46",
+          42000,
+          "#117733"
+        ],
+        "fill-opacity": 0.75
+      }
+    },
+    {
+      "id": "wbd-hu6-outline",
+      "type": "line",
+      "source": "data",
+      "source-layer": "wbd-hu6",
+      "layout": {
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#0b4b20",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          0.9,
+          6,
+          1.6,
+          10,
+          2.3
+        ],
+        "line-opacity": 0.95
       }
     }
   ]

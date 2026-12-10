@@ -2,10 +2,13 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
-    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "nhd-flowline",
   "title": "NHDPlus HR flowlines, hydrologic region 18 (California)",
@@ -17,7 +20,8 @@
     "large",
     "california"
   ],
-  "license": "public-domain",
+  "license": "other",
+  "updated": "2026-12-09T01:14:43Z",
   "providers": [
     {
       "name": "U.S. Geological Survey",
@@ -30,10 +34,11 @@
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -69,87 +74,97 @@
     {
       "name": "Permanent_Identifier",
       "type": "string",
-      "description": "USGS's permanent feature identifier for this flowline, independent of NHDPlusID."
+      "description": "USGS's globally-unique identifier for this flowline feature in The National Map, independent of NHDPlusID and distinct on every row here. It is stored as a brace-wrapped 38-character GUID on some rows and as a short numeric id on others."
     },
     {
       "name": "FDate",
       "type": "timestamp",
-      "description": "The date USGS last reviewed or updated this feature's attribution."
+      "description": "The date USGS last modified this feature's attribution."
     },
     {
       "name": "Resolution",
-      "type": "int"
+      "type": "int",
+      "description": "The nominal source scale this feature was captured or maintained at. Every flowline, waterbody and area feature in this release is Resolution=2 (High), consistent with this being the NHD *High Resolution* product."
     },
     {
       "name": "GNIS_ID",
-      "type": "string"
+      "type": "string",
+      "description": "The permanent, unique number assigned by the Geographic Names Information System (GNIS) to the name applied to this feature, null when the feature has no GNIS name."
     },
     {
       "name": "GNIS_Name",
-      "type": "string"
+      "type": "string",
+      "description": "The GNIS-recognized proper name of this feature (for example a named creek, lake or canal), null when the feature has no official name."
     },
     {
       "name": "LengthKM",
-      "type": "double"
+      "type": "double",
+      "description": "The length of the flowline, in kilometers, computed by USGS when the data were in an Albers Equal Area projection (not from the geometry as delivered here)."
     },
     {
       "name": "ReachCode",
       "type": "string",
-      "description": "The 14-digit reach code (an 8-digit HUC8 followed by a 6-digit sequence number) identifying the reach this flowline belongs to."
+      "description": "The 14-digit reach identifier for this flowline: the first 8 digits are its wbd-hu8 HUC8, the last 6 are a sequential number assigned within that HUC8 (not necessarily in any particular order)."
     },
     {
       "name": "FlowDir",
-      "type": "int"
+      "type": "int",
+      "description": "Whether a flow direction has been established for this flowline relative to how its vertices were digitized. 71,538 flowlines (the ones with no VAA or EROM row, and InNetwork=0) are FlowDir=0."
     },
     {
       "name": "WBArea_Permanent_Identifier",
       "type": "string",
-      "description": "The Permanent_Identifier of the NHDWaterbody or NHDArea polygon this flowline runs through, null when it runs through neither."
+      "description": "The Permanent_Identifier of the nhd-waterbody or nhd-area polygon this flowline runs through, null when it runs through neither. 407 of the 155,397 non-null values name a polygon that is not in this release."
     },
     {
       "name": "FType",
-      "type": "int"
+      "type": "int",
+      "description": "The 3-digit feature-type group this flowline's FCode belongs to (the first 3 digits of FCode)."
     },
     {
       "name": "FCode",
       "type": "int",
-      "description": "The 5-digit feature code that classifies the flowline (stream, canal, pipeline, etc.), looked up in nhd-fcode for its name."
+      "description": "The 5-digit feature code classifying this flowline (for example a specific kind of stream, canal, pipeline, lake or reservoir). Decoded in full, including the attributes it implies (construction material, hydrographic category, and so on), by the nhd-fcode lookup table."
     },
     {
       "name": "MainPath",
-      "type": "int"
+      "type": "int",
+      "description": "A legacy NHD geometric-network field marking the main path at a confluence or divergence. Every one of the 1,943,065 flowlines here is MainPath=0 (Unspecified); it is not populated in this release and StreamOrde/StreamCalc/Divergence in nhdplus-flowline-vaa are the fields NHDPlus HR actually uses for this."
     },
     {
       "name": "InNetwork",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this flowline is part of the NHDPlus HR hydrologic network (and so has a row in nhdplus-flowline-vaa and nhdplus-eromma). 71,538 of 1,943,065 flowlines are InNetwork=0."
     },
     {
       "name": "VisibilityFilter",
       "type": "int",
-      "description": "The minimum map scale at which USGS cartography draws this flowline; not reprojected or recomputed here."
+      "description": "The coarsest map scale at which USGS cartography still draws this feature; a larger number is a smaller-scale (more zoomed-out) map. 1,792,730 of 1,943,065 flowlines here are VisibilityFilter=0 (not evaluated), so most flowlines carry no cartographic-scale hint at all."
     },
     {
       "name": "Shape_Length",
       "type": "double",
-      "description": "The length of the flowline geometry in the units of its coordinate reference system, as computed when the source geodatabase was built."
+      "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres)."
     },
     {
       "name": "NHDPlusID",
       "type": "long",
-      "description": "The unique identifier for this flowline segment, the key every VAA, EROM and catchment row joins back to."
+      "description": "The unique identifier for this flowline, found only in NHDPlus HR (not plain NHD); the key every VAA, EROM and catchment row joins back to."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The NHDPlus vector processing unit this flowline was processed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18)."
     },
     {
       "name": "Enabled",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this feature can participate in an Esri geometric network. Every one of the 1,943,065 flowlines here is Enabled=1; the field is a legacy ArcGIS artifact, not an NHDPlus HR analytic attribute."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:4269)"
+      "type": "geometry(EPSG:4269)",
+      "description": "The feature's multilinestring geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group."
     }
   ],
   "assets": {
@@ -157,19 +172,25 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table/metadata/b4f84a2e-5889-48ad-8045-dcd2f8629276.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 4379,
+      "file:checksum": "122016ff14109b8e80d7d1fed95139009b65211e18d8cf3a94195fee75ec535522ec"
     },
     "semantic-model": {
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
       "type": "application/yaml",
       "title": "Apache Ossie semantic model for the group",
+      "description": "One YAML document for the whole group: every table's keys and every join between them, measured against the tables as written. The same file is linked from each collection in the group.",
       "roles": [
         "osi",
         "semantic-model"
-      ]
+      ],
+      "file:size": 26887,
+      "file:checksum": "122090e86f7d3de4c0b4ccef7d4574482b28e2ca2d4c841258a4205ae78a4dc0c3bf"
     },
     "nhd-flowline-tiles": {
       "href": "./nhd-flowline.pmtiles",
@@ -177,10 +198,13 @@
       "roles": [
         "visual"
       ],
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California): vector tiles",
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles`, which drives tippecanoe, zoom 0 to 11. It is cut from every row of the table.",
       "pmtiles:layers": [
         "nhd-flowline"
       ],
-      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+      "file:size": 617334876,
+      "file:checksum": "122045a374ce570426cb4c411a799a8802c269041dc971c299c8e38e2a65da601aff"
     },
     "styles/default": {
       "href": "./styles/default.json",
@@ -188,7 +212,22 @@
       "roles": [
         "style",
         "default"
-      ]
+      ],
+      "title": "Flowlines by feature type (NHDPlus HR flowlines, hydrologic region 18 (California))",
+      "description": "Line colour and width are the `FType` feature type: dark blue streams and rivers (460) drawn heaviest, light blue artificial paths through water bodies (558), a black coastline (566), and dashed engineered channels -- orange-red canals and ditches (336), pink pipelines (428), green underground conduits (420), amber connectors (334). Stream order is not in these tiles (it lives in `nhdplus-flowline-vaa`), so feature type carries the hierarchy. `nhd-fcode` decodes the codes.",
+      "file:size": 6227,
+      "file:checksum": "1220989ea52b6b1b63baae0cc0b19e1fd11c6625e7c4f1fbf136c8c981d031e5e09e"
+    },
+    "thumbnail": {
+      "href": "./nhd-flowline.thumb.jpg",
+      "type": "image/jpeg",
+      "roles": [
+        "thumbnail"
+      ],
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California): thumbnail",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`). Framed on the southern Sierra Nevada, 80,095 flowlines in the cell.",
+      "file:size": 546549,
+      "file:checksum": "1220e45af58bc213e96e8a648fa7ab99f18671fbd7ace9840c209017f1c3b3f5e133"
     }
   },
   "links": [
@@ -203,6 +242,36 @@
       "href": "../catalog.json",
       "type": "application/json",
       "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "type": "text/html",
+      "title": "The publisher's page for this data"
     },
     {
       "rel": "osi-semantic-model",
@@ -268,10 +337,16 @@
       "rel": "pmtiles",
       "href": "./nhd-flowline.pmtiles",
       "type": "application/vnd.pmtiles",
-      "title": "Vector tiles cut from this table",
+      "title": "NHDPlus HR flowlines, hydrologic region 18 (California): vector tiles",
       "pmtiles:layers": [
         "nhd-flowline"
       ]
+    },
+    {
+      "rel": "license",
+      "href": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "type": "text/html",
+      "title": "The publisher's statement of the terms this data is under"
     }
   ],
   "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",

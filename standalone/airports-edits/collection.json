@@ -2,13 +2,15 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "airports-edits",
-  "title": "Aerodromes (OpenStreetMap)",
+  "title": "Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap)",
   "description": "An edit history: appends, a delete, an update and a schema change, one per snapshot.\n\n**Source.** Aerodromes (OpenStreetMap). Aerodromes, airstrips and heliports as mapped in [OpenStreetMap](https://www.openstreetmap.org/): 52,487 features, 25,092 of them with a drawn outline and the rest as points. Taken from the [Overture Maps](https://overturemaps.org/) base theme, which republishes OSM each month and classifies each aerodrome (international, regional, municipal, private, military, seaplane, airstrip, heliport). Each row keeps the OSM codes (icao, iata, faa), the wikidata link, the OSM element id and edit date, and a derived link to the matching OurAirports record. 12,976 features have no OurAirports record by code or within 2 km. Runways, taxiways, aprons and helipads are in airfield features. © OpenStreetMap contributors, under the ODbL, whose share-alike terms can apply to databases derived from it (see the [OSMF community guidelines](https://osmfoundation.org/wiki/Licence/Community_Guidelines)). Read the AGENTS.md guide before you query.\n\n**The table, as written.** 2,290 rows (3,006 before deletes) in 5 data files (2.3 MB, 5 row groups, SNAPPY). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding multipolygon, point, polygon. 16 top-level columns. 6 snapshots, 3 delete files in the current one. 5 of 5 data files carry geometry bounds in the manifest.\n\n**Snapshots, oldest first.**\n\n1. `3354394847785927796` (append, 970 rows): Create the table and load Nordic aerodromes (Scandinavia, Finland, Iceland).\n2. `2604579925901461413` (append, 1,722 rows): Append Iberian aerodromes (Spain, Portugal).\n3. `7975843519626692847` (delete, 1,631 rows): Retire private and seaplane strips and unnamed features: a v3 deletion vector.\n4. `612934733717129912` (overwrite, 1,631 rows): Normalise the military flag on military airports: UPDATE as delete-plus-insert.\n5. `5837161400180687675` (append, 2,290 rows): Add two review columns, then append Alpine aerodromes written under the new schema.\n6. `2381349815093578897` (overwrite, 2,290 rows): Rename local_ref to local_code, drop aeroway, and stamp review notes on ICAO-coded Nordic entries.",
   "keywords": [
     "standalone",
@@ -21,6 +23,7 @@
     "schema-evolution"
   ],
   "license": "ODbL-1.0",
+  "updated": "2026-12-03T21:30:53Z",
   "providers": [
     {
       "name": "OpenStreetMap contributors",
@@ -43,18 +46,18 @@
       "name": "Portolan Mirrors",
       "description": "Republishes open airport and aerodrome data as cloud-native GeoParquet and PMTiles with documentation, map styles and cross-source crosswalks. Converts formats, builds geometry from each source's own coordinates and renames columns to snake_case; derived columns are marked 'Derived.' in their descriptions.",
       "roles": [
-        "processor",
-        "host"
+        "processor"
       ],
       "url": "https://github.com/portolan-mirrors/global-airports-catalog"
     },
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -89,67 +92,83 @@
   "table:columns": [
     {
       "name": "id",
-      "type": "string"
+      "type": "string",
+      "description": "Overture feature id (a GERS-format UUID). Overture does not yet register base-theme features in GERS, so do not rely on it staying the same across releases; prefer `osm_type` + `osm_id`. Source: [Overture schema](https://docs.overturemaps.org/schema/reference/base/infrastructure)."
     },
     {
       "name": "osm_id",
-      "type": "long"
+      "type": "long",
+      "description": "Derived. The OpenStreetMap element id, from `sources[1].record_id`."
     },
     {
       "name": "name",
-      "type": "string"
+      "type": "string",
+      "description": "Overture `names.primary`, normally the OSM `name` tag."
     },
     {
       "name": "icao",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `icao` tag: the ICAO location indicator. [Key:icao](https://wiki.openstreetmap.org/wiki/Key:icao)."
     },
     {
       "name": "iata",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `iata` tag. [Key:iata](https://wiki.openstreetmap.org/wiki/Key:iata)."
     },
     {
       "name": "local_code",
-      "type": "string"
+      "type": "string",
+      "description": "OSM local_ref tag (a national or local aerodrome code, used in several countries): OSM `local_ref` tag: a national or local code (used in several countries for aerodrome codes)."
     },
     {
       "name": "class",
-      "type": "string"
+      "type": "string",
+      "description": "Overture's classification: international_airport, regional_airport, municipal_airport, airport, private_airport, military_airport, seaplane_airport, airstrip, heliport. Overture says only that the class is derived from OSM tags and publishes no mapping table ([infrastructure class list](https://docs.overturemaps.org/schema/reference/base/types/infrastructure_class/)). This catalog's research dossier has a cross-tabulation of class against the aeroway, aerodrome:type, aerodrome and military tags; it is not a simple function of aerodrome:type."
     },
     {
       "name": "military",
-      "type": "string"
+      "type": "string",
+      "description": "OSM `military` tag (for example airfield). [Key:military](https://wiki.openstreetmap.org/wiki/Key:military)."
     },
     {
       "name": "surface",
-      "type": "string"
+      "type": "string",
+      "description": "Overture `surface`, else the OSM `surface` tag."
     },
     {
       "name": "osm_updated",
-      "type": "timestamp"
+      "type": "timestamp",
+      "description": "When the OpenStreetMap element was last edited, as Overture records it in `sources[1].update_time`."
     },
     {
       "name": "area_km2",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Area of the outline on the WGS84 ellipsoid (ST_Area_Spheroid), km². Null for points."
     },
     {
       "name": "source_tags",
-      "type": "map"
+      "type": "map",
+      "description": "Every OSM tag Overture passed through for this feature, as a key-value map. Overture passes a selection, not all tags."
     },
     {
       "name": "region",
-      "type": "string"
+      "type": "string",
+      "description": "Which of three hand-picked geographic windows this row's centroid falls in when the edit-history table was built: 'nordics' (Scandinavia, Finland, Iceland), 'iberia' (Spain, Portugal) or 'alps'. Not a source column -- added by this repository's own build script to stage the append-by-region snapshots."
     },
     {
       "name": "geometry",
-      "type": "geometry(OGC:CRS84)"
+      "type": "geometry(OGC:CRS84)",
+      "description": "The OSM element's geometry as Overture publishes it: Polygon/MultiPolygon for an outline, Point for a node (OGC:CRS84)."
     },
     {
       "name": "review_note",
-      "type": "string"
+      "type": "string",
+      "description": "Free-text review annotation added by this table's 5th snapshot (schema evolution) and filled by its 6th snapshot's UPDATE, which stamps 'checked against ICAO code' on Nordic-region rows that carry an ICAO code. Not a source column -- a column this repository's own build script added to demonstrate schema evolution plus an UPDATE."
     },
     {
       "name": "reviewed_on",
-      "type": "date"
+      "type": "date",
+      "description": "Date paired with review_note; stamped 2026-12-01 on the same rows review_note is filled for, null elsewhere. Not a source column -- added by this repository's own build script."
     }
   ],
   "assets": {
@@ -157,101 +176,50 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/table/metadata/v10.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 21319,
+      "file:checksum": "122048ca6e2215265941df73cf16b0d680f5135a2eabc02429a7692059a4629c029e"
     },
-    "pmtiles": {
-      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/osm-aerodromes.pmtiles",
+    "airports-edits-tiles": {
+      "href": "./airports-edits.pmtiles",
       "type": "application/vnd.pmtiles",
-      "title": "OpenStreetMap aerodromes, PMTiles (layer: osm-aerodromes)",
       "roles": [
         "visual"
       ],
-      "file:size": 67112617,
-      "file:checksum": "1220fe1a849bfee8d124bb46537ff96fc464de63a82d2e742bf45cf54b452eb444d1",
+      "title": "Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap): vector tiles",
+      "description": "Vector tiles cut from this table's own rows with tippecanoe, zoom 0 to 10. It is cut from all 2,290 rows of this edit history and keeps every one of them at every zoom; the tileset this collection used to borrow showed every OpenStreetMap aerodrome on earth.",
       "pmtiles:layers": [
-        "osm-aerodromes"
+        "airports-edits"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show every OpenStreetMap aerodrome worldwide; this table holds a regional subset with an edit history, so the two differ on purpose."
+      "file:size": 633648,
+      "file:checksum": "1220557cf9d68b716a350d826ea123974253376c6a7e784be4ff957876add33716ec"
     },
-    "style-class": {
-      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/class.json",
+    "styles/default": {
+      "href": "./styles/default.json",
       "type": "application/vnd.mapbox.style+json",
-      "title": "Overture aerodrome class",
-      "description": "Blues are international, regional and municipal airports, green general airports and pale green private ones, grey military, cyan seaplane bases, orange airstrips and magenta heliports. At low zooms an outline too small to see is drawn as a dot, and only the larger classes appear until zoom 5 or so.",
       "roles": [
         "style",
         "default"
       ],
-      "file:size": 3903,
-      "file:checksum": "1220a1941b84014cfcabcf541f5814439bbc46ebb77dab9b0ab5a5075cdcf5328a83"
-    },
-    "style-codes": {
-      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/codes.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Codes tagged in OpenStreetMap",
-      "description": "Dark purple aerodromes carry both icao and iata tags, light purple icao only, orange iata only, lilac only an faa or local_ref code, grey no code at all.",
-      "roles": [
-        "style"
-      ],
-      "file:size": 3271,
-      "file:checksum": "122057a1e4bc92208939016581155e3290eb3db62b25a57cbad82dc22f4a47b3709d"
-    },
-    "style-ourairports-match": {
-      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/ourairports-match.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Matched to OurAirports",
-      "description": "Green aerodromes were linked to an OurAirports record by ICAO, IATA or FAA code, yellow only by being within 2 km of one, and red ones have no OurAirports record nearby: candidates missing from OurAirports.",
-      "roles": [
-        "style"
-      ],
-      "file:size": 3170,
-      "file:checksum": "12202cb323c3ef8bb6e5d4c46696c018ac1d2eb916a7872bba0092d4a1ae71983d9c"
-    },
-    "style-mapped-as": {
-      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/mapped-as.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Mapped as outline or point",
-      "description": "Blue aerodromes have a drawn outline in OpenStreetMap, red ones are a single point that a mapper could improve.",
-      "roles": [
-        "style"
-      ],
-      "file:size": 2760,
-      "file:checksum": "122087cb1b3a766bb15233e1a5118b704e8a526cb05e879eb80e3207110c31fbcee6"
-    },
-    "style-last-edited": {
-      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/last-edited.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "Year last edited in OpenStreetMap",
-      "description": "Pale to dark magenta by the year of the latest edit: before 2012, 2012-2015, 2016-2018, 2019-2021, 2022-2023, 2024-2025, 2026.",
-      "roles": [
-        "style"
-      ],
-      "file:size": 3217,
-      "file:checksum": "122092012868ac025c10665d33078d49d326c60f306e43b498252a65f3b5e4eb940e"
-    },
-    "style-unmatched": {
-      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/styles/unmatched.json",
-      "type": "application/vnd.mapbox.style+json",
-      "title": "In OpenStreetMap but not in OurAirports",
-      "description": "Only the aerodromes with no OurAirports record by code or within 2 km, coloured by Overture class.",
-      "roles": [
-        "style"
-      ],
-      "file:size": 4248,
-      "file:checksum": "122065bdca9b2ca2153ea671f943a5e72e15d1e11f5ee085c210f3878912f3f83466"
+      "title": "Edited aerodromes by class (Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap))",
+      "description": "Fill and node colour are the `class` tag, all eight values populated: blue international airports (114), light blue airports (1,555), green regional (34), yellow municipal (14), red private (17), magenta military (119), grey airstrips (326) and orange heliports (111). Polygons are filled and outlined, nodes are drawn as circles, which is the two geometry kinds this edit history holds.",
+      "file:size": 3001,
+      "file:checksum": "122048f473ac817d07af759a809110c25485e04a7e7b391ef1b72ffc250781180c82"
     },
     "thumbnail": {
-      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/thumbnail.png",
-      "type": "image/png",
-      "title": "Thumbnail rendered from the default style",
+      "href": "./airports-edits.thumb.jpg",
+      "type": "image/jpeg",
       "roles": [
         "thumbnail"
       ],
-      "file:size": 185183,
-      "file:checksum": "1220960ac452c32e21056499c2e1ed0f6dc2b88a1c86788e5b095cb93b302f04761e"
+      "title": "Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap): thumbnail",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "file:size": 63030,
+      "file:checksum": "122001fd8a7f3991113f4f2b2360f6cd03c5ecffebde787cb2a8aeb86d08fedcc6a5"
     }
   },
   "links": [
@@ -268,10 +236,49 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/airports-edits/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/openstreetmap/osm-aerodromes/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://docs.overturemaps.org/guides/base/infrastructure/",
+      "type": "text/html",
+      "title": "Overture Maps base theme, infrastructure type, subtype airport (from OpenStreetMap) (original source)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "./airports-edits.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap): vector tiles",
+      "pmtiles:layers": [
+        "airports-edits"
+      ]
     },
     {
       "rel": "license",

@@ -1,0 +1,180 @@
+# Authored content for standalone/east-hampton-flood-zones.
+
+lede: >
+  FEMA flood hazard zones for Suffolk County, New York, from the Flood
+  Insurance Rate Map that took effect on 25 September 2009, served by the
+  Town of East Hampton. The geometry is in New York Long Island State Plane,
+  in US survey feet.
+
+licence_note: >
+  The catalog field is `other` because no licence is granted anywhere in the
+  chain. The Town of East Hampton's service carries only a disclaimer: "WHILE
+  EVERY EFFORT HAS BEEN MADE TO PROVIDE CURRENT AND ACCURATE INFORMATION, THE
+  TOWN OF EAST HAMPTON MAKES NO REPRESENTATIONS AS TO ACCURACY, COMPLETENESS,
+  CURRENTNESS, SUITABILITY, OR VALIDITY OF ANY INFORMATION ON THIS SITE...
+  ALL INFORMATION IS PROVIDED ON AN AS-IS BASIS."
+
+world: >
+  One row is one flood hazard polygon with one zone designation. `FLD_ZONE`
+  is FEMA's letter: `AE` and `A` for the 1%-annual-chance floodplain inland,
+  `VE` and `V` where wave action is expected, `AO` for shallow sheet flow,
+  and the long string `0.2 PCT ANNUAL CHANCE FLOOD HAZARD` for the
+  500-year band that paper maps shade. `SFHA_TF` is the single flag that
+  matters for insurance: T where the polygon is inside the Special Flood
+  Hazard Area.
+
+
+  The layer covers all of Suffolk County, not just the Town of East Hampton
+  that serves it. It is a 2009 map. FEMA's current flood zones are in the
+  National Flood Hazard Layer, and any insurance, permit or purchase question
+  belongs there instead.
+
+vintage: >
+  The Suffolk County Flood Insurance Rate Map effective 25 September 2009.
+  The collection declares no temporal extent because the service states no
+  publication date for the layer itself.
+
+creator: >
+  FEMA produced the flood hazard data; the Town of East Hampton's GIS
+  division serves it as ArcGIS layer 36 of its `MapServiceForOpenGov`
+  service.
+
+limitations:
+  - >
+    `STATIC_BFE` uses `-9999` where no base flood elevation was determined,
+    not NULL. 2,172 of the 4,796 polygons carry the sentinel, and every `0.2 PCT
+    ANNUAL CHANCE FLOOD HAZARD`, `A`, `AO` and `OPEN WATER` polygon is one of
+    them. Averaging or minimising the column without filtering returns
+    nonsense.
+  - >
+    `V_DATUM` is a single space character, not NULL, on exactly those 2,172
+    rows. `LEN_UNIT` is a space on 2,148 of them: the 24 `AO` polygons carry
+    the elevation sentinel and a length unit both. A reader testing `IS NULL`
+    finds nothing in either column, and a reader comparing to `''` finds
+    nothing either.
+  - >
+    A 2009 map is not the current flood hazard. Zones have been remapped
+    since, and this table is here as a CRS test rather than as a flood
+    reference.
+  - >
+    `OBJECTID` is assumed to be the usual Esri row identifier. Nothing in the
+    service documents it, and the schema marks it unconfirmed.
+
+quirks:
+  - title: The bounds in the manifest are feet, not degrees
+    text: >
+      `proj:code` is `EPSG:2263`. The eastings run past a million feet and the northings in the hundreds of
+      thousands, so a client that reads the manifest's geometry bounds as
+      longitude and latitude gets coordinates off the globe rather than a
+      county on Long Island. `ST_Area` returns square US survey feet, so divide by 43,560
+      for acres.
+  - title: A spatial predicate has to project the other side
+    text: >
+      Comparing this geometry to a longitude-latitude point needs the point
+      transformed to EPSG:2263 first, and DuckDB 2.0 needs `SET
+      geometry_always_xy = true` before `ST_Transform` will accept
+      longitude-latitude input. Without the projection the predicate is
+      comparing feet to degrees and matches nothing.
+  - title: Eight columns, and three of them encode absence
+    text: >
+      Only `mangrove-extent-annual`, at five columns, is narrower, and
+      `nhdplus-catchment` is the catalog's other eight-column table. Two of its eight columns
+      (`V_DATUM`, `LEN_UNIT`) carry a blank space in place of a value and one (`STATIC_BFE`) carries a sentinel number, so three of the eight need a
+      filter before use.
+
+recipes:
+  - id: zones-and-sentinels
+    title: Zones, and where the elevation sentinel falls
+    intro: >
+      Every zone designation counted, alongside how many of its polygons
+      carry `-9999` in `STATIC_BFE`. The two columns together say which zones
+      have a determined base flood elevation.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT "FLD_ZONE", count(*) AS polygons,
+             count(*) FILTER (WHERE "STATIC_BFE" = -9999) AS bfe_sentinel
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table')
+      GROUP BY 1
+      ORDER BY 2 DESC, 1
+      LIMIT 5;
+  - id: acres-in-the-sfha
+    title: How many acres are inside the Special Flood Hazard Area
+    intro: >
+      `ST_Area` on an EPSG:2263 geometry returns square US survey feet;
+      43,560 of those are an acre. The polygons tile the county without overlapping: summing their areas and
+      unioning them first give the same answer, so this is the mapped
+      footprint.
+    code: |
+      INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
+
+      SELECT "SFHA_TF", count(*) AS polygons,
+             round(sum(ST_Area(geometry)) / 43560.0) AS acres
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table')
+      GROUP BY 1
+      ORDER BY acres DESC, 1
+      LIMIT 3;
+  - id: zone-at-a-point
+    title: Which zone covers a given longitude and latitude
+    intro: >
+      The point is transformed into the table's CRS before the predicate
+      runs. This location is in the bay-side part of the county and returns a
+      zone that does carry a base flood elevation, in feet on NAVD88.
+    code: |
+      INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
+      SET geometry_always_xy = true;
+
+      SELECT "FLD_ZONE", "STATIC_BFE", "V_DATUM", "LEN_UNIT"
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table')
+      WHERE ST_Contains(geometry, ST_Transform(ST_Point(-73.402518, 40.644598), 'OGC:CRS84', 'EPSG:2263'))
+      ORDER BY "OBJECTID"
+      LIMIT 3;
+
+claims:
+  - about: >
+      The -9999 elevation sentinel falls on exactly the rows whose V_DATUM is
+      a single space character.
+    sql: |
+      SELECT count(*) AS rows_breaking_the_pattern
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/east-hampton-flood-zones/table')
+      WHERE ("STATIC_BFE" = -9999) <> ("V_DATUM" = ' ')
+      HAVING count(*) > 0;
+
+suggested_uses:
+  - >
+    Testing a reader against a projected CRS in US survey feet: the
+    `proj:code`, the manifest bounds, `ST_Area` units and a transformed
+    predicate.
+  - >
+    Studying how a 2009 FIRM drew the zones, for comparison against the
+    current National Flood Hazard Layer.
+  - >
+    Exercising sentinel handling. A reader or a pipeline that does not filter
+    `-9999` produces a visibly wrong answer here.
+
+inappropriate_uses:
+  - >
+    Any flood insurance, permit, purchase or safety decision. This is a
+    superseded 2009 map republished with no licence and an explicit
+    disclaimer. Use FEMA's National Flood Hazard Layer.
+  - >
+    Reading the manifest or bbox bounds as longitude and latitude.
+  - >
+    Arithmetic on `STATIC_BFE` without excluding the sentinel.
+
+sources:
+  - title: "FEMA National Flood Hazard Layer"
+    url: https://www.fema.gov/flood-maps/national-flood-hazard-layer
+    note: The current flood zones, which this 2009 table is not.
+  - title: "The ArcGIS layer this was mirrored from"
+    url: https://eh-gis.ehamptonny.gov/arcgis/rest/services/MapServiceForOpenGov/MapServer/36
+  - title: "The licence statement in the source catalog"
+    url: https://source.coop/portolan-mirrors/east-hampton-catalog/LICENSE.md
+    note: Holds the Town's disclaimer, which is the only statement of terms found.
+  - title: "FEMA glossary: flood zones"
+    url: https://www.fema.gov/about/glossary/flood-zones
+    note: >
+      Defines the Special Flood Hazard Area and the 0.2%-annual-chance band.
+      It groups A, AE, AO, V and VE together rather than defining each
+      letter, so the AE-against-A distinction here follows the source
+      mirror's guide rather than a letter-by-letter FEMA definition.

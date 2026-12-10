@@ -1,6 +1,6 @@
 {
   "version": 8,
-  "name": "Default",
+  "name": "Water bodies by type",
   "sources": {
     "data": {
       "type": "vector",
@@ -11,14 +11,76 @@
   },
   "layers": [
     {
-      "id": "nhd-waterbody-fill",
+      "id": "waterbody-fill",
       "type": "fill",
       "source": "data",
       "source-layer": "nhd-waterbody",
       "paint": {
-        "fill-color": "#3388ff",
-        "fill-opacity": 0.6,
-        "fill-outline-color": "#2266cc"
+        "fill-color": [
+          "match",
+          [
+            "get",
+            "FType"
+          ],
+          390,
+          "#0072B2",
+          436,
+          "#CC79A7",
+          466,
+          "#009E73",
+          361,
+          "#E69F00",
+          378,
+          "#56B4E9",
+          493,
+          "#D55E00",
+          "#9a9a9a"
+        ],
+        "fill-opacity": 0.85
+      }
+    },
+    {
+      "id": "waterbody-outline",
+      "type": "line",
+      "source": "data",
+      "source-layer": "nhd-waterbody",
+      "paint": {
+        "line-color": [
+          "match",
+          [
+            "get",
+            "FType"
+          ],
+          390,
+          "#0072B2",
+          436,
+          "#CC79A7",
+          466,
+          "#009E73",
+          361,
+          "#E69F00",
+          378,
+          "#56B4E9",
+          493,
+          "#D55E00",
+          "#9a9a9a"
+        ],
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          0.8,
+          6,
+          1.1,
+          12,
+          1.6
+        ],
+        "line-opacity": 1
       }
     }
   ]

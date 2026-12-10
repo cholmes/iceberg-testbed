@@ -1,0 +1,138 @@
+name: Check the published catalog
+
+# Readers fetch the bucket, not this repository, so a merged fix that was
+# never published has reached nobody. Once a week this asks the published
+# catalog the questions only it can answer:
+#
+#   1. Every example in the generated documents still returns what the
+#      document says it returns, run against the published tables
+#      (`scripts/check_docs.py`). A stated result the query no longer returns
+#      is a published false claim.
+#   2. Every claim check still finds no row that contradicts its claim
+#      (`scripts/check_docs.py --claims`).
+#   3. Every in-bucket href in the published tree answers, walked from the
+#      published root (`scripts/check_published.py --links`).
+#   4. Every published JSON document matches the committed one, except the one
+#      live collection the daily append job legitimately moves ahead.
+#
+# `tests/test_documents.py` runs first and offline: if the committed documents
+# are not the ones the generator writes, the examples below are being measured
+# against documents nobody generated, and knowing that first makes the rest
+# readable.
+#
+# Nothing here writes anything, anywhere. The job has `contents: read`, no
+# credentials, and no issue or pull-request permission. A failure shows up as
+# a failed run and in the run summary -- it does not open an issue, comment,
+# or notify anyone. The repository's watch settings decide who hears about it.
+#
+# Network trouble is reported and does not turn the run red. A check that goes
+# red for somebody else's bad minute is a check people stop reading, so
+# `check_published.py` retries with a doubling wait and keeps "could not
+# reach" apart from "wrong answer". Only a wrong answer fails.
+
+on:
+  schedule:
+    # Monday 07:17 UTC. Deliberately clear of the other two schedules: the
+    # daily append runs 05:41 and may take half an hour, and `check-tables`
+    # runs Monday 06:23. Nothing here writes the bucket, so an overlap would
+    # not corrupt anything -- but reading a collection.json mid-append would
+    # compare against a document being replaced, and report a difference that
+    # is really a race.
+    - cron: '17 7 * * 1'
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Fail on "could not reach" too, not only on a wrong answer'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# Never two at once: they would ask the same host the same several hundred
+# questions for no extra information. A run in progress is not cancelled,
+# because a half-finished check of a published catalog says nothing.
+concurrency:
+  group: published-checks
+  cancel-in-progress: false
+
+jobs:
+  published:
+    name: The published catalog answers
+    runs-on: ubuntu-latest
+    # The documented examples are real queries over published Iceberg tables;
+    # some take tens of seconds and one has been seen to take two minutes.
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: The committed documents are the generated ones
+        run: |
+          uv run --no-project --with pytest --with pyyaml \
+            --with "duckdb==2.0.1" --with fastavro \
+            python -m pytest tests/test_documents.py -q
+
+      # Each of the next four steps reports its own answer, and a failure in
+      # one must not hide the rest: a maintainer reading this run wants the
+      # whole picture, not the first thing that broke. So each records its
+      # outcome and the last step fails the job.
+      - name: Documented examples against the published tables
+        id: examples
+        continue-on-error: true
+        run: |
+          uv run --no-project --with pyyaml --with "duckdb==2.0.1" \
+            python scripts/check_docs.py
+
+      - name: Claim checks against the published tables
+        id: claims
+        continue-on-error: true
+        run: |
+          uv run --no-project --with pyyaml --with "duckdb==2.0.1" \
+            python scripts/check_docs.py --claims
+
+      - name: Every in-bucket href answers
+        id: links
+        continue-on-error: true
+        run: |
+          uv run --no-project --with pyyaml python scripts/check_published.py \
+            --links ${{ inputs.strict && '--strict' || '' }}
+
+      - name: The published JSON matches this branch
+        id: compare
+        continue-on-error: true
+        run: |
+          uv run --no-project --with pyyaml python scripts/check_published.py \
+            --compare ${{ inputs.strict && '--strict' || '' }}
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### The published catalog"
+            echo
+            echo "| check | result |"
+            echo "| --- | --- |"
+            echo "| documented examples | ${{ steps.examples.outcome }} |"
+            echo "| claim checks | ${{ steps.claims.outcome }} |"
+            echo "| in-bucket links | ${{ steps.links.outcome }} |"
+            echo "| published JSON vs git | ${{ steps.compare.outcome }} |"
+            echo
+            echo "Run the same four locally: see [docs/checks.md](../blob/${{ github.sha }}/docs/checks.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Fail if any check did
+        if: always()
+        run: |
+          failed=0
+          for outcome in '${{ steps.examples.outcome }}' '${{ steps.claims.outcome }}' \
+                         '${{ steps.links.outcome }}' '${{ steps.compare.outcome }}'; do
+            [ "$outcome" = 'success' ] || failed=1
+          done
+          if [ "$failed" = 1 ]; then
+            echo "::error::the published catalog did not answer as this branch says it should; see the steps above"
+            exit 1
+          fi
+          echo "the published catalog answers exactly as this branch says it should"

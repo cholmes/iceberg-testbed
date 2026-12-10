@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "ch-aerodromes",
@@ -18,6 +20,7 @@
     "one-row-group"
   ],
   "license": "other",
+  "updated": "2026-12-03T21:45:36Z",
   "providers": [
     {
       "name": "Federal Office of Civil Aviation FOCA (BAZL)",
@@ -32,18 +35,18 @@
       "name": "Portolan Mirrors",
       "description": "Republishes open airport and aerodrome data as cloud-native GeoParquet and PMTiles with documentation, map styles and cross-source crosswalks. Converts formats, builds geometry from each source's own coordinates and renames columns to snake_case; derived columns are marked 'Derived.' in their descriptions.",
       "roles": [
-        "processor",
-        "host"
+        "processor"
       ],
       "url": "https://github.com/portolan-mirrors/global-airports-catalog"
     },
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -78,99 +81,123 @@
   "table:columns": [
     {
       "name": "icao",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `ICAO`. Four-letter location code, filled for every row and unique. Includes private fields and heliports, which OurAirports often lists under other codes. FOCA publishes no data dictionary for this layer; the meaning is read from the values."
     },
     {
       "name": "name",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `NAME`. Name of the aerodrome or heliport. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; description is read from the column name and values, as the source collection itself states."
     },
     {
       "name": "type_d",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `TYPE_D`. Type in German. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "type_f",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `TYPE_F`. Type in French. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "type_i",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `TYPE_I`. Type in Italian. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "type_e",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `TYPE_E`. Type in English, e.g. 'Airfield (private); Paved runway'. A category, then after a semicolon a runway surface where one is given. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "location",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `LOCATION`. Place name associated with the aerodrome. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "canton",
-      "type": "string"
+      "type": "string",
+      "description": "Source column `CANTON`. Two-letter canton abbreviation. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA publishes no data dictionary for this layer; the meaning is read from the values (stated by the source collection)."
     },
     {
       "name": "elevation",
-      "type": "double"
+      "type": "double",
+      "description": "Source column `ELEVATION`. Elevation; null for some rows. The unit is not documented; values (197 to 2,230) read as metres above sea level. FOCA publishes no data dictionary for this layer; the meaning is read from the values. Not confirmed: FOCA's layer states no unit for this column. Values observed in the data run 197 to 2,230 with 5 nulls, consistent with metres above sea level for Swiss aerodrome/heliport elevations, but this is not confirmed by FOCA documentation."
     },
     {
       "name": "arp_east",
-      "type": "double"
+      "type": "double",
+      "description": "Source column `ARP_EAST`. Easting in the Swiss LV95 grid (EPSG:2056); the name suggests the aerodrome reference point. FOCA publishes no data dictionary for this layer; the meaning is read from the values."
     },
     {
       "name": "arp_north",
-      "type": "double"
+      "type": "double",
+      "description": "Source column `ARP_NORTH`. Northing in LV95 (EPSG:2056). FOCA publishes no data dictionary for this layer; the meaning is read from the values."
     },
     {
       "name": "type_class",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. The part of `type_e` before the first semicolon: Heliport, 'Airfield (private)', 'Aerodrome, available for public use', Military, 'Civil and military, joint', 'Civil and military, joint, available for public use' or Wateraerodrome."
     },
     {
       "name": "runway_surface",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. 'Paved' or 'Unpaved' from the text after the semicolon in `type_e` ('Paved runway', 'Unpaved runway'); 'Not stated' where there is none (heliports, public-use aerodromes)."
     },
     {
       "name": "access",
-      "type": "string"
+      "type": "string",
+      "description": "Derived from `type_e` wording: 'Available for public use' (text contains 'available for public use'), 'Private' ('private'), 'Military' (starts with 'Military'), 'Civil and military (joint)', or 'Not stated' (heliports and water aerodromes)."
     },
     {
       "name": "is_heliport",
-      "type": "boolean"
+      "type": "boolean",
+      "description": "Derived. True where `type_e` is 'Heliport'."
     },
     {
       "name": "point_lon",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Longitude (CRS84) of the point, from the layer's EPSG:2056 geometry."
     },
     {
       "name": "point_lat",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Latitude (CRS84) of the point."
     },
     {
       "name": "ourairports_id",
-      "type": "long"
+      "type": "long",
+      "description": "Derived. `id` of the matched OurAirports airport, or null. Rule: `icao` equals the OurAirports ident, icao_code or gps_code; else an OurAirports point of a compatible type (heliport with heliport, anything else with non-heliports) within 150 m; else the nearest compatible point within 5 km. An OurAirports row is used once by the position rules."
     },
     {
       "name": "ourairports_ident",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. `ident` of the matched OurAirports airport."
     },
     {
       "name": "ourairports_match",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. Which rule matched: 'icao code', 'within 150 m', 'nearest within 5 km', or null."
     },
     {
       "name": "ourairports_distance_m",
-      "type": "double"
+      "type": "double",
+      "description": "Derived. Distance in metres from the matched OurAirports point (for code matches, how far the two sources put the same code apart)."
     },
     {
       "name": "ourairports_type",
-      "type": "string"
+      "type": "string",
+      "description": "Derived. OurAirports `type` of the matched airport."
     },
     {
       "name": "geometry",
-      "type": "geometry(OGC:CRS84)"
+      "type": "geometry(OGC:CRS84)",
+      "description": "Derived. Point (WKB, OGC:CRS84), the source EPSG:2056 point reprojected."
     },
     {
       "name": "bbox",
-      "type": "struct"
+      "type": "struct",
+      "description": "Derived. GeoParquet 1.1 bounding-box covering column (xmin, ymin, xmax, ymax)."
     }
   ],
   "assets": {
@@ -178,10 +205,13 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/table/metadata/70be7d33-0674-4262-b65f-a35d66842364.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 5618,
+      "file:checksum": "1220ff055e30fb8c8def48f75780e7632a41cb44fbb48490e8d233128249bfec1175"
     },
     "pmtiles": {
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/ch-foca-aerodromes.pmtiles",
@@ -190,12 +220,12 @@
       "roles": [
         "visual"
       ],
-      "file:size": 83735,
-      "file:checksum": "1220c63dff481de21fc3d3b4a089c73d014b42230022cb674c78ce12bfc3f1283518",
       "pmtiles:layers": [
         "ch-foca-aerodromes"
       ],
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+      "description": "Vector tiles published with the source collection, referenced in place. They are the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
+      "file:size": 83735,
+      "file:checksum": "1220c63dff481de21fc3d3b4a089c73d014b42230022cb674c78ce12bfc3f1283518"
     },
     "style-type": {
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/styles/type.json",
@@ -260,6 +290,7 @@
       "roles": [
         "thumbnail"
       ],
+      "description": "Thumbnail published with the source collection, referenced in place. It is the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table.",
       "file:size": 24714,
       "file:checksum": "12206fb125966ffdca304e5ff38f9077f9e7abe4dcfd52e9c69f1c80f9d774738a13"
     }
@@ -278,10 +309,49 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/ch-aerodromes/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://opendata.swiss/en/dataset/zivile-und-militarische-flugplatze",
+      "type": "text/html",
+      "title": "FOCA (BAZL) Civil and military aerodromes, geo.admin.ch (original source)"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/global-airports-catalog/national/ch-foca-aerodromes/ch-foca-aerodromes.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "FOCA aerodromes, PMTiles (layer: ch-foca-aerodromes)",
+      "pmtiles:layers": [
+        "ch-foca-aerodromes"
+      ]
     },
     {
       "rel": "license",

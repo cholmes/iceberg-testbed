@@ -1,0 +1,2593 @@
+{
+  ".|AGENTS.md|attach-the-rest-catalog": {
+    "columns": [
+      "Name",
+      "HUC2",
+      "area_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Pacific Northwest Region",
+        "17",
+        "836517.0"
+      ],
+      [
+        "California Region",
+        "18",
+        "436624.0"
+      ],
+      [
+        "Great Basin Region",
+        "16",
+        "367049.0"
+      ]
+    ],
+    "seconds": 1.98,
+    "stated": "Returns 3 rows; the first is Name = Pacific Northwest Region, HUC2 = 17, area_sq_km = 836517.0."
+  },
+  ".|README.md|read-one-table": {
+    "columns": [
+      "icao",
+      "name",
+      "elevation"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "LSWL",
+        "Lauberhorn",
+        "2230.0"
+      ],
+      [
+        "LSWM",
+        "M\u00e4nnlichen",
+        "2230.0"
+      ],
+      [
+        "LSWB",
+        "Blumental",
+        "1900.0"
+      ],
+      [
+        "LSXM",
+        "St. Moritz",
+        "1783.0"
+      ],
+      [
+        "LSZS",
+        "Samedan",
+        "1707.0"
+      ]
+    ],
+    "seconds": 2.88,
+    "stated": "Returns 5 rows; the first is icao = LSWL, name = Lauberhorn, elevation = 2230.0."
+  },
+  "hydrography/nhd-area|AGENTS.md|named-area-features": {
+    "columns": [
+      "GNIS_Name",
+      "area_sq_km",
+      "FCode"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Pacific Ocean",
+        "3738.454",
+        "44500"
+      ],
+      [
+        "Pacific Ocean",
+        "3595.039",
+        "44500"
+      ],
+      [
+        "Pacific Ocean",
+        "2374.721",
+        "44500"
+      ],
+      [
+        "Pacific Ocean",
+        "1956.344",
+        "44500"
+      ],
+      [
+        "Pacific Ocean",
+        "1348.747",
+        "44500"
+      ]
+    ],
+    "seconds": 3.08,
+    "stated": "Returns 5 rows; the first is GNIS_Name = Pacific Ocean, area_sq_km = 3738.454, FCode = 44500."
+  },
+  "hydrography/nhd-area|README.md|area-kinds": {
+    "columns": [
+      "Description",
+      "features"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Wash",
+        "6232"
+      ],
+      [
+        "Stream/River: Hydrographic Category = Perennial",
+        "1603"
+      ],
+      [
+        "Foreshore",
+        "1385"
+      ],
+      [
+        "Inundation Area: Inundation Control Status = Controlled",
+        "1237"
+      ],
+      [
+        "Canal/Ditch",
+        "879"
+      ]
+    ],
+    "seconds": 5.42,
+    "stated": "Returns 5 rows; the first is Description = Wash, features = 6232."
+  },
+  "hydrography/nhd-fcode|AGENTS.md|blank-versus-null": {
+    "columns": [
+      "nulls",
+      "blank_markers",
+      "real_values"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "25",
+        "95",
+        "2"
+      ]
+    ],
+    "seconds": 3.72,
+    "stated": "Returns 1 row; the first is nulls = 25, blank_markers = 95, real_values = 2."
+  },
+  "hydrography/nhd-fcode|README.md|read-the-lookup": {
+    "columns": [
+      "FCode",
+      "Description",
+      "HydrographicCategory"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "30700",
+        "Area to be Submerged",
+        " "
+      ],
+      [
+        "31200",
+        "Bay/Inlet",
+        " "
+      ],
+      [
+        "31800",
+        "Bridge",
+        " "
+      ],
+      [
+        "33400",
+        "Connector",
+        " "
+      ],
+      [
+        "33600",
+        "Canal/Ditch",
+        " "
+      ]
+    ],
+    "seconds": 2.37,
+    "stated": "Returns 5 rows; the first is FCode = 30700, Description = Area to be Submerged, HydrographicCategory =  ."
+  },
+  "hydrography/nhd-flowline|AGENTS.md|decode-fcode": {
+    "columns": [
+      "GNIS_Name",
+      "FCode",
+      "Description",
+      "length_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Dominguez Channel",
+        "55800",
+        "Artificial Path",
+        "10.182"
+      ],
+      [
+        "Sweetwater River",
+        "46006",
+        "Stream/River: Hydrographic Category = Perennial",
+        "5.816"
+      ],
+      [
+        "Coyote Creek",
+        "55800",
+        "Artificial Path",
+        "4.059"
+      ],
+      [
+        "East Garden Grove Wintersburg Channel",
+        "46003",
+        "Stream/River: Hydrographic Category = Intermittent",
+        "6.381"
+      ],
+      [
+        "Lytle Creek",
+        "46003",
+        "Stream/River: Hydrographic Category = Intermittent",
+        "5.353"
+      ]
+    ],
+    "seconds": 7.27,
+    "stated": "Returns 5 rows; the first is GNIS_Name = Dominguez Channel, FCode = 55800, Description = Artificial Path, length_km = 10.182."
+  },
+  "hydrography/nhd-flowline|README.md|named-reaches": {
+    "columns": [
+      "GNIS_Name",
+      "ReachCode",
+      "length_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Dominguez Channel",
+        "18070106050924",
+        "10.182"
+      ],
+      [
+        "Sweetwater River",
+        "18070304001569",
+        "5.816"
+      ],
+      [
+        "Coyote Creek",
+        "18070106000012",
+        "4.059"
+      ],
+      [
+        "East Garden Grove Wintersburg Channel",
+        "18070201000184",
+        "6.381"
+      ],
+      [
+        "Lytle Creek",
+        "18070203002996",
+        "5.353"
+      ]
+    ],
+    "seconds": 6.03,
+    "stated": "Returns 5 rows; the first is GNIS_Name = Dominguez Channel, ReachCode = 18070106050924, length_km = 10.182."
+  },
+  "hydrography/nhd-waterbody|AGENTS.md|waterbody-kinds": {
+    "columns": [
+      "Description",
+      "waterbodies"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Lake/Pond: Hydrographic Category = Perennial",
+        "51204"
+      ],
+      [
+        "Lake/Pond: Hydrographic Category = Intermittent",
+        "27234"
+      ],
+      [
+        "Swamp/Marsh",
+        "8043"
+      ],
+      [
+        "Reservoir",
+        "5444"
+      ],
+      [
+        "Reservoir: Reservoir Type = Water Storage; Construction Material = Nonearthen",
+        "4119"
+      ]
+    ],
+    "seconds": 6.02,
+    "stated": "Returns 5 rows; the first is Description = Lake/Pond: Hydrographic Category = Perennial, waterbodies = 51204."
+  },
+  "hydrography/nhd-waterbody|README.md|largest-waterbodies": {
+    "columns": [
+      "GNIS_Name",
+      "area_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Salton Sea",
+        "943.31"
+      ],
+      [
+        "Goose Lake",
+        "376.55"
+      ],
+      [
+        "Upper Klamath Lake",
+        "251.29"
+      ],
+      [
+        "Honey Lake",
+        "201.3"
+      ],
+      [
+        "Mono Lake",
+        "183.32"
+      ]
+    ],
+    "seconds": 3.28,
+    "stated": "Returns 5 rows; the first is GNIS_Name = Salton Sea, area_sq_km = 943.31."
+  },
+  "hydrography/nhdplus-catchment|AGENTS.md|catchment-of-a-reach": {
+    "columns": [
+      "GNIS_Name",
+      "SourceFC",
+      "area_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Cache Creek",
+        "NHDPlusBurnLineEvent",
+        "3.1198"
+      ],
+      [
+        "Cache Creek",
+        "NHDPlusBurnLineEvent",
+        "1.6751"
+      ],
+      [
+        "Cache Creek",
+        "NHDPlusBurnLineEvent",
+        "0.2891"
+      ]
+    ],
+    "seconds": 10.87,
+    "stated": "Returns 3 rows; the first is GNIS_Name = Cache Creek, SourceFC = NHDPlusBurnLineEvent, area_sq_km = 3.1198."
+  },
+  "hydrography/nhdplus-catchment|README.md|catchments-by-source": {
+    "columns": [
+      "SourceFC",
+      "catchments"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "NHDPlusBurnLineEvent",
+        "1827335"
+      ],
+      [
+        "NHDPlusSink",
+        "1865"
+      ]
+    ],
+    "seconds": 8.19,
+    "stated": "Returns 2 rows; the first is SourceFC = NHDPlusBurnLineEvent, catchments = 1827335."
+  },
+  "hydrography/nhdplus-eromma|AGENTS.md|flow-by-name": {
+    "columns": [
+      "GNIS_Name",
+      "StreamOrde",
+      "mean_annual_cfs"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Sacramento River",
+        "10",
+        "37064.6"
+      ],
+      [
+        "Sacramento River",
+        "8",
+        "8533.7"
+      ],
+      [
+        "Sacramento River",
+        "8",
+        "8415.0"
+      ],
+      [
+        "Sacramento River",
+        "8",
+        "8412.4"
+      ],
+      [
+        "Sacramento River",
+        "6",
+        "1398.0"
+      ]
+    ],
+    "seconds": 12.5,
+    "stated": "Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 10, mean_annual_cfs = 37064.6."
+  },
+  "hydrography/nhdplus-eromma|README.md|biggest-flows": {
+    "columns": [
+      "NHDPlusID",
+      "mean_annual_cfs"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "50000900133268",
+        "38838.1"
+      ],
+      [
+        "50000900011599",
+        "38836.2"
+      ],
+      [
+        "50000900159652",
+        "38836.1"
+      ],
+      [
+        "50000900041350",
+        "38835.7"
+      ],
+      [
+        "50000900308425",
+        "38835.6"
+      ]
+    ],
+    "seconds": 8.39,
+    "stated": "Returns 5 rows; the first is NHDPlusID = 50000900133268, mean_annual_cfs = 38838.1."
+  },
+  "hydrography/nhdplus-flowline-vaa|AGENTS.md|biggest-drainage": {
+    "columns": [
+      "GNIS_Name",
+      "StreamOrde",
+      "drainage_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Sacramento River",
+        "10",
+        "61063.0"
+      ],
+      [
+        "Sacramento River",
+        "10",
+        "61009.0"
+      ],
+      [
+        "Sacramento River",
+        "10",
+        "61005.0"
+      ],
+      [
+        "Sacramento River",
+        "10",
+        "60996.0"
+      ],
+      [
+        "Sacramento River",
+        "10",
+        "60993.0"
+      ]
+    ],
+    "seconds": 9.37,
+    "stated": "Returns 5 rows; the first is GNIS_Name = Sacramento River, StreamOrde = 10, drainage_sq_km = 61063.0."
+  },
+  "hydrography/nhdplus-flowline-vaa|README.md|stream-orders": {
+    "columns": [
+      "StreamOrde",
+      "flowlines"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "10",
+        "127"
+      ],
+      [
+        "9",
+        "1514"
+      ],
+      [
+        "8",
+        "10857"
+      ],
+      [
+        "7",
+        "19457"
+      ],
+      [
+        "6",
+        "33614"
+      ]
+    ],
+    "seconds": 4.23,
+    "stated": "Returns 5 rows; the first is StreamOrde = 10, flowlines = 127."
+  },
+  "hydrography/nhdplus-flow|AGENTS.md|step-downstream": {
+    "columns": [
+      "reach",
+      "flows_into",
+      "Direction"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Kings River",
+        "50001000027256",
+        "709"
+      ],
+      [
+        "Kings River",
+        "50001000052736",
+        "709"
+      ],
+      [
+        "Kings River",
+        "50001000014113",
+        "709"
+      ]
+    ],
+    "seconds": 7.44,
+    "stated": "Returns 3 rows; the first is reach = Kings River, flows_into = 50001000027256, Direction = 709."
+  },
+  "hydrography/nhdplus-flow|README.md|edges-and-ends": {
+    "columns": [
+      "headwater_edges",
+      "outlet_edges",
+      "edges"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "819166",
+        "35489",
+        "2726386"
+      ]
+    ],
+    "seconds": 7.36,
+    "stated": "Returns 1 row; the first is headwater_edges = 819166, outlet_edges = 35489, edges = 2726386."
+  },
+  "hydrography/nhdplus-sink|AGENTS.md|sink-catchments": {
+    "columns": [
+      "PurpCode",
+      "StatusFlag",
+      "catchment_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "SC",
+        "N",
+        "354.93"
+      ],
+      [
+        "SH",
+        "N",
+        "266.698"
+      ],
+      [
+        "SC",
+        "N",
+        "258.544"
+      ],
+      [
+        "SH",
+        "N",
+        "240.233"
+      ],
+      [
+        "SC",
+        "N",
+        "174.685"
+      ]
+    ],
+    "seconds": 9.98,
+    "stated": "Returns 5 rows; the first is PurpCode = SC, StatusFlag = N, catchment_sq_km = 354.93."
+  },
+  "hydrography/nhdplus-sink|README.md|sinks-by-purpose": {
+    "columns": [
+      "PurpCode",
+      "sinks"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "SE",
+        "27302"
+      ],
+      [
+        "SP",
+        "1925"
+      ],
+      [
+        "SH",
+        "18"
+      ],
+      [
+        "SC",
+        "17"
+      ],
+      [
+        "SO",
+        "5"
+      ]
+    ],
+    "seconds": 4.47,
+    "stated": "Returns 5 rows; the first is PurpCode = SE, sinks = 27302."
+  },
+  "hydrography/wbd-hu10|AGENTS.md|modification-tokens": {
+    "columns": [
+      "token",
+      "watersheds"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "AW",
+        "16"
+      ],
+      [
+        "NM",
+        "10"
+      ],
+      [
+        "NC",
+        "6"
+      ],
+      [
+        "RS",
+        "3"
+      ],
+      [
+        "SI",
+        "2"
+      ]
+    ],
+    "seconds": 3.86,
+    "stated": "Returns 5 rows; the first is token = AW, watersheds = 16."
+  },
+  "hydrography/wbd-hu10|README.md|unit-types": {
+    "columns": [
+      "HUType",
+      "watersheds"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "S",
+        "832"
+      ],
+      [
+        "C",
+        "77"
+      ],
+      [
+        "F",
+        "75"
+      ],
+      [
+        "M",
+        "24"
+      ],
+      [
+        "W",
+        "9"
+      ]
+    ],
+    "seconds": 4.07,
+    "stated": "Returns 5 rows; the first is HUType = S, watersheds = 832."
+  },
+  "hydrography/wbd-hu12|AGENTS.md|hu12-sinks": {
+    "columns": [
+      "HUC12",
+      "Name",
+      "PurpCode"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "180200010500",
+        "Goose Lake",
+        "SH"
+      ],
+      [
+        "180200010500",
+        "Goose Lake",
+        "SH"
+      ],
+      [
+        "180200010500",
+        "Goose Lake",
+        "SH"
+      ],
+      [
+        "180200030304",
+        "Paynes Creek",
+        "SH"
+      ],
+      [
+        "180200030305",
+        "Grasshopper Flat",
+        "SH"
+      ]
+    ],
+    "seconds": 10.07,
+    "stated": "Returns 5 rows; the first is HUC12 = 180200010500, Name = Goose Lake, PurpCode = SH."
+  },
+  "hydrography/wbd-hu12|README.md|where-they-drain": {
+    "columns": [
+      "drains_to",
+      "subwatersheds"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "a HUC12",
+        "4236"
+      ],
+      [
+        "CLOSED BASIN",
+        "143"
+      ],
+      [
+        "OCEAN",
+        "74"
+      ]
+    ],
+    "seconds": 4.55,
+    "stated": "Returns 3 rows; the first is drains_to = a HUC12, subwatersheds = 4236."
+  },
+  "hydrography/wbd-hu2|AGENTS.md|climb-from-hu4": {
+    "columns": [
+      "region",
+      "subregions"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "California Region",
+        "10"
+      ],
+      [
+        "Great Basin Region",
+        "2"
+      ],
+      [
+        "Pacific Northwest Region",
+        "1"
+      ]
+    ],
+    "seconds": 4.81,
+    "stated": "Returns 3 rows; the first is region = California Region, subregions = 10."
+  },
+  "hydrography/wbd-hu2|README.md|three-regions": {
+    "columns": [
+      "HUC2",
+      "Name",
+      "States",
+      "area_acres"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "16",
+        "Great Basin Region",
+        "CA,ID,NV,OR,UT,WY",
+        "90699698.0"
+      ],
+      [
+        "17",
+        "Pacific Northwest Region",
+        "CA,CN,ID,MT,NV,OR,UT,WA,WY",
+        "206707667.0"
+      ],
+      [
+        "18",
+        "California Region",
+        "CA,MX,NV,OR",
+        "107892137.0"
+      ]
+    ],
+    "seconds": 3.17,
+    "stated": "Returns 3 rows; the first is HUC2 = 16, Name = Great Basin Region, States = CA,ID,NV,OR,UT,WY, area_acres = 90699698.0."
+  },
+  "hydrography/wbd-hu4|AGENTS.md|flowlines-per-unit": {
+    "columns": [
+      "subregion",
+      "flowlines"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Sacramento",
+        "474166"
+      ],
+      [
+        "San Joaquin",
+        "385039"
+      ],
+      [
+        "Klamath-Northern California Coastal",
+        "341762"
+      ],
+      [
+        "Southern California Coastal",
+        "225480"
+      ],
+      [
+        "Central California Coastal",
+        "166606"
+      ]
+    ],
+    "seconds": 9.69,
+    "stated": "Returns 5 rows; the first is subregion = Sacramento, flowlines = 474166."
+  },
+  "hydrography/wbd-hu4|README.md|subregions-by-size": {
+    "columns": [
+      "HUC4",
+      "Name",
+      "area_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "1604",
+        "Black Rock Desert-Humboldt",
+        "74177.0"
+      ],
+      [
+        "1809",
+        "Northern Mojave-Mono Lake",
+        "73269.0"
+      ],
+      [
+        "1802",
+        "Sacramento",
+        "72013.0"
+      ],
+      [
+        "1801",
+        "Klamath-Northern California Coastal",
+        "67762.0"
+      ],
+      [
+        "1712",
+        "Oregon Closed Basins",
+        "45143.0"
+      ]
+    ],
+    "seconds": 4.13,
+    "stated": "Returns 5 rows; the first is HUC4 = 1604, Name = Black Rock Desert-Humboldt, area_sq_km = 74177.0."
+  },
+  "hydrography/wbd-hu6|AGENTS.md|basin-names": {
+    "columns": [
+      "subregion",
+      "basin",
+      "area_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Northern Mojave-Mono Lake",
+        "Northern Mojave",
+        "61937.0"
+      ],
+      [
+        "Sacramento",
+        "Lower Sacramento",
+        "52124.0"
+      ],
+      [
+        "Oregon Closed Basins",
+        "Oregon Closed Basins",
+        "45143.0"
+      ],
+      [
+        "Tulare-Buena Vista Lakes",
+        "Tulare-Buena Vista Lakes",
+        "42498.0"
+      ],
+      [
+        "San Joaquin",
+        "San Joaquin",
+        "40986.0"
+      ]
+    ],
+    "seconds": 6.13,
+    "stated": "Returns 5 rows; the first is subregion = Northern Mojave-Mono Lake, basin = Northern Mojave, area_sq_km = 61937.0."
+  },
+  "hydrography/wbd-hu6|README.md|basins-per-subregion": {
+    "columns": [
+      "huc4",
+      "basins"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "1807",
+        "3"
+      ],
+      [
+        "1801",
+        "2"
+      ],
+      [
+        "1802",
+        "2"
+      ],
+      [
+        "1809",
+        "2"
+      ],
+      [
+        "1810",
+        "2"
+      ]
+    ],
+    "seconds": 2.37,
+    "stated": "Returns 5 rows; the first is huc4 = 1807, basins = 3."
+  },
+  "hydrography/wbd-hu8|AGENTS.md|waterbodies-per-subbasin": {
+    "columns": [
+      "subbasin",
+      "waterbodies"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Middle San Joaquin-Lower Chowchilla",
+        "3869"
+      ],
+      [
+        "Upper Tuolumne",
+        "3797"
+      ],
+      [
+        "Lost",
+        "3123"
+      ],
+      [
+        "Upper San Joaquin",
+        "2786"
+      ],
+      [
+        "Upper King",
+        "2539"
+      ]
+    ],
+    "seconds": 7.58,
+    "stated": "Returns 5 rows; the first is subbasin = Middle San Joaquin-Lower Chowchilla, waterbodies = 3869."
+  },
+  "hydrography/wbd-hu8|README.md|largest-subbasins": {
+    "columns": [
+      "HUC8",
+      "Name",
+      "area_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "18100100",
+        "Southern Mojave",
+        "22958.0"
+      ],
+      [
+        "18090203",
+        "Death Valley-Lower Amargosa",
+        "13927.0"
+      ],
+      [
+        "18100204",
+        "Salton Sea",
+        "12974.0"
+      ],
+      [
+        "18090208",
+        "Mojave",
+        "11961.0"
+      ],
+      [
+        "18030012",
+        "Tulare Lake Bed",
+        "9808.0"
+      ]
+    ],
+    "seconds": 3.46,
+    "stated": "Returns 5 rows; the first is HUC8 = 18100100, Name = Southern Mojave, area_sq_km = 22958.0."
+  },
+  "hydrography|AGENTS.md|list-the-tables": {
+    "columns": [
+      "tables_in_the_namespace"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "15"
+      ]
+    ],
+    "seconds": 1.95,
+    "stated": "Returns 15."
+  },
+  "hydrography|AGENTS.md|three-table-join": {
+    "columns": [
+      "subbasin",
+      "flowlines",
+      "km_of_stream"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Salinas",
+        "3515",
+        "1263.0"
+      ],
+      [
+        "Middle San Joaquin-Lower Chowchilla",
+        "2214",
+        "1236.4"
+      ],
+      [
+        "Upper San Joaquin",
+        "7503",
+        "1073.5"
+      ],
+      [
+        "Middle Fork Feather",
+        "4677",
+        "988.2"
+      ],
+      [
+        "Death Valley-Lower Amargosa",
+        "1571",
+        "943.7"
+      ]
+    ],
+    "seconds": 15.89,
+    "stated": "Returns 5 rows; the first is subbasin = Salinas, flowlines = 3515, km_of_stream = 1263.0."
+  },
+  "hydrography|README.md|name-a-watershed": {
+    "columns": [
+      "Name",
+      "HUC2",
+      "area_sq_km",
+      "geometry_type"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Pacific Northwest Region",
+        "17",
+        "836517.0",
+        "GEOMETRY('EPSG:4269')"
+      ],
+      [
+        "California Region",
+        "18",
+        "436624.0",
+        "GEOMETRY('EPSG:4269')"
+      ],
+      [
+        "Great Basin Region",
+        "16",
+        "367049.0",
+        "GEOMETRY('EPSG:4269')"
+      ]
+    ],
+    "seconds": 5.3,
+    "stated": "Returns 3 rows; the first is Name = Pacific Northwest Region, HUC2 = 17, area_sq_km = 836517.0, geometry_type = GEOMETRY('EPSG:4269')."
+  },
+  "standalone/airports-edits|AGENTS.md|military-before-and-after": {
+    "columns": [
+      "military",
+      "rows"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "not tagged",
+        "2169"
+      ],
+      [
+        "yes",
+        "96"
+      ],
+      [
+        "airfield",
+        "24"
+      ],
+      [
+        "base",
+        "1"
+      ]
+    ],
+    "seconds": 9.62,
+    "stated": "Returns 4 rows; the first is military = not tagged, rows = 2169."
+  },
+  "standalone/airports-edits|AGENTS.md|regions-and-coverage": {
+    "columns": [
+      "region",
+      "rows",
+      "military_flagged",
+      "surface_known"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "nordics",
+        "903",
+        "58",
+        "35"
+      ],
+      [
+        "iberia",
+        "728",
+        "44",
+        "10"
+      ],
+      [
+        "alps",
+        "659",
+        "19",
+        "68"
+      ]
+    ],
+    "seconds": 6.14,
+    "stated": "Returns 3 rows; the first is region = nordics, rows = 903, military_flagged = 58, surface_known = 35."
+  },
+  "standalone/airports-edits|AGENTS.md|the-added-columns": {
+    "columns": [
+      "region",
+      "rows",
+      "reviewed"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "nordics",
+        "529",
+        "2026-12-01"
+      ]
+    ],
+    "seconds": 7.23,
+    "stated": "Returns 1 row; the first is region = nordics, rows = 529, reviewed = 2026-12-01."
+  },
+  "standalone/airports-edits|AGENTS.md|the-same-flag-earlier": {
+    "columns": [
+      "military",
+      "rows"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "not tagged",
+        "1620"
+      ],
+      [
+        "airfield",
+        "101"
+      ],
+      [
+        "base",
+        "1"
+      ]
+    ],
+    "seconds": 5.93,
+    "stated": "Returns 3 rows; the first is military = not tagged, rows = 1620."
+  },
+  "standalone/airports-edits|README.md|first-rows": {
+    "columns": [
+      "id",
+      "osm_id",
+      "name"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "0939a18a-c856-38bf-8805-c36326b4e6a8",
+        "272420297",
+        "Marinefliegergeschwader 5 - SAR Helgoland"
+      ],
+      [
+        "4fb2942e-b7e8-39cd-8c17-e3b870e8fddb",
+        "148305414",
+        "Segelfluggel\u00e4nde Aventoft"
+      ],
+      [
+        "9b26c2e5-d2f2-37b6-9c1a-955e087f285f",
+        "36741534",
+        "S\u00f8nderjysk Flyveklub"
+      ]
+    ],
+    "seconds": 5.66,
+    "stated": "Returns 3 rows; the first is id = 0939a18a-c856-38bf-8805-c36326b4e6a8, osm_id = 272420297, name = Marinefliegergeschwader 5 - SAR Helgoland."
+  },
+  "standalone/census-blocks-ca|AGENTS.md|density-artefacts": {
+    "columns": [
+      "geoid",
+      "pop_total",
+      "people_per_sq_km"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "060375439051000",
+        "30",
+        "3000000.0"
+      ],
+      [
+        "060411302041001",
+        "28",
+        "2545454.5"
+      ],
+      [
+        "060014051005009",
+        "20",
+        "344827.6"
+      ]
+    ],
+    "seconds": 5.29,
+    "stated": "Returns 3 rows; the first is geoid = 060375439051000, pop_total = 30, people_per_sq_km = 3000000.0."
+  },
+  "standalone/census-blocks-ca|AGENTS.md|how-many-are-empty": {
+    "columns": [
+      "blocks",
+      "empty_blocks",
+      "null_pct"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "519723",
+        "142132",
+        "142132"
+      ]
+    ],
+    "seconds": 6.67,
+    "stated": "Returns 1 row; the first is blocks = 519723, empty_blocks = 142132, null_pct = 142132."
+  },
+  "standalone/census-blocks-ca|AGENTS.md|prune-to-a-city": {
+    "columns": [
+      "blocks",
+      "people"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "6284",
+        "912682"
+      ]
+    ],
+    "seconds": 9.82,
+    "stated": "Returns 1 row; the first is blocks = 6284, people = 912682."
+  },
+  "standalone/census-blocks-ca|README.md|first-rows": {
+    "columns": [
+      "geoid",
+      "state",
+      "pop_total"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "060371392001007",
+        "CA",
+        "99"
+      ],
+      [
+        "060371392001006",
+        "CA",
+        "106"
+      ],
+      [
+        "060371392001005",
+        "CA",
+        "109"
+      ]
+    ],
+    "seconds": 5.49,
+    "stated": "Returns 3 rows; the first is geoid = 060371392001007, state = CA, pop_total = 99."
+  },
+  "standalone/ch-aerodromes|AGENTS.md|by-canton": {
+    "columns": [
+      "canton",
+      "aerodromes",
+      "with_elevation"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "BE",
+        "18",
+        "17"
+      ],
+      [
+        "VD",
+        "7",
+        "7"
+      ],
+      [
+        "VS",
+        "7",
+        "7"
+      ],
+      [
+        "AG",
+        "5",
+        "5"
+      ],
+      [
+        "GR",
+        "5",
+        "5"
+      ]
+    ],
+    "seconds": 4.16,
+    "stated": "Returns 5 rows; the first is canton = BE, aerodromes = 18, with_elevation = 17."
+  },
+  "standalone/ch-aerodromes|AGENTS.md|code-match-distance": {
+    "columns": [
+      "icao",
+      "name",
+      "metres_apart"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "LFSB",
+        "Basel-Mulhouse",
+        "1326.6"
+      ],
+      [
+        "LSEY",
+        "Leysin",
+        "294.8"
+      ],
+      [
+        "LSPM",
+        "Ambr\u00ec",
+        "267.2"
+      ]
+    ],
+    "seconds": 4.18,
+    "stated": "Returns 3 rows; the first is icao = LFSB, name = Basel-Mulhouse, metres_apart = 1326.6."
+  },
+  "standalone/ch-aerodromes|AGENTS.md|lv95-agrees": {
+    "columns": [
+      "icao",
+      "arp_east",
+      "east_from_geometry"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "LFSB",
+        "2606810.8",
+        "2606810.8"
+      ],
+      [
+        "LSEA",
+        "2587108.0",
+        "2587108.0"
+      ],
+      [
+        "LSEC",
+        "2563080.0",
+        "2563080.0"
+      ]
+    ],
+    "seconds": 5.84,
+    "stated": "Returns 3 rows; the first is icao = LFSB, arp_east = 2606810.8, east_from_geometry = 2606810.8."
+  },
+  "standalone/ch-aerodromes|README.md|first-rows": {
+    "columns": [
+      "icao",
+      "name",
+      "type_d"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "LSGG",
+        "Gen\u00e8ve",
+        "Flugplatz, dem \u00f6ffentlichen Luftverkehr dienend"
+      ],
+      [
+        "LSGP",
+        "La C\u00f4te",
+        "Flugfeld (privat), unbefestigte Piste"
+      ],
+      [
+        "LSEY",
+        "Leysin",
+        "Heliport"
+      ]
+    ],
+    "seconds": 1.15,
+    "stated": "Returns 3 rows; the first is icao = LSGG, name = Gen\u00e8ve, type_d = Flugplatz, dem \u00f6ffentlichen Luftverkehr dienend."
+  },
+  "standalone/east-hampton-flood-zones|AGENTS.md|acres-in-the-sfha": {
+    "columns": [
+      "SFHA_TF",
+      "polygons",
+      "acres"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "T",
+        "2705",
+        "116505.0"
+      ],
+      [
+        "F",
+        "2091",
+        "74430.0"
+      ]
+    ],
+    "seconds": 12.72,
+    "stated": "Returns 2 rows; the first is SFHA_TF = T, polygons = 2705, acres = 116505.0."
+  },
+  "standalone/east-hampton-flood-zones|AGENTS.md|zone-at-a-point": {
+    "columns": [
+      "FLD_ZONE",
+      "STATIC_BFE",
+      "V_DATUM",
+      "LEN_UNIT"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "AE",
+        "8.0",
+        "NAVD88",
+        "FEET"
+      ]
+    ],
+    "seconds": 7.6,
+    "stated": "Returns 1 row; the first is FLD_ZONE = AE, STATIC_BFE = 8.0, V_DATUM = NAVD88, LEN_UNIT = FEET."
+  },
+  "standalone/east-hampton-flood-zones|AGENTS.md|zones-and-sentinels": {
+    "columns": [
+      "FLD_ZONE",
+      "polygons",
+      "bfe_sentinel"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "0.2 PCT ANNUAL CHANCE FLOOD HAZARD",
+        "2082",
+        "2082"
+      ],
+      [
+        "AE",
+        "1913",
+        "26"
+      ],
+      [
+        "VE",
+        "737",
+        "0"
+      ],
+      [
+        "A",
+        "30",
+        "30"
+      ],
+      [
+        "AO",
+        "24",
+        "24"
+      ]
+    ],
+    "seconds": 3.95,
+    "stated": "Returns 5 rows; the first is FLD_ZONE = 0.2 PCT ANNUAL CHANCE FLOOD HAZARD, polygons = 2082, bfe_sentinel = 2082."
+  },
+  "standalone/east-hampton-flood-zones|README.md|first-rows": {
+    "columns": [
+      "OBJECTID",
+      "FLD_ZONE",
+      "SFHA_TF"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "1729",
+        "VE",
+        "T"
+      ],
+      [
+        "1707",
+        "VE",
+        "T"
+      ],
+      [
+        "3434",
+        "AE",
+        "T"
+      ]
+    ],
+    "seconds": 2.65,
+    "stated": "Returns 3 rows; the first is OBJECTID = 1729, FLD_ZONE = VE, SFHA_TF = T."
+  },
+  "standalone/firms-detections-2025|AGENTS.md|modis-confidence": {
+    "columns": [
+      "sensor",
+      "satellite",
+      "confidence",
+      "confidence_pct"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "MODIS",
+        "Aqua",
+        "100",
+        "100"
+      ],
+      [
+        "MODIS",
+        "Terra",
+        "100",
+        "100"
+      ],
+      [
+        "MODIS",
+        "Aqua",
+        "99",
+        "99"
+      ]
+    ],
+    "seconds": 57.9,
+    "stated": "Returns 3 rows; the first is sensor = MODIS, satellite = Aqua, confidence = 100, confidence_pct = 100."
+  },
+  "standalone/firms-detections-2025|AGENTS.md|one-box-one-month": {
+    "columns": [
+      "satellite",
+      "detections",
+      "max_fire_power"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Suomi-NPP",
+        "90",
+        "24.7"
+      ],
+      [
+        "NOAA-21",
+        "88",
+        "139.0"
+      ],
+      [
+        "NOAA-20",
+        "82",
+        "150.2"
+      ],
+      [
+        "Aqua",
+        "9",
+        "590.1"
+      ],
+      [
+        "Terra",
+        "8",
+        "156.0"
+      ]
+    ],
+    "seconds": 7.97,
+    "stated": "Returns 5 rows; the first is satellite = Suomi-NPP, detections = 90, max_fire_power = 24.7."
+  },
+  "standalone/firms-detections-2025|README.md|first-rows": {
+    "columns": [
+      "acq_datetime",
+      "acq_date",
+      "sensor"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2025-03-11 05:18:00",
+        "2025-03-11",
+        "VIIRS_SNPP"
+      ],
+      [
+        "2025-10-17 04:27:00",
+        "2025-10-17",
+        "VIIRS_NOAA21"
+      ],
+      [
+        "2025-02-20 18:13:00",
+        "2025-02-20",
+        "VIIRS_NOAA21"
+      ]
+    ],
+    "seconds": 6.57,
+    "stated": "Returns 3 rows; the first is acq_datetime = 2025-03-11 05:18:00, acq_date = 2025-03-11, sensor = VIIRS_SNPP."
+  },
+  "standalone/firms-detections-live|AGENTS.md|everything-is-nrt": {
+    "columns": [
+      "quality",
+      "detections",
+      "type_attributed",
+      "version_strings"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "nrt",
+        "281201",
+        "0",
+        "2"
+      ]
+    ],
+    "seconds": 5.2,
+    "stated": "Returns 1 row; the first is quality = nrt, detections = 281201, type_attributed = 0, version_strings = 2."
+  },
+  "standalone/firms-detections-live|AGENTS.md|seed-snapshot-days": {
+    "columns": [
+      "acq_date",
+      "detections"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2026-11-19",
+        "85309"
+      ],
+      [
+        "2026-11-20",
+        "90846"
+      ],
+      [
+        "2026-11-21",
+        "105046"
+      ]
+    ],
+    "seconds": 4.89,
+    "stated": "Returns 3 rows; the first is acq_date = 2026-11-19, detections = 85309."
+  },
+  "standalone/firms-detections-live|README.md|first-rows": {
+    "columns": [
+      "acq_datetime",
+      "acq_date",
+      "sensor"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2026-11-20 04:53:00",
+        "2026-11-20",
+        "VIIRS_NOAA21"
+      ],
+      [
+        "2026-11-19 05:12:00",
+        "2026-11-19",
+        "VIIRS_NOAA21"
+      ],
+      [
+        "2026-11-19 04:27:00",
+        "2026-11-19",
+        "VIIRS_NOAA20"
+      ]
+    ],
+    "seconds": 7.89,
+    "stated": "Returns 3 rows; the first is acq_datetime = 2026-11-20 04:53:00, acq_date = 2026-11-20, sensor = VIIRS_NOAA21."
+  },
+  "standalone/gem-oil-ngl-pipelines|AGENTS.md|boolean-and-date": {
+    "columns": [
+      "crosses_border",
+      "projects",
+      "newest_update"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "False",
+        "1787",
+        "2026-06-13"
+      ],
+      [
+        "True",
+        "139",
+        "2026-06-18"
+      ]
+    ],
+    "seconds": 6.13,
+    "stated": "Returns 2 rows; the first is crosses_border = False, projects = 1787, newest_update = 2026-06-13."
+  },
+  "standalone/gem-oil-ngl-pipelines|AGENTS.md|largest-by-boed": {
+    "columns": [
+      "pipeline_name",
+      "capacity",
+      "capacity_units",
+      "boe_per_day"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Rotterdam Rhine Pipeline",
+        "250.0",
+        "mtpa",
+        "5020548.0"
+      ],
+      [
+        "East-West Crude Oil Pipeline",
+        "5000000.0",
+        "bpd",
+        "5000000.0"
+      ],
+      [
+        "Ahwaz PS-Genaveh PS Oil Pipeline",
+        "2500000.0",
+        "bpd",
+        "2500000.0"
+      ]
+    ],
+    "seconds": 6.11,
+    "stated": "Returns 3 rows; the first is pipeline_name = Rotterdam Rhine Pipeline, capacity = 250.0, capacity_units = mtpa, boe_per_day = 5020548.0."
+  },
+  "standalone/gem-oil-ngl-pipelines|AGENTS.md|routed-by-status": {
+    "columns": [
+      "status",
+      "projects",
+      "with_route"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "operating",
+        "1533",
+        "1255"
+      ],
+      [
+        "proposed",
+        "112",
+        "80"
+      ],
+      [
+        "cancelled",
+        "100",
+        "82"
+      ],
+      [
+        "construction",
+        "78",
+        "52"
+      ],
+      [
+        "retired",
+        "53",
+        "41"
+      ]
+    ],
+    "seconds": 11.39,
+    "stated": "Returns 5 rows; the first is status = operating, projects = 1533, with_route = 1255."
+  },
+  "standalone/gem-oil-ngl-pipelines|README.md|first-rows": {
+    "columns": [
+      "project_id",
+      "fuel",
+      "start_state_province"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "P6259",
+        "NGL",
+        "Valpara\u00edso"
+      ],
+      [
+        "P6260",
+        "NGL",
+        "Valpara\u00edso"
+      ],
+      [
+        "P1239",
+        "Oil",
+        "Neuqu\u00e9n"
+      ]
+    ],
+    "seconds": 3.33,
+    "stated": "Returns 3 rows; the first is project_id = P6259, fuel = NGL, start_state_province = Valpara\u00edso."
+  },
+  "standalone/geoboundaries-adm0|AGENTS.md|disputed-codes": {
+    "columns": [
+      "shapeName",
+      "shapeGroup"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Abyei",
+        "111"
+      ],
+      [
+        "Aksai Chin",
+        "112"
+      ],
+      [
+        "CH-IN",
+        "113"
+      ],
+      [
+        "Demchok",
+        "114"
+      ],
+      [
+        "Dragonja",
+        "115"
+      ]
+    ],
+    "seconds": 7.6,
+    "stated": "Returns 5 rows; the first is shapeName = Abyei, shapeGroup = 111."
+  },
+  "standalone/geoboundaries-adm0|AGENTS.md|vertex-count": {
+    "columns": [
+      "shapeName",
+      "vertices"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Canada",
+        "528021"
+      ],
+      [
+        "Russia",
+        "417837"
+      ],
+      [
+        "United States",
+        "334663"
+      ],
+      [
+        "China",
+        "326973"
+      ],
+      [
+        "India",
+        "265829"
+      ]
+    ],
+    "seconds": 35.84,
+    "stated": "Returns 5 rows; the first is shapeName = Canada, vertices = 528021."
+  },
+  "standalone/geoboundaries-adm0|AGENTS.md|what-the-rows-are": {
+    "columns": [
+      "shapeType",
+      "units"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "ADM0",
+        "198"
+      ],
+      [
+        "DISP",
+        "20"
+      ]
+    ],
+    "seconds": 3.85,
+    "stated": "Returns 2 rows; the first is shapeType = ADM0, units = 198."
+  },
+  "standalone/geoboundaries-adm0|README.md|first-rows": {
+    "columns": [
+      "shapeName",
+      "shapeGroup",
+      "shapeType"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Antarctica",
+        "ATA",
+        "ADM0"
+      ],
+      [
+        "Falkland Islands (UK)",
+        "117",
+        "DISP"
+      ],
+      [
+        "Chile",
+        "CHL",
+        "ADM0"
+      ]
+    ],
+    "seconds": 4.27,
+    "stated": "Returns 3 rows; the first is shapeName = Antarctica, shapeGroup = ATA, shapeType = ADM0."
+  },
+  "standalone/geoboundaries-adm2|AGENTS.md|units-per-country": {
+    "columns": [
+      "shapeGroup",
+      "units"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "BRA",
+        "5570"
+      ],
+      [
+        "ROU",
+        "3235"
+      ],
+      [
+        "USA",
+        "3231"
+      ],
+      [
+        "MEX",
+        "2457"
+      ],
+      [
+        "CHN",
+        "2370"
+      ]
+    ],
+    "seconds": 5.68,
+    "stated": "Returns 5 rows; the first is shapeGroup = BRA, units = 5570."
+  },
+  "standalone/geoboundaries-adm2|AGENTS.md|unnamed-units": {
+    "columns": [
+      "shapeGroup",
+      "unnamed_units"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "JPN",
+        "24"
+      ],
+      [
+        "TKM",
+        "12"
+      ],
+      [
+        "CHN",
+        "1"
+      ]
+    ],
+    "seconds": 5.88,
+    "stated": "Returns 3 rows; the first is shapeGroup = JPN, unnamed_units = 24."
+  },
+  "standalone/geoboundaries-adm2|AGENTS.md|what-the-rows-are": {
+    "columns": [
+      "shapeType",
+      "rows",
+      "unnamed"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "ADM2",
+        "49015",
+        "37"
+      ],
+      [
+        "ADM1",
+        "312",
+        "0"
+      ],
+      [
+        "DISP",
+        "20",
+        "0"
+      ],
+      [
+        "ADM0",
+        "2",
+        "0"
+      ]
+    ],
+    "seconds": 4.38,
+    "stated": "Returns 4 rows; the first is shapeType = ADM2, rows = 49015, unnamed = 37."
+  },
+  "standalone/geoboundaries-adm2|README.md|first-rows": {
+    "columns": [
+      "shapeName",
+      "shapeID",
+      "shapeGroup"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Antarctica",
+        "39004313B39422738209134",
+        "ATA"
+      ],
+      [
+        "Falkland Islands (UK)",
+        "DIS007",
+        "117"
+      ],
+      [
+        "R\u00edo Grande",
+        "61730980B7053808465014",
+        "ARG"
+      ]
+    ],
+    "seconds": 4.06,
+    "stated": "Returns 3 rows; the first is shapeName = Antarctica, shapeID = 39004313B39422738209134, shapeGroup = ATA."
+  },
+  "standalone/mangrove-extent-annual|AGENTS.md|current-year": {
+    "columns": [
+      "year",
+      "polygons",
+      "countries"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2025",
+        "1551714",
+        "133"
+      ]
+    ],
+    "seconds": 9.11,
+    "stated": "Returns 1 row; the first is year = 2025, polygons = 1551714, countries = 133."
+  },
+  "standalone/mangrove-extent-annual|AGENTS.md|earlier-release": {
+    "columns": [
+      "year",
+      "polygons"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2023",
+        "1336854"
+      ]
+    ],
+    "seconds": 5.76,
+    "stated": "Returns 1 row; the first is year = 2023, polygons = 1336854."
+  },
+  "standalone/mangrove-extent-annual|AGENTS.md|top-countries": {
+    "columns": [
+      "cntry_name",
+      "polygons"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Indonesia",
+        "288686"
+      ],
+      [
+        "Australia",
+        "132147"
+      ],
+      [
+        "Mexico",
+        "115223"
+      ]
+    ],
+    "seconds": 9.77,
+    "stated": "Returns 3 rows; the first is cntry_name = Indonesia, polygons = 288686."
+  },
+  "standalone/mangrove-extent-annual|README.md|first-rows": {
+    "columns": [
+      "cntry_iso3",
+      "cntry_name",
+      "cntry_id"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "TON",
+        "Tonga",
+        "132"
+      ],
+      [
+        "TON",
+        "Tonga",
+        "132"
+      ],
+      [
+        "TON",
+        "Tonga",
+        "132"
+      ]
+    ],
+    "seconds": 9.95,
+    "stated": "Returns 3 rows; the first is cntry_iso3 = TON, cntry_name = Tonga, cntry_id = 132."
+  },
+  "standalone/osm-airfield-features|AGENTS.md|geometry-kinds": {
+    "columns": [
+      "geometry_kind",
+      "features"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "line",
+        "380880"
+      ],
+      [
+        "area",
+        "114971"
+      ],
+      [
+        "point",
+        "31442"
+      ]
+    ],
+    "seconds": 8.02,
+    "stated": "Returns 3 rows; the first is geometry_kind = line, features = 380880."
+  },
+  "standalone/osm-airfield-features|AGENTS.md|surface-coverage": {
+    "columns": [
+      "surface_class",
+      "features"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "not tagged",
+        "408659"
+      ],
+      [
+        "paved",
+        "76904"
+      ],
+      [
+        "unpaved",
+        "40658"
+      ],
+      [
+        "other",
+        "979"
+      ],
+      [
+        "water",
+        "93"
+      ]
+    ],
+    "seconds": 5.54,
+    "stated": "Returns 5 rows; the first is surface_class = not tagged, features = 408659."
+  },
+  "standalone/osm-airfield-features|AGENTS.md|tag-keys": {
+    "columns": [
+      "key",
+      "features"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "aeroway",
+        "527293"
+      ],
+      [
+        "ref",
+        "122392"
+      ],
+      [
+        "surface",
+        "118632"
+      ],
+      [
+        "source",
+        "39269"
+      ],
+      [
+        "width",
+        "37485"
+      ]
+    ],
+    "seconds": 31.45,
+    "stated": "Returns 5 rows; the first is key = aeroway, features = 527293."
+  },
+  "standalone/osm-airfield-features|README.md|first-rows": {
+    "columns": [
+      "id",
+      "osm_type",
+      "osm_id"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "1b966072-1b2e-32e6-8762-0bd4b0db2490",
+        "way",
+        "53846501"
+      ],
+      [
+        "9e46f2a9-c0ba-331f-91cc-0dadd7a4f1d3",
+        "way",
+        "567500939"
+      ],
+      [
+        "35b62309-b718-3b33-92a3-6d19203e7963",
+        "node",
+        "5324631669"
+      ]
+    ],
+    "seconds": 6.13,
+    "stated": "Returns 3 rows; the first is id = 1b966072-1b2e-32e6-8762-0bd4b0db2490, osm_type = way, osm_id = 53846501."
+  },
+  "standalone/sandy-parcels|AGENTS.md|feet-not-degrees": {
+    "columns": [
+      "xmin",
+      "xmax",
+      "ymin",
+      "ymax"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "1508891.5",
+        "1572026.4",
+        "7349985.1",
+        "7405666.5"
+      ]
+    ],
+    "seconds": 10.41,
+    "stated": "Returns 1 row; the first is xmin = 1508891.5, xmax = 1572026.4, ymin = 7349985.1, ymax = 7405666.5."
+  },
+  "standalone/sandy-parcels|AGENTS.md|parcels-by-type": {
+    "columns": [
+      "kind",
+      "parcels"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "Condos",
+        "5747"
+      ],
+      [
+        "Land",
+        "3311"
+      ],
+      [
+        "Multi-Housing",
+        "1457"
+      ]
+    ],
+    "seconds": 7.39,
+    "stated": "Returns 3 rows; the first is kind = Condos, parcels = 5747."
+  },
+  "standalone/sandy-parcels|AGENTS.md|three-kinds-of-absent": {
+    "columns": [
+      "parcels",
+      "single_space",
+      "empty_string",
+      "not_null"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "106087",
+        "99944",
+        "0",
+        "104952"
+      ]
+    ],
+    "seconds": 5.04,
+    "stated": "Returns 1 row; the first is parcels = 106087, single_space = 99944, empty_string = 0, not_null = 104952."
+  },
+  "standalone/sandy-parcels|README.md|first-rows": {
+    "columns": [
+      "OBJECTID",
+      "RECORDER_DATA_AS_OF",
+      "parcel_id"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "94260",
+        "> > > > September 28, 2026 < < < <",
+        "28212270360000"
+      ],
+      [
+        "93832",
+        "> > > > September 28, 2026 < < < <",
+        "28212260120000"
+      ],
+      [
+        "93831",
+        "> > > > September 28, 2026 < < < <",
+        "28212260110000"
+      ]
+    ],
+    "seconds": 4.84,
+    "stated": "Returns 3 rows; the first is OBJECTID = 94260, RECORDER_DATA_AS_OF = > > > > September 28, 2026 < < < <, parcel_id = 28212270360000."
+  },
+  "standalone/unosat-pakistan-flood-2025|AGENTS.md|reported-area": {
+    "columns": [
+      "hectares",
+      "features",
+      "layers"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "4665632.0",
+        "45",
+        "11"
+      ]
+    ],
+    "seconds": 7.89,
+    "stated": "Returns 1 row; the first is hectares = 4665632.0, features = 45, layers = 11."
+  },
+  "standalone/unosat-pakistan-flood-2025|AGENTS.md|rows-per-layer": {
+    "columns": [
+      "source_layer",
+      "features",
+      "first_sensor_date"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "S1_20250710_FloodExtent_Punjab",
+        "23",
+        "2025-07-10 02:00:00+02:00"
+      ],
+      [
+        "S2_20250601_WaterExtent_CentralPAK",
+        "3",
+        "2025-07-01 02:00:00+02:00"
+      ],
+      [
+        "S2_20250601_WaterExtent_Swat",
+        "3",
+        "2025-06-01 02:00:00+02:00"
+      ],
+      [
+        "S2_20250701_FloodExtent_CentralPAK",
+        "3",
+        "2025-07-01 02:00:00+02:00"
+      ],
+      [
+        "S2_20250701_FloodExtent_Swat",
+        "3",
+        "2025-07-01 02:00:00+02:00"
+      ]
+    ],
+    "seconds": 5.86,
+    "stated": "Returns 5 rows; the first is source_layer = S1_20250710_FloodExtent_Punjab, features = 23, first_sensor_date = 2025-07-10 02:00:00+02:00."
+  },
+  "standalone/unosat-pakistan-flood-2025|AGENTS.md|two-class-columns": {
+    "columns": [
+      "source_layer",
+      "Water_Clas",
+      "Water_Class"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "S2_20250601_WaterExtent_Swat",
+        "Reference Water",
+        "None"
+      ],
+      [
+        "S2_20250601_WaterExtent_Swat",
+        "Reference Water",
+        "None"
+      ],
+      [
+        "S2_20250601_WaterExtent_Swat",
+        "Reference Water",
+        "None"
+      ]
+    ],
+    "seconds": 4.72,
+    "stated": "Returns 3 rows; the first is source_layer = S2_20250601_WaterExtent_Swat, Water_Clas = Reference Water, Water_Class = None."
+  },
+  "standalone/unosat-pakistan-flood-2025|README.md|first-rows": {
+    "columns": [
+      "OBJECTID",
+      "Water_Class",
+      "Sensor_ID"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "1",
+        "1",
+        "44"
+      ],
+      [
+        "1",
+        "1",
+        "44"
+      ],
+      [
+        "1",
+        "1",
+        "44"
+      ]
+    ],
+    "seconds": 4.38,
+    "stated": "Returns 3 rows; the first is OBJECTID = 1, Water_Class = 1, Sensor_ID = 44."
+  },
+  "standalone|AGENTS.md|prune-a-big-table": {
+    "columns": [
+      "acq_datetime",
+      "satellite",
+      "confidence",
+      "frp"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2025-08-15 00:04:00",
+        "Terra",
+        "65",
+        "10.7"
+      ],
+      [
+        "2025-08-15 00:05:00",
+        "NOAA-21",
+        "h",
+        "48.58"
+      ],
+      [
+        "2025-08-15 00:05:00",
+        "NOAA-21",
+        "h",
+        "53.24"
+      ],
+      [
+        "2025-08-15 00:05:00",
+        "Terra",
+        "100",
+        "19.1"
+      ],
+      [
+        "2025-08-15 00:05:00",
+        "Terra",
+        "100",
+        "19.7"
+      ]
+    ],
+    "seconds": 142.29,
+    "stated": "Returns 5 rows; the first is acq_datetime = 2025-08-15 00:04:00, satellite = Terra, confidence = 65, frp = 10.7."
+  },
+  "standalone|AGENTS.md|time-travel": {
+    "columns": [
+      "rows_in_the_current_snapshot"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "2290"
+      ]
+    ],
+    "seconds": 8.56,
+    "stated": "Returns 2290."
+  },
+  "standalone|README.md|the-widest-table": {
+    "columns": [
+      "project_id",
+      "fuel",
+      "countries_or_areas"
+    ],
+    "duckdb": "2.0.1",
+    "measured": "2026-12-09",
+    "rows": [
+      [
+        "P0797",
+        "NGL",
+        "Belgium, France, Germany, Luxembourg, Netherlands"
+      ],
+      [
+        "P1896",
+        "NGL",
+        "Saudi Arabia"
+      ],
+      [
+        "P2075",
+        "NGL",
+        "Australia"
+      ],
+      [
+        "P2076",
+        "NGL",
+        "Australia"
+      ],
+      [
+        "P2092",
+        "NGL",
+        "Canada"
+      ]
+    ],
+    "seconds": 4.09,
+    "stated": "Returns 5 rows; the first is project_id = P0797, fuel = NGL, countries_or_areas = Belgium, France, Germany, Luxembourg, Netherlands."
+  }
+}

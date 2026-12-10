@@ -1,0 +1,123 @@
+# Authored content for hydrography/nhdplus-flow.
+
+lede: >
+  The network itself: one row per connection, saying which flowline flows
+  into which.
+
+world: >
+  Everything else in this group describes a piece of the drainage. This
+  table describes the wiring. Each row is a directed edge from one reach to
+  another, so a query that follows `ToNHDPID` repeatedly walks downstream,
+  and one that follows `FromNHDPID` walks up. A reach with no upstream edge
+  is a headwater and a reach with no downstream edge is an outlet, and the
+  table marks both by putting 0 on the missing side rather than leaving the
+  row out.
+
+
+  It has more rows than there are flowlines because a divergence has more
+  than one downstream edge: where a river splits around an island or a
+  distributary leaves the main stem, both paths are recorded.
+
+limitations:
+  - >
+    `HasGeo` is 1 on every one of the 2,726,386 rows, and the Guide's own
+    wording for it reads backwards from its alias. Whichever reading is
+    right, region 18 records no nongeometric-connection repairs, so the
+    column distinguishes nothing here. This catalog publishes the ambiguity
+    rather than picking a reading.
+  - >
+    `DeltaLevel` is 0 on every row. The Guide documents the field as "not
+    reliable in divergences" and does not say whether an unpopulated field
+    should read as 0, so the all-zero result is published as measured rather
+    than interpreted.
+  - >
+    There is no geometry here and no length. `GapDistKm` would carry the distance
+    where a connection bridges a gap, but it is 0 on every one of the
+    {nhdplus_flow_rows} rows, so it distinguishes nothing in this region.
+  - >
+    The network is cut at the region boundary. A reach whose upstream neighbour lies outside region 18 has a 0 on that side
+    here, which is indistinguishable from a true headwater: only two rows in
+    the value-added attributes carry `VPUIn = 1`, so nothing in the data
+    separates the two cases.
+
+quirks:
+  - title: Zero means "nothing on this side"
+    text: >
+      Every declared join from this table to `nhd-flowline` carries a
+      `<> 0` filter for that reason. An unfiltered join on `FromNHDPID`
+      silently drops the headwaters and an unfiltered join on `ToNHDPID`
+      drops the outlets, and neither raises an error.
+  - title: It has the most rows in the group and is cheap for its size
+    text: >
+      2.7 million rows in 95.6 MB, because every column is a number or a
+      short string and there is no geometry. The whole table is about twenty-five average catchment row groups, so a full
+      aggregate here is cheap next to anything touching the catchment
+      geometry.
+
+quickstart:
+  - id: edges-and-ends
+    title: Headwaters, outlets and edges
+    intro: >
+      One pass over two columns answers all three: the rows with no upstream
+      reach, the rows with no downstream reach, and the total.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT count(*) FILTER (WHERE "FromNHDPID" = 0) AS headwater_edges,
+             count(*) FILTER (WHERE "ToNHDPID" = 0)   AS outlet_edges,
+             count(*)                                 AS edges
+      FROM hydro.nhdplus_hr.nhdplus_flow;
+
+recipes:
+  - id: step-downstream
+    title: One step downstream of a named reach
+    intro: >
+      Walking the network is this join repeated. Reduce to the reaches you
+      care about first; the edge table is large and the flowline table is
+      larger.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      WITH start AS (
+        SELECT "NHDPlusID", "GNIS_Name"
+        FROM hydro.nhdplus_hr.nhd_flowline
+        WHERE "GNIS_Name" = 'Kings River'
+        ORDER BY "NHDPlusID"
+        LIMIT 3
+      )
+      SELECT s."GNIS_Name" AS reach, e."ToNHDPID" AS flows_into, e."Direction"
+      FROM start s
+      JOIN hydro.nhdplus_hr.nhdplus_flow e ON e."FromNHDPID" = s."NHDPlusID"
+      WHERE e."ToNHDPID" <> 0
+      ORDER BY s."NHDPlusID", e."ToNHDPID"
+      LIMIT 5;
+
+suggested_uses:
+  - >
+    Walking the network up or down from any flowline, which is what this
+    table and nothing else here supports.
+  - >
+    Testing a reader on a 2.7 million row attribute table with no
+    geometry.
+
+inappropriate_uses:
+  - >
+    Assuming one downstream per flowline. Divergences have more than
+    one, and `Divergence` in the VAA table says which is the main path.
+  - >
+    Reading it as a distance or a cost. It records connection only.
+
+sources:
+  - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, table 13 (NHDPlusFlow)"
+    url: https://doi.org/10.3133/sir20255031
+    note: >
+      Defines FromNHDPID, ToNHDPID, Direction, GapDistKm, DeltaLevel and
+      HasGeo, and figure 4 shows what a nongeometric connection is.

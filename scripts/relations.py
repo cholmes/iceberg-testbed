@@ -44,12 +44,6 @@ def derived_columns(name: str, doc: dict | None = None) -> dict[str, dict]:
     return g.get("derived_columns", {}).get(name, {})
 
 
-def column_descriptions(name: str, doc: dict | None = None) -> dict[str, str]:
-    """One sentence per column a reader has to understand to use the table."""
-    g = _table_group(name, doc)
-    return g.get("column_descriptions", {}).get(name, {})
-
-
 def relations_of(name: str, doc: dict | None = None) -> list[dict]:
     """Every relation whose ``from`` or ``to`` is ``name``, in file order."""
     g = _table_group(name, doc)

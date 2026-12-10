@@ -1,0 +1,89 @@
+# Authored content for hydrography/wbd-hu4.
+
+lede: >
+  The subregions: the units the source data was downloaded
+  in: one file geodatabase per HU4, ten of them for region 18, merged here.
+
+world: >
+  A subregion is the drainage of a major river or a group of them: the
+  Sacramento, the San Joaquin, the Tulare-Buena Vista lakes, the north and
+  south coasts, the Salton Sea. At this scale California's water politics
+  becomes legible, because the boundaries between these polygons are
+  roughly the boundaries the state's water transfers argue across.
+
+limitations:
+  - >
+    Thirteen rows, ten of which are region 18's own. The other three are the
+    neighbouring subregions the HU4 geodatabases carry across the boundary,
+    and the group does not cover them fully at any level.
+  - >
+    `GNIS_ID` is null on every row.
+
+quirks:
+  - title: VPUID elsewhere in the group is one of these codes
+    text: >
+      `nhd-flowline`, `nhdplus-catchment`, `nhdplus-flowline-vaa` and the
+      rest carry a `VPUID`, the vector processing unit the row was built in.
+      Every one of those values is a `HUC4` in this table, which makes this
+      the table that says which download a row came from.
+  - title: The join from the flowlines is on VPUID, not on a reach code prefix
+    text: >
+      A flowline's `ReachCode` prefix gives its HUC8, and the first four
+      characters of that give a HUC4. `VPUID` gives the same answer more
+      directly and is what this group's semantic model declares.
+
+quickstart:
+  - id: subregions-by-size
+    title: The five largest subregions
+    intro: Thirteen rows, so this is the whole table sorted.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "HUC4", "Name", round("AreaSqKm") AS area_sq_km
+      FROM hydro.nhdplus_hr.wbd_hu4
+      ORDER BY area_sq_km DESC, "HUC4"
+      LIMIT 5;
+
+recipes:
+  - id: flowlines-per-unit
+    title: How many flowlines came from each processing unit
+    intro: >
+      The `VPUID` join, which is also a check on the merge: ten units with
+      flowlines means all ten geodatabases are present.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT u."Name" AS subregion, count(*) AS flowlines
+      FROM hydro.nhdplus_hr.nhd_flowline f
+      JOIN hydro.nhdplus_hr.wbd_hu4 u ON u."HUC4" = f."VPUID"
+      GROUP BY 1
+      ORDER BY flowlines DESC, 1
+      LIMIT 5;
+
+suggested_uses:
+  - >
+    Rolling finer units up to subregions by prefix, and joining to `wbd-
+    hu12` on `VPUID`, which is the HU4 the data was distributed in.
+  - >
+    Labelling a map at the scale a Californian recognises: Sacramento,
+    San Joaquin, Tulare-Buena Vista Lakes.
+
+inappropriate_uses:
+  - >
+    Reading it as a complete subregion layer for the United States. It
+    holds what region 18's downloads touched.
+  - >
+    Expecting `HUType` or `HUMod`. Neither column exists above HU10 in
+    this release.
+
+sources:
+  - title: "Watershed Boundary Dataset Data Dictionary"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary

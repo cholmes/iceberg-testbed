@@ -1,0 +1,68 @@
+{
+  "version": 8,
+  "name": "Blocks by population density",
+  "sources": {
+    "data": {
+      "type": "vector",
+      "url": "pmtiles://../census-blocks-ca.pmtiles",
+      "minzoom": 0,
+      "maxzoom": 11
+    }
+  },
+  "layers": [
+    {
+      "id": "blocks-fill",
+      "type": "fill",
+      "source": "data",
+      "source-layer": "census-blocks-ca",
+      "paint": {
+        "fill-color": [
+          "step",
+          [
+            "get",
+            "pop_density"
+          ],
+          "#d8d8d4",
+          0.0001,
+          "#efedf5",
+          1459.5,
+          "#dadaeb",
+          3866.5,
+          "#bcbddc",
+          6443.9,
+          "#9e9ac8",
+          9093.2,
+          "#756bb1",
+          16532.0,
+          "#4a1486"
+        ],
+        "fill-opacity": 0.85
+      }
+    },
+    {
+      "id": "blocks-outline",
+      "type": "line",
+      "source": "data",
+      "source-layer": "census-blocks-ca",
+      "paint": {
+        "line-color": "#4a1486",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          0,
+          0.05,
+          8,
+          0.15,
+          11,
+          0.5
+        ],
+        "line-opacity": 0.5
+      }
+    }
+  ]
+}

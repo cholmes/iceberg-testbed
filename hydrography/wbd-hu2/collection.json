@@ -2,10 +2,13 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
-    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "wbd-hu2",
   "title": "Watershed Boundary Dataset HU2 regions touching region 18 (California)",
@@ -18,7 +21,8 @@
     "watershed-boundary",
     "california"
   ],
-  "license": "public-domain",
+  "license": "other",
+  "updated": "2026-12-09T01:15:43Z",
   "providers": [
     {
       "name": "U.S. Geological Survey",
@@ -31,10 +35,11 @@
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -69,66 +74,78 @@
   "table:columns": [
     {
       "name": "TNMID",
-      "type": "string"
+      "type": "string",
+      "description": "A unique 38-character brace-wrapped GUID for this element in The National Map database."
     },
     {
       "name": "MetaSourceID",
-      "type": "string"
+      "type": "string",
+      "description": "The identifier of the WBD metadata record describing this feature's lineage; generated and assigned automatically, and shared by every feature that record covers rather than unique per feature."
     },
     {
       "name": "SourceDataDesc",
-      "type": "string"
+      "type": "string",
+      "description": "A free-text description of the base data used to update or change this polygon."
     },
     {
       "name": "SourceOriginator",
-      "type": "string"
+      "type": "string",
+      "description": "The agency that created the base data used to improve this polygon."
     },
     {
       "name": "SourceFeatureID",
-      "type": "string"
+      "type": "string",
+      "description": "A unique code identifying the parent feature if this polygon resulted from a split or merge of an earlier one."
     },
     {
       "name": "LoadDate",
-      "type": "timestamp"
+      "type": "timestamp",
+      "description": "The date this record was loaded into the official USGS WBD database."
     },
     {
       "name": "AreaSqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The hydrologic unit's area, in square kilometers, including any noncontributing area, calculated from the polygon's intrinsic GIS area."
     },
     {
       "name": "AreaAcres",
-      "type": "double"
+      "type": "double",
+      "description": "The hydrologic unit's area, in acres, including any noncontributing area."
     },
     {
       "name": "GNIS_ID",
-      "type": "int"
+      "type": "int",
+      "description": "The GNIS feature-name identifier this hydrologic unit's name is drawn from, when it has one."
     },
     {
       "name": "Name",
-      "type": "string"
+      "type": "string",
+      "description": "The hydrologic unit's officially-recognized name, built from GNIS feature names following the WBD naming protocol."
     },
     {
       "name": "States",
-      "type": "string"
+      "type": "string",
+      "description": "The two-letter postal abbreviation(s) of the U.S. state(s), or bordering country, this hydrologic unit falls within or touches, comma-separated when more than one (for example CA,NV,OR or CA,MX)."
     },
     {
       "name": "HUC2",
       "type": "string",
-      "description": "The 2-digit region-level watershed boundary code, the coarsest level of the WBD hierarchy."
+      "description": "The unique 2-digit hydrologic unit code identifying this region."
     },
     {
       "name": "Shape_Length",
       "type": "double",
-      "description": "The perimeter of the region polygon in the units of its coordinate reference system."
+      "description": "The length of the feature's boundary or line as stored, in the units of its coordinate reference system (NAD83 geographic, so decimal degrees, not metres)."
     },
     {
       "name": "Shape_Area",
       "type": "double",
-      "description": "The area of the region polygon in the units of its coordinate reference system."
+      "description": "The area of the polygon as stored, in the units of its coordinate reference system squared (NAD83 geographic, so square degrees, not square metres)."
     },
     {
       "name": "geometry",
-      "type": "geometry(EPSG:4269)"
+      "type": "geometry(EPSG:4269)",
+      "description": "The feature's multipolygon geometry, in NAD83 (EPSG:4269) as the source NHDPlus HR geodatabase has it; not reprojected. Renamed here from the source's `Shape`/`SHAPE` to a single consistent `geometry` name across all 11 spatial tables in the group."
     }
   ],
   "assets": {
@@ -136,19 +153,25 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu2/table/metadata/193414e0-9123-4315-b594-c71837d7c97d.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 3739,
+      "file:checksum": "1220c46d7c8f810276feb092fa848a267ea92af5504ce1745f24fde66409cdade92d"
     },
     "semantic-model": {
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
       "type": "application/yaml",
       "title": "Apache Ossie semantic model for the group",
+      "description": "One YAML document for the whole group: every table's keys and every join between them, measured against the tables as written. The same file is linked from each collection in the group.",
       "roles": [
         "osi",
         "semantic-model"
-      ]
+      ],
+      "file:size": 26887,
+      "file:checksum": "122090e86f7d3de4c0b4ccef7d4574482b28e2ca2d4c841258a4205ae78a4dc0c3bf"
     },
     "wbd-hu2-tiles": {
       "href": "./wbd-hu2.pmtiles",
@@ -156,10 +179,13 @@
       "roles": [
         "visual"
       ],
+      "title": "Watershed Boundary Dataset HU2 regions touching region 18 (California): vector tiles",
+      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles`, which drives tippecanoe, zoom 0 to 10. It is cut from every row of the table.",
       "pmtiles:layers": [
         "wbd-hu2"
       ],
-      "description": "Vector tiles cut from this table's own rows with `portolan add --pmtiles` and tippecanoe."
+      "file:size": 1542574,
+      "file:checksum": "12201c6731e30ae4c8d93c5ae789d40e4cad3e65739696168b8a0e8bc53065043ab2"
     },
     "styles/default": {
       "href": "./styles/default.json",
@@ -167,14 +193,22 @@
       "roles": [
         "style",
         "default"
-      ]
+      ],
+      "title": "Region boundaries by area (Watershed Boundary Dataset HU2 regions touching region 18 (California))",
+      "description": "One hue per watershed-boundary level so the six nested levels do not read as one dataset, with the outline weight heaviest at the coarsest level. Within this level the fill steps on `AreaSqKm` at 400,000, 700,000 km2, which are this level's own quartiles. Each polygon is one region, keyed by `HUC2`.",
+      "file:size": 1117,
+      "file:checksum": "1220794924006cfe9471031e39853d7c4c4e6233d3255011971668a3e544b7a4f338"
     },
     "thumbnail": {
       "href": "./wbd-hu2.thumb.jpg",
       "type": "image/jpeg",
       "roles": [
         "thumbnail"
-      ]
+      ],
+      "title": "Watershed Boundary Dataset HU2 regions touching region 18 (California): thumbnail",
+      "description": "A still of the default style over this table's own tiles, framed 3:2 over a pale street basemap (Esri World Light Gray -- Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community; `https://www.esri.com/en-us/legal/terms/data-attributions`).",
+      "file:size": 40777,
+      "file:checksum": "1220e73c19adb32369ac095732ed4b2efa4e3feacb591eec99269706290dc2c3dc93"
     }
   },
   "links": [
@@ -189,6 +223,36 @@
       "href": "../catalog.json",
       "type": "application/json",
       "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu2/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "type": "text/html",
+      "title": "The publisher's page for this data"
     },
     {
       "rel": "osi-semantic-model",
@@ -206,10 +270,16 @@
       "rel": "pmtiles",
       "href": "./wbd-hu2.pmtiles",
       "type": "application/vnd.pmtiles",
-      "title": "Vector tiles cut from this table",
+      "title": "Watershed Boundary Dataset HU2 regions touching region 18 (California): vector tiles",
       "pmtiles:layers": [
         "wbd-hu2"
       ]
+    },
+    {
+      "rel": "license",
+      "href": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "type": "text/html",
+      "title": "The publisher's statement of the terms this data is under"
     }
   ],
   "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",

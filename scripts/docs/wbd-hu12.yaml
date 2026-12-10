@@ -1,0 +1,165 @@
+# Authored content for hydrography/wbd-hu12.
+
+lede: >
+  The finest level of the watershed hierarchy, the one
+  that carries where each unit drains to, and the only WBD table here that
+  shares an identifier with an NHDPlus table.
+
+world: >
+  A twelve-digit hydrologic unit here has a median area of 76 square
+  kilometres, small enough that a farm, a town or a reservoir sits inside
+  one rather than spanning twenty. It is the level at which conservation
+  programmes are
+  targeted and at which a nutrient or sediment budget is usually computed.
+
+
+  What makes this table different from the five coarser ones is `ToHUC`:
+  each subwatershed names the subwatershed it drains into. That turns the
+  WBD from a nested classification into a network of its own, parallel to
+  the flowline network in `nhdplus-flow` and much coarser. Where the two
+  disagree is where a boundary has been drawn through terrain the flowlines
+  do not resolve.
+
+limitations:
+  - >
+    `ToHUC` is not always a HUC12. 74 rows carry `OCEAN` and 143 carry
+    `CLOSED BASIN`. TM 11-A3 also documents `CANADA` and `MEXICO`, which do
+    not occur in this California-only region. A join on `ToHUC` has to
+    exclude the sentinels or it silently drops the coast and the closed
+    basins, which is most of what is hydrologically interesting here.
+  - >
+    `NHDPlusID` on this table is not defined in the WBD data dictionary or
+    in TM 11-A3. The NHDPlus HR User's Guide comes closest: its table 30
+    lists the `SH` purpose code against the WBD HU12 feature class, and its
+    hydroenforcement steps record a sink's `FeatureID` as the HU12 polygon's
+    `NHDPlusID`. In this release the sinks' `FeatureID` matches no row here,
+    so the join that works is `NHDPlusID` to `NHDPlusID`, which was found by
+    running it rather than read anywhere.
+  - >
+    `HUMod` carries the same `AW` token as `wbd-hu10`: "artificial
+    waterway", added by the fifth edition of TM 11-A3, alongside codes the
+    same edition retired into it. The schema table says which is which.
+  - >
+    `NonContributingAreaSqKm` is the part of the unit that does not drain to
+    the outlet. Subtracting it from `AreaSqKm` gives the contributing area,
+    and ignoring it overstates the drainage of every closed-basin unit.
+
+quirks:
+  - title: Fifteen of these polygons are also sink points
+    text: >
+      Every `nhdplus-sink` row whose `PurpCode` is `SH` carries an
+      `NHDPlusID` from this column, which the User's Guide table 30 defines
+      as a HU12 polygon's minimum point or centroid. There are 18 such
+      sinks and they share 15 distinct identifiers, so they point at 15 of
+      the subwatersheds here. No `NHDPlusID` in this table matches
+      `nhd-flowline`. That is the whole of what the column means, and it was
+      found by joining rather than read anywhere. The claim checks below are
+      both halves.
+  - title: VPUID is here and nowhere else in the WBD tables
+    text: >
+      `wbd-hu2` through `wbd-hu10` have no `VPUID`. This table does, almost
+      certainly because the NHDPlus HR production process distributes
+      WBDHU12 inside the HU4 geodatabase, but no USGS page checked says so.
+
+quickstart:
+  - id: where-they-drain
+    title: Where the subwatersheds drain to
+    intro: >
+      The sentinels and the real codes in one count, which is the first
+      thing to know before joining on `ToHUC`.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT CASE WHEN "ToHUC" IN ('OCEAN', 'CLOSED BASIN') THEN "ToHUC"
+                  ELSE 'a HUC12' END AS drains_to,
+             count(*) AS subwatersheds
+      FROM hydro.nhdplus_hr.wbd_hu12
+      GROUP BY 1
+      ORDER BY subwatersheds DESC, 1;
+
+recipes:
+  - id: hu12-sinks
+    title: The subwatersheds that are also sinks
+    intro: >
+      The join that explains this table's `NHDPlusID`. Every match has
+      `PurpCode = 'SH'`. It is the group's one join between a WBD table and
+      an NHDPlus table on a shared row identifier; the other WBD joins go
+      through `VPUID` to a `HUC4`, which identifies a download rather than a
+      feature.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT w."HUC12", w."Name", s."PurpCode"
+      FROM hydro.nhdplus_hr.wbd_hu12 w
+      JOIN hydro.nhdplus_hr.nhdplus_sink s ON s."NHDPlusID" = w."NHDPlusID"
+      ORDER BY w."HUC12", s."NHDPlusID", s."GridCode"
+      LIMIT 5;
+
+claims:
+  - about: >
+      Every nhdplus-sink row that matches a wbd-hu12 NHDPlusID has PurpCode
+      SH, which is what that identifier means here.
+    sql: |
+      SELECT s."NHDPlusID", s."PurpCode"
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-sink/table') s
+      JOIN iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table') w
+        ON w."NHDPlusID" = s."NHDPlusID"
+      WHERE s."PurpCode" <> 'SH';
+  - about: >
+      The 18 SH sinks carry 15 distinct NHDPlusID values, and those point at
+      15 of the 4,453 subwatersheds here.
+    sql: |
+      SELECT count(*) AS sh_sinks,
+             count(DISTINCT s."NHDPlusID") AS distinct_ids
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-sink/table') s
+      WHERE s."PurpCode" = 'SH'
+      HAVING sh_sinks <> 18 OR distinct_ids <> 15;
+  - about: The median published area of a subwatershed here is 76 square kilometres.
+    sql: |
+      SELECT round(median("AreaSqKm")) AS median_sq_km
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table')
+      HAVING median_sq_km <> 76;
+  - about: No NHDPlusID in this table is a flowline NHDPlusID.
+    sql: |
+      SELECT w."NHDPlusID"
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/wbd-hu12/table') w
+      WHERE w."NHDPlusID" IN (
+        SELECT "NHDPlusID"
+        FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhd-flowline/table')
+      )
+      LIMIT 5;
+
+suggested_uses:
+  - >
+    Working at the scale conservation programmes and nutrient budgets
+    use, and following `ToHUC` as a coarse drainage network.
+  - >
+    Joining to `nhdplus-sink` on `NHDPlusID` for the subwatersheds that
+    are also sink reference points.
+
+inappropriate_uses:
+  - >
+    Joining on `ToHUC` without excluding `OCEAN` and `CLOSED BASIN`.
+    That silently drops the coast and the closed basins.
+  - >
+    Reading `AreaSqKm` as drainage area. Subtract
+    `NonContributingAreaSqKm` first.
+
+sources:
+  - title: "USGS Techniques and Methods 11-A3, federal guidelines for the WBD"
+    url: https://pubs.usgs.gov/tm/11/a3/pdf/tm11-a3_1ed.pdf
+    note: Documents ToHUC and its OCEAN, CLOSED BASIN, CANADA and MEXICO values.
+  - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, table 30"
+    url: https://doi.org/10.3133/sir20255031
+    note: Defines the SH purpose code as the HU12 polygon's minimum point or centroid.
+  - title: "Watershed Boundary Dataset Data Dictionary"
+    url: https://www.usgs.gov/ngp-standards-and-specifications/watershed-boundary-dataset-wbd-data-dictionary
+    note: Defines the NonContributingArea columns.

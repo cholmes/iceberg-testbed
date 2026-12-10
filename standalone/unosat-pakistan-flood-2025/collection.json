@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
     "https://stac-extensions.github.io/projection/v2.0.0/schema.json",
+    "https://stac-extensions.github.io/web-map-links/v1.3.0/schema.json",
     "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "unosat-pakistan-flood-2025",
@@ -19,6 +21,7 @@
     "few-rows"
   ],
   "license": "other",
+  "updated": "2026-12-03T21:50:50Z",
   "providers": [
     {
       "name": "United Nations Satellite Centre (UNOSAT), UNITAR",
@@ -30,20 +33,13 @@
       "url": "https://unosat.org"
     },
     {
-      "name": "Portolan Mirrors",
-      "description": "Maintains this Portolan mirror: the GeoParquet and PMTiles copies, STAC metadata, and documentation.",
-      "roles": [
-        "host"
-      ],
-      "url": "https://source.coop/portolan-mirrors/unosat"
-    },
-    {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -60,8 +56,8 @@
     "temporal": {
       "interval": [
         [
-          "2025-07-03T00:00:00Z",
-          "2025-08-01T23:59:59Z"
+          "2025-06-01T00:00:00Z",
+          "2025-08-31T00:00:00Z"
         ]
       ]
     }
@@ -78,131 +74,163 @@
   "table:columns": [
     {
       "name": "OBJECTID",
-      "type": "long"
+      "type": "long",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: The mirror's own collection.json carries no description for this column (it is a 10-character-truncated shapefile-era duplicate of a longer-named column, e.g. Water_Clas instead of Water_Class). Meaning inferred from the longer column it pairs with and from the data; not separately documented by the publisher."
     },
     {
       "name": "Water_Class",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 0 = Archive Water Extent / Pre-Flood Water; 1 = Flood Water; 2 = Satellite Detected Water / Possible Saturated Soil; 3 = Probable Flash Flood-Affected Land; 4 = Aquaculture; 5 = Possible Satuated, wet soil; 6 = Tsunami-Affected Land; 7 = Maximum Satellite Observed Water (Cumulative); 8 = Swamp / Marsh / Mangrove; 9 = Snow Cover. The decoded text is in `Water_Class_label`."
     },
     {
       "name": "Sensor_ID",
-      "type": "string"
+      "type": "string",
+      "description": "Coded value. The source geodatabase domain gives dozens of satellite names keyed by integer code (1 = WorldView-1 ... 63 = BlackSky, and more). The decoded text is in `Sensor_ID_label`."
     },
     {
       "name": "Sensor_Date",
-      "type": "timestamptz"
+      "type": "timestamptz",
+      "description": "Acquisition date of the satellite image the feature was mapped from."
     },
     {
       "name": "Confidence_ID",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 1 = Very High; 2 = Medium; 3 = Uncertain; 4 = To Be Evaluated. The decoded text is in `Confidence_ID_label`."
     },
     {
       "name": "Field_Validation",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 0 = Not yet field validated; 1 = Validated (correct); 2 = Validated (not correct); 3 = Site Not Identified in Image. The decoded text is in `Field_Validation_label`."
     },
     {
       "name": "Water_StatusID",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 1 = New Water / Water Increase; 2 = No water change / Static Level; 3 = No water / Water levels decreased. The decoded text is in `Water_StatusID_label`."
     },
     {
       "name": "Notes",
-      "type": "string"
+      "type": "string",
+      "description": "Free-text notes by the analyst."
     },
     {
       "name": "Area_m2",
-      "type": "double"
+      "type": "double",
+      "description": "Area in square metres, as UNOSAT computed it."
     },
     {
       "name": "Area_ha",
-      "type": "double"
+      "type": "double",
+      "description": "Area in hectares, as UNOSAT computed it."
     },
     {
       "name": "SenorID_old",
-      "type": "int"
+      "type": "int",
+      "description": "Coded value. The source geodatabase domain gives: 1 = MODIS; 2 = ASAR WSM; 3 = ASAR IMP; 4 = Radarsat; 5 = DMC; 6 = SPOT5; 7 = ALOS Palsar WB1; 8 = ASAR APP. The decoded text is in `SenorID_old_label`."
     },
     {
       "name": "SHAPE_Length",
-      "type": "double"
+      "type": "double",
+      "description": "Computed by ArcGIS in the units of the source layer's CRS (degrees for EPSG:4326), so it is not a metric measure."
     },
     {
       "name": "SHAPE_Area",
-      "type": "double"
+      "type": "double",
+      "description": "Computed by ArcGIS in the units of the source layer's CRS (degrees for EPSG:4326), so it is not a metric measure."
     },
     {
       "name": "StaffID",
-      "type": "string"
+      "type": "string",
+      "description": "Coded value. The source geodatabase domain gives staff initials keyed by integer code (11 = EB ... 1000 = Unknown). The decoded text is in `StaffID_label`."
     },
     {
       "name": "EventCode",
-      "type": "string"
+      "type": "string",
+      "description": "UNOSAT event code (or a Copernicus EMSR id), as recorded on the feature. Every row of this collection carries 'FL20250630PAK'."
     },
     {
       "name": "Confidence_ID_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Confidence_ID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "Field_Validation_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Field_Validation` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "SenorID_old_label",
-      "type": "string"
+      "type": "string",
+      "description": "`SenorID_old` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "Sensor_ID_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Sensor_ID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "StaffID_label",
-      "type": "string"
+      "type": "string",
+      "description": "`StaffID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "Water_Class_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Water_Class` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "Water_StatusID_label",
-      "type": "string"
+      "type": "string",
+      "description": "`Water_StatusID` decoded with the coded-value domain of the source geodatabase. Null where the source had no domain or the code is not in it."
     },
     {
       "name": "geometry",
-      "type": "geometry(OGC:CRS84)"
+      "type": "geometry(OGC:CRS84)",
+      "description": "Feature geometry, as UNOSAT published it (not repaired)."
     },
     {
       "name": "source_layer",
-      "type": "string"
+      "type": "string",
+      "description": "Name of the layer in the source file that this row came from."
     },
     {
       "name": "source_file",
-      "type": "string"
+      "type": "string",
+      "description": "Name of the file downloaded from HDX that this row came from."
     },
     {
       "name": "Water_Clas",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name for the same concept as Water_Class, from a different, older source layer. Measured values in this table: null (42 rows), 'Reference Water' (3 rows) -- 'Reference Water' is not in the Water_Class domain quoted in the mirror's documentation, so its meaning could not be confirmed against a published code list."
     },
     {
       "name": "Sensor_Dat",
-      "type": "timestamptz"
+      "type": "timestamptz",
+      "description": "Acquisition date of the satellite image the feature was mapped from."
     },
     {
       "name": "Confidence",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name holding confidence as free text rather than a code, from an older source layer. Measured value where populated: 'To be evaluated' (3 rows); null otherwise."
     },
     {
       "name": "Field_Vali",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name holding field-validation status as free text. Measured value where populated: 'Not yet field validated' (3 rows); null otherwise."
     },
     {
       "name": "Water_Stat",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name holding water-status text. Measured: empty string on the 3 rows where the paired truncated columns are populated; null otherwise."
     },
     {
       "name": "SenorID_ol",
-      "type": "string"
+      "type": "string",
+      "description": "Shapefile-truncated counterpart of the longer-named column it pairs with (10-character field-name limit of the older source layer). Not confirmed: 10-character shapefile field name paired with SenorID_old. Measured: null on all 45 rows."
     },
     {
       "name": "bbox",
-      "type": "struct"
+      "type": "struct",
+      "description": "Bounding box of the geometry (xmin, ymin, xmax, ymax), added for spatial filtering."
     }
   ],
   "assets": {
@@ -210,21 +238,26 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/table/metadata/6eaacac9-a516-4022-973f-512ca1a6df2d.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 6840,
+      "file:checksum": "1220b244e8651dc98a79e864847445bd684078bad4d0563fd2da43049fcfb1423ca6"
     },
     "fl20250630pak-water-extent-tiles": {
       "href": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/fl20250630pak-water-extent.pmtiles",
       "type": "application/vnd.pmtiles",
-      "file:size": 136123012,
-      "file:checksum": "12202368aaeca7f1e9f16d6ad7b30da53fcdae608fa6af4d3545832c60288ee406cd",
       "roles": [
         "visual"
       ],
       "title": "Vector tiles (PMTiles)",
-      "description": "Vector tiles published with the source collection, referenced in place. They show the same features as this table."
+      "description": "Vector tiles published with the source collection, referenced in place. They are the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table. Vector tiles of Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK) for web maps; not the full data.",
+      "pmtiles:layers": [
+        "water-extent"
+      ],
+      "file:size": 136123012
     },
     "styles/default": {
       "href": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/styles/default.json",
@@ -234,9 +267,9 @@
         "default"
       ],
       "title": "Water extent by Water_Class",
+      "description": "MapLibre style for Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK); it reads the PMTiles asset.",
       "file:size": 887,
-      "file:checksum": "1220b1657a56c1afe56aeccd095cdcd31791551e88bee9bd309c2e84bcbbfdee4bf9",
-      "description": "MapLibre style for Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK); it reads the PMTiles asset."
+      "file:checksum": "1220b1657a56c1afe56aeccd095cdcd31791551e88bee9bd309c2e84bcbbfdee4bf9"
     },
     "thumbnail": {
       "href": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/fl20250630pak-water-extent.thumb.jpg",
@@ -244,10 +277,10 @@
       "roles": [
         "thumbnail"
       ],
-      "file:size": 128995,
-      "file:checksum": "1220aed865137e1ccb5a3eb034acfb5174d87165c20a65fa6639160b9d492a215973",
       "title": "Thumbnail",
-      "description": "Preview image of Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK)."
+      "description": "Thumbnail published with the source collection, referenced in place. It is the source publisher's own rendering of the dataset this table was converted from, hosted in the publisher's catalog, not cut from this table. Preview image of Water extent: Flood, Pakistan, 30 June 2025 (FL20250630PAK).",
+      "file:size": 128995,
+      "file:checksum": "1220aed865137e1ccb5a3eb034acfb5174d87165c20a65fa6639160b9d492a215973"
     }
   },
   "links": [
@@ -264,10 +297,49 @@
       "title": "Standalone tables"
     },
     {
-      "rel": "via",
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/unosat-pakistan-flood-2025/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "canonical",
       "href": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/collection.json",
       "type": "application/json",
       "title": "The source collection this table was converted from"
+    },
+    {
+      "rel": "via",
+      "href": "https://data.humdata.org/dataset/satellite-detected-flood-extent-in-punjab-province-pakistan-10-july-2025",
+      "type": "text/html",
+      "title": "Original source"
+    },
+    {
+      "rel": "pmtiles",
+      "href": "https://data.source.coop/portolan-mirrors/unosat/floods/2025/fl20250630pak/fl20250630pak-water-extent/fl20250630pak-water-extent.pmtiles",
+      "type": "application/vnd.pmtiles",
+      "title": "Vector tiles (PMTiles)",
+      "pmtiles:layers": [
+        "water-extent"
+      ]
     },
     {
       "rel": "license",

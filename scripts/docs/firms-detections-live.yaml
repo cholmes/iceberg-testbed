@@ -1,0 +1,175 @@
+# Authored content for standalone/firms-detections-live.
+
+lede: >
+  The table that is still being written. A scheduled workflow appends a snapshot of newer NASA FIRMS fire detections
+  whenever it runs, so its snapshot list, its row count and its temporal
+  extent are different every time somebody looks.
+
+licence_note: >
+  NASA's own words, on the Earthdata data use and citation guidance the
+  collection's `rel: license` link points at: "Unless the content is marked
+  with a use restriction or license, data provided from a NASA-led mission
+  are licensed as Creative Commons Zero (CC0)." The same page asks that data
+  users cite what they used, which it calls strongly urged rather than
+  required.
+
+world: >
+  One row is one satellite pixel flagged as anomalously hot, the same unit as
+  in `firms-detections-2025`. What differs is where the rows come from and
+  when they arrive: this table is built from the FIRMS mirror's rolling
+  seven-day window file rather than from the year archive, and each run
+  appends the detections that have appeared since the last one.
+
+
+  Everything in it is near-real-time quality. FIRMS replaces near-real-time
+  rows with science-quality ones in its own archive weeks later, and this
+  table never rewrites a file it has published, so what is here is the first
+  look at each detection and stays that way.
+
+creator: >
+  NASA LANCE FIRMS. The snapshot cadence and the Hilbert ordering of each
+  appended batch are this repository's own doing.
+
+limitations:
+  - >
+    Nothing about the current state of this table is stable. Its row count,
+    its newest detection, its snapshot count and its
+    `iceberg:metadata_location` all move. The collection JSON beside this
+    document states what they were when it was last published, and the
+    published documents' examples read a fixed snapshot for that reason.
+  - >
+    Every row is `quality = 'nrt'` and `type` is NULL on all of them, which
+    is what near-real-time means: FIRMS has not finalised the scene. This
+    table will never gain the science-quality correction, because appending
+    is the only write it does.
+  - >
+    Overlapping runs can append the same detection twice. The rolling window
+    is seven days long and a run takes the rows newer than the last one it
+    saw, so a reader that needs distinct detections should deduplicate on
+    `acq_datetime` and geometry rather than trust the row count.
+  - >
+    `confidence` mixes MODIS integers with VIIRS letters, as in the year
+    table, and no crosswalk between them is published.
+  - >
+    The seven-day window is all the source file holds, so the oldest rows
+    here are only as old as the first run. This is not an archive of the
+    recent past; it is the accumulation of what the schedule happened to
+    catch.
+
+quirks:
+  - title: Read the directory, not the metadata file
+    text: >
+      `iceberg:metadata_location` names the metadata file that was current at
+      publication and goes stale. Handing `iceberg_scan` the table's
+      directory follows `version-hint.text` and always lands on the current
+      snapshot. Every published example here does that.
+  - title: Pin a snapshot for a repeatable answer
+    text: >
+      `snapshot_from_id` makes a query reproducible on a table that grows.
+      The seed snapshot `3062601579892459924` is the oldest and holds the
+      first three days of the rolling window, Hilbert-ordered; it will not
+      change. A query against the current snapshot answers a different
+      question tomorrow, which is the point of the table but no basis for a
+      stated result.
+  - title: Old files are never rewritten
+    text: >
+      Each run appends new data files and a new metadata file. Nothing
+      already published is touched, so a client holding an older
+      `metadata.json` keeps reading a complete, consistent, older table
+      rather than breaking.
+  - title: What separates this from the 2025 table
+    text: >
+      Same source and the same 19 columns. This one is append-only, a
+      snapshot per run, all near-real-time, and small enough to scan whole;
+      `firms-detections-2025` is a closed year of 58 million rows in one
+      snapshot, holding science-quality rows, where every query has to prune.
+      Use this table to test snapshot discovery, time travel and growth; use
+      the other to test scale.
+
+recipes:
+  - id: seed-snapshot-days
+    title: Detections per day in the seed snapshot
+    intro: >
+      Pinned to the oldest snapshot, so the answer is the same tomorrow. The
+      three days are the rolling window as it stood when the table was
+      seeded.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT acq_date, count(*) AS detections
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table',
+                        snapshot_from_id => 3062601579892459924)
+      GROUP BY 1
+      ORDER BY 1
+      LIMIT 5;
+  - id: everything-is-nrt
+    title: Every row is near-real-time, and so has no type
+    intro: >
+      The seed snapshot grouped by `quality`. `type_attributed` counts the
+      rows that carry a fire type, which is none of them, and two `version`
+      strings occur among near-real-time rows alone.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT quality, count(*) AS detections, count(type) AS type_attributed,
+             count(DISTINCT version) AS version_strings
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table',
+                        snapshot_from_id => 3062601579892459924)
+      GROUP BY 1;
+  - id: whats-burning-now
+    title: The newest detections in the table as it stands
+    lang: text
+    intro: >
+      The query a reader actually wants, and the one no document can state a
+      result for: it answers differently after every run. Run it yourself.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT acq_datetime, satellite, round(frp, 1) AS fire_power
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table')
+      ORDER BY acq_datetime DESC
+      LIMIT 5;
+
+claims:
+  - about: Every row of the seed snapshot is near-real-time quality.
+    sql: |
+      SELECT count(*) AS science_quality_rows
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table',
+                        snapshot_from_id => 3062601579892459924)
+      WHERE quality <> 'nrt'
+      HAVING count(*) > 0;
+
+suggested_uses:
+  - >
+    Testing snapshot discovery and time travel against a table that really
+    changes, rather than against a history staged in advance.
+  - >
+    Checking that a client rereads `version-hint.text` instead of caching a
+    metadata location.
+  - >
+    Looking at recent fire activity, with the window and the duplication
+    caveats above.
+
+inappropriate_uses:
+  - >
+    Any analysis that has to be reproducible, unless it pins a snapshot id.
+  - >
+    Counting detections over time. The schedule, not the fires, decides what
+    is here.
+  - >
+    Treating these as final detections. They are near-real-time rows that
+    this table will never replace with their science-quality versions.
+
+sources:
+  - title: "NASA FIRMS"
+    url: https://firms.modaps.eosdis.nasa.gov/
+  - title: "NASA Earthdata data use and citation guidance"
+    url: https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance
+    note: >
+      Where the `CC0-1.0` field comes from, in NASA's own words, and the
+      page this collection links as its licence.
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json
+    note: >
+      This table reads its rolling seven-day window file rather than the year
+      archive that `firms-detections-2025` was cut from.

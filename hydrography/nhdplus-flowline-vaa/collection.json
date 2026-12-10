@@ -2,9 +2,11 @@
   "type": "Collection",
   "stac_version": "1.1.0",
   "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json",
     "https://schemas.portolan-sdi.org/incubating/iceberg/v1.1.0/schema.json",
     "https://stac-extensions.github.io/table/v1.2.0/schema.json",
-    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json"
+    "https://portolan-sdi.github.io/stac-osi-extension/v0.1.1/schema.json",
+    "https://stac-extensions.github.io/file/v2.1.0/schema.json"
   ],
   "id": "nhdplus-flowline-vaa",
   "title": "NHDPlus HR flowline value-added attributes, hydrologic region 18 (California)",
@@ -17,7 +19,8 @@
     "attribute-table",
     "california"
   ],
-  "license": "public-domain",
+  "license": "other",
+  "updated": "2026-12-09T01:16:06Z",
   "providers": [
     {
       "name": "U.S. Geological Survey",
@@ -30,10 +33,11 @@
     {
       "name": "Iceberg testbed",
       "roles": [
-        "processor"
+        "processor",
+        "host"
       ],
-      "description": "Converted the published GeoParquet to an Apache Iceberg v3 table.",
-      "url": "https://github.com/cholmes/iceberg-testbed"
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
     }
   ],
   "extent": {
@@ -67,173 +71,212 @@
     {
       "name": "NHDPlusID",
       "type": "long",
-      "description": "The flowline this row of value-added attributes (stream order, slope, mean annual flow) describes; joins one-to-one to nhd-flowline."
+      "description": "The flowline this row of value-added attributes describes: one row per in-network flowline, joining to nhd-flowline on NHDPlusID. A flowline with InNetwork=0 has no row here."
     },
     {
       "name": "StreamLeve",
-      "type": "int"
+      "type": "int",
+      "description": "Stream level: a measure of a flowline's position in the drainage hierarchy, with lower numbers for trunk streams. May be a temporary value; see Thinner/StreamOrde note."
     },
     {
       "name": "StreamOrde",
-      "type": "int"
+      "type": "int",
+      "description": "The modified Strahler stream order of this flowline (how many tributary confluences lie upstream)."
     },
     {
       "name": "StreamCalc",
-      "type": "int"
+      "type": "int",
+      "description": "A further modification of StreamOrde used for display and some calculations: StreamCalc differs from StreamOrde on minor paths of a divergence, where StreamOrde is held at the value of the divergence while StreamCalc is set lower. Not confirmed: 2,576 flowlines (StreamLeve=0, all other VPU-boundary attributes placeholder) carry temporary values here: the User's Guide explains that when a VPU is processed before its downstream VPU exists, several VAA fields are given temporary values pending a later national-release update; this release has not had that update applied."
     },
     {
       "name": "FromNode",
-      "type": "long"
+      "type": "long",
+      "description": "The NHDPlusID of the node at the upstream end of this flowline."
     },
     {
       "name": "ToNode",
-      "type": "long"
+      "type": "long",
+      "description": "The NHDPlusID of the node at the downstream end of this flowline."
     },
     {
       "name": "HydroSeq",
-      "type": "long"
+      "type": "long",
+      "description": "The hydrologic sequence number that places this flowline in hydrologic order: processing flowlines in ascending HydroSeq order moves from downstream to upstream, and descending moves upstream to downstream."
     },
     {
       "name": "LevelPathI",
-      "type": "long"
+      "type": "long",
+      "description": "The level-path identifier for this flowline: the HydroSeq of the most downstream flowline in the same level path (the unbranched trunk this flowline belongs to). May be a temporary value; see note."
     },
     {
       "name": "PathLength",
-      "type": "double"
+      "type": "double",
+      "description": "The distance downstream from this flowline to the end of its network, in kilometers. May be a temporary value; see note."
     },
     {
       "name": "TerminalPa",
-      "type": "long"
+      "type": "long",
+      "description": "The terminal-path identifier for this flowline: the HydroSeq of the terminal flowline of its drainage path. May be a temporary value; see note."
     },
     {
       "name": "ArbolateSu",
-      "type": "double"
+      "type": "double",
+      "description": "The arbolate sum: the total length of all digitized flowlines upstream from the downstream end of this flowline, in kilometers."
     },
     {
       "name": "Divergence",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this flowline is on a divergence (a place where flow splits into more than one downstream path), and if so which path it is."
     },
     {
       "name": "StartFlag",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this flowline starts a headwater (has no flowline upstream of it)."
     },
     {
       "name": "TerminalFl",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this flowline is the end of its network (has no flowline downstream of it). Every one of the 37,644 rows with DnLevel=-1 is TerminalFl=1, and 30 further TerminalFl=1 rows carry some other DnLevel."
     },
     {
       "name": "UpLevelPat",
-      "type": "long"
+      "type": "long",
+      "description": "The level-path identifier of the main path immediately upstream of this flowline."
     },
     {
       "name": "UpHydroSeq",
-      "type": "long"
+      "type": "long",
+      "description": "The HydroSeq of the main-path flowline immediately upstream of this flowline."
     },
     {
       "name": "DnLevel",
-      "type": "int"
+      "type": "int",
+      "description": "The stream level of the flowline immediately downstream of this one on the main path. DnLevel=-1 marks a network end (there is no downstream flowline): confirmed here, 37,644 of the 37,674 rows with TerminalFl=1 are DnLevel=-1. May otherwise be a temporary value; see note."
     },
     {
       "name": "DnLevelPat",
-      "type": "long"
+      "type": "long",
+      "description": "The level-path identifier of the main-path flowline immediately downstream of this one. May be a temporary value; see note."
     },
     {
       "name": "DnHydroSeq",
-      "type": "long"
+      "type": "long",
+      "description": "The HydroSeq of the main-path flowline immediately downstream of this one. May be a temporary value; see note."
     },
     {
       "name": "DnMinorHyd",
-      "type": "long"
+      "type": "long",
+      "description": "The HydroSeq of a minor-path flowline immediately downstream of this one (at a divergence), when one exists."
     },
     {
       "name": "DnDrainCou",
-      "type": "int"
+      "type": "int",
+      "description": "The count of flowlines immediately downstream of this one (more than one at a divergence). May be a temporary value; see note."
     },
     {
       "name": "FromMeas",
-      "type": "double"
+      "type": "double",
+      "description": "The measure, as a percentage along the ReachCode's route (0 at the downstream end), at the upstream end of this flowline."
     },
     {
       "name": "ToMeas",
-      "type": "double"
+      "type": "double",
+      "description": "The measure, as a percentage along the ReachCode's route, at the downstream end of this flowline."
     },
     {
       "name": "ReachCode",
       "type": "string",
-      "description": "The 14-digit reach code of the flowline this VAA row belongs to, carried here as well as on nhd-flowline."
+      "description": "The 14-digit reach identifier of the flowline this VAA row belongs to, carried here as well as on nhd-flowline."
     },
     {
       "name": "RtnDiv",
-      "type": "int"
+      "type": "int",
+      "description": "Whether one or more upstream divergences rejoin the network at the top of this flowline."
     },
     {
       "name": "Thinner",
-      "type": "int"
+      "type": "int",
+      "description": "A code reserved for thinning the flow network. Documented in the Guide as 'not in use'; the only non-null values here (-9, 2,576 rows) are the same VPU-boundary placeholder rows noted elsewhere in this table, and 1,868,951 rows are null."
     },
     {
       "name": "VPUIn",
-      "type": "int"
+      "type": "int",
+      "description": "Whether one or more flowlines from another VPU flow into this flowline. Almost always 0 within a single hydrologic region; only 2 of 1,871,527 rows here are 1, at the edges of region 18."
     },
     {
       "name": "VPUOut",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this flowline flows out to another VPU. Almost always 0 within a single hydrologic region; only 4 of 1,871,527 rows here are 1."
     },
     {
       "name": "AreaSqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The area of this flowline's own catchment, in square kilometers (the same value as nhdplus-catchment.AreaSqKm for its catchment, copied here for convenience)."
     },
     {
       "name": "TotDASqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The total cumulative drainage area upstream of this flowline's downstream end, in square kilometers (Total Upstream Accumulation, not divergence-routed)."
     },
     {
       "name": "DivDASqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The cumulative drainage area upstream of this flowline, in square kilometers, apportioned at divergences by the Divergence-Routed Accumulation method (so minor divergence paths that have not rejoined the network get a smaller share than TotDASqKm)."
     },
     {
       "name": "MaxElevRaw",
-      "type": "double"
+      "type": "double",
+      "description": "The unsmoothed elevation at the upstream end of this flowline, in centimeters."
     },
     {
       "name": "MinElevRaw",
-      "type": "double"
+      "type": "double",
+      "description": "The unsmoothed elevation at the downstream end of this flowline, in centimeters."
     },
     {
       "name": "MaxElevSmo",
-      "type": "double"
+      "type": "double",
+      "description": "The smoothed (hydrologically-conditioned, monotonically non-increasing downstream) elevation at the upstream end of this flowline, in centimeters."
     },
     {
       "name": "MinElevSmo",
-      "type": "double"
+      "type": "double",
+      "description": "The smoothed elevation at the downstream end of this flowline, in centimeters."
     },
     {
       "name": "Slope",
-      "type": "double"
+      "type": "double",
+      "description": "The slope of this flowline, computed from the smoothed elevations over SlopeLenKm; unitless (rise over run, not a percentage or degrees)."
     },
     {
       "name": "SlopeLenKm",
-      "type": "double"
+      "type": "double",
+      "description": "The flowline length actually used to calculate Slope, in kilometers; less than nhd-flowline.LengthKM when the flowline was trimmed during hydro-enforcement."
     },
     {
       "name": "ElevFixed",
-      "type": "int"
+      "type": "int",
+      "description": "Whether this flowline's downstream elevation was held fixed (not changed) during elevation smoothing."
     },
     {
       "name": "HWType",
-      "type": "int"
+      "type": "int",
+      "description": "For headwater flowlines (StartFlag=1) only, whether the headwater is real or an artifact of how the network was built; null on 1,052,392 rows: all 1,052,361 with StartFlag=0, and 31 rows with StartFlag=1. Every non-null value in this release is 0, a real headwater; the artifact value 1 does not occur."
     },
     {
       "name": "HWNodeSqKm",
-      "type": "double"
+      "type": "double",
+      "description": "The drainage area contributing to the headwater node of this flowline, in square kilometers."
     },
     {
       "name": "StatusFlag",
-      "type": "string"
+      "type": "string",
+      "description": "A flag reserved for the NHDPlus HR production process. Every one of the 1,871,527 rows here is StatusFlag=A."
     },
     {
       "name": "VPUID",
       "type": "string",
-      "description": "The vector processing unit this VAA row was computed in, matching a wbd-hu4 HUC4 code."
+      "description": "The NHDPlus HR vector-processing unit (VPU) this row was processed in; matches a wbd-hu4 HUC4 code (one of the ten HU4 units making up hydrologic region 18)."
     }
   ],
   "assets": {
@@ -241,19 +284,25 @@
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-flowline-vaa/table/metadata/v1.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
+      "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. Hand it to DuckDB's `iceberg_scan()` or PyIceberg's `StaticTable` to read the table with no catalog server.",
       "roles": [
         "data",
         "metadata"
-      ]
+      ],
+      "file:size": 7286,
+      "file:checksum": "122020bad7f7f80b2b0b16520154122a228ba3238484088a6bdc9c0b746bf2419fc5"
     },
     "semantic-model": {
       "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-hr.osi.yaml",
       "type": "application/yaml",
       "title": "Apache Ossie semantic model for the group",
+      "description": "One YAML document for the whole group: every table's keys and every join between them, measured against the tables as written. The same file is linked from each collection in the group.",
       "roles": [
         "osi",
         "semantic-model"
-      ]
+      ],
+      "file:size": 26887,
+      "file:checksum": "122090e86f7d3de4c0b4ccef7d4574482b28e2ca2d4c841258a4205ae78a4dc0c3bf"
     }
   },
   "links": [
@@ -268,6 +317,36 @@
       "href": "../catalog.json",
       "type": "application/json",
       "title": "Hydrography: NHDPlus HR for California"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/nhdplus-flowline-vaa/collection.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
+    },
+    {
+      "rel": "via",
+      "href": "https://www.usgs.gov/national-hydrography/nhdplus-high-resolution",
+      "type": "text/html",
+      "title": "The publisher's page for this data"
     },
     {
       "rel": "osi-semantic-model",
@@ -286,6 +365,12 @@
       "href": "../wbd-hu4/collection.json",
       "type": "application/json",
       "title": "Watershed Boundary Dataset HU4 subregions, region 18 (California)"
+    },
+    {
+      "rel": "license",
+      "href": "https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits",
+      "type": "text/html",
+      "title": "The publisher's statement of the terms this data is under"
     }
   ],
   "iceberg:catalog_uri": "https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest",

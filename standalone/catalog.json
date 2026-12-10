@@ -1,9 +1,24 @@
 {
   "type": "Catalog",
   "stac_version": "1.1.0",
+  "stac_extensions": [
+    "https://schemas.portolan-sdi.org/portolan/v0.3.0/schema.json"
+  ],
   "id": "iceberg-testbed-standalone",
   "title": "Standalone tables",
-  "description": "Independent tables, each exercising one reader case. Ten were converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY; three were written by DuckDB through a small local REST catalog so they could gain a snapshot history. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and three coordinate reference systems. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it every day, without rewriting any file it has already published.",
+  "description": "Independent tables, each exercising one reader case. Ten were converted from a published GeoParquet file with `gpio convert iceberg` (geoparquet-io PR #1482), which writes through DuckDB's catalog-free Iceberg COPY; three were written by DuckDB through a small local REST catalog so they could gain a snapshot history. They range from 87 rows to 58 million, and cover points, lines, polygons, mixed geometry and 4 distinct `proj:code` values. One of them, `firms-detections-live`, is still being written: a scheduled workflow appends a snapshot of newer fire detections to it whenever it runs, without rewriting any file it has already published.",
+  "updated": "2026-12-03T23:00:57Z",
+  "providers": [
+    {
+      "name": "Iceberg testbed",
+      "roles": [
+        "processor",
+        "host"
+      ],
+      "description": "Converted the published data to an Apache Iceberg v3 table and hosts the tables, their metadata and this catalog on Source Cooperative. Reach the maintainers through the repository's issue tracker.",
+      "url": "https://github.com/cholmes/iceberg-testbed/issues"
+    }
+  ],
   "links": [
     {
       "rel": "root",
@@ -16,6 +31,30 @@
       "href": "../catalog.json",
       "type": "application/json",
       "title": "Iceberg testbed"
+    },
+    {
+      "rel": "describedby",
+      "href": "./README.md",
+      "type": "text/markdown",
+      "title": "README: what this is, its licence and where it came from"
+    },
+    {
+      "rel": "agents",
+      "href": "./AGENTS.md",
+      "type": "text/markdown",
+      "title": "AGENTS.md: the keys, the quirks and queries that run"
+    },
+    {
+      "rel": "alternate",
+      "href": "https://browser.portolan-sdi.org/#/external/data.source.coop/portolan-mirrors/iceberg-testbed/standalone/catalog.json",
+      "type": "text/html",
+      "title": "Open in the Portolan data browser"
+    },
+    {
+      "rel": "about",
+      "href": "https://source.coop/portolan-mirrors/iceberg-testbed",
+      "type": "text/html",
+      "title": "This catalog on Source Cooperative"
     },
     {
       "rel": "child",
@@ -63,7 +102,7 @@
       "rel": "child",
       "href": "./census-blocks-ca/collection.json",
       "type": "application/json",
-      "title": "2020 Census Counts — Blocks"
+      "title": "2020 Census Counts — Blocks, California"
     },
     {
       "rel": "child",
@@ -75,25 +114,25 @@
       "rel": "child",
       "href": "./firms-detections-2025/collection.json",
       "type": "application/json",
-      "title": "Active Fire Detections (MODIS and VIIRS)"
+      "title": "Active Fire Detections, 2025 (MODIS and VIIRS)"
     },
     {
       "rel": "child",
       "href": "./airports-edits/collection.json",
       "type": "application/json",
-      "title": "Aerodromes (OpenStreetMap)"
+      "title": "Aerodrome edit history, Nordics, Iberia and the Alps (OpenStreetMap)"
     },
     {
       "rel": "child",
       "href": "./mangrove-extent-annual/collection.json",
       "type": "application/json",
-      "title": "Annual mangrove extent, vector"
+      "title": "Mangrove extent, 2025 with the earlier releases as snapshots"
     },
     {
       "rel": "child",
       "href": "./firms-detections-live/collection.json",
       "type": "application/json",
-      "title": "Active Fire Detections (MODIS and VIIRS)"
+      "title": "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS)"
     }
   ]
 }

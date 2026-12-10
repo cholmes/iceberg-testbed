@@ -1,0 +1,128 @@
+# Authored content for hydrography/nhdplus-catchment.
+
+lede: >
+  The piece of land that drains to each flowline, as a polygon. Together they tile region 18, summing to 421,954 square kilometres, so almost
+  every square metre of California's surface belongs to the local drainage
+  area of some reach, or, for 1,865 of them, of a sink point. That is what
+  makes this the table a rainfall, land-cover or population raster gets
+  summarised against.
+
+world: >
+  A catchment is the answer to "where does rain that falls here go first".
+  NHDPlus derives one for each flowline by running a flow-direction grid off
+  a digital elevation model and collecting every cell that drains into that
+  reach before any other. The result is the smallest unit of the national
+  water accounting system: upstream drainage area in
+  `nhdplus-flowline-vaa` is a sum of these polygons, and the modelled runoff
+  in `nhdplus-eromma` is computed per catchment and routed downstream.
+
+
+  The polygons are small, 0.23 square kilometres on average, and there
+  are 1.8 million of them in this region alone. That is why this is by far
+  the largest table in the group on disk even though the flowlines have more
+  rows.
+
+limitations:
+  - >
+    3,746 of the 1,829,200 geometries fail `ST_IsValid` in DuckDB 2.0.1,
+    because the source has them so. Nothing was repaired. `ST_MakeValid`
+    before any overlay, or the overlay will drop or double-count those
+    polygons.
+  - >
+    `NHDPlusID` is not unique here. A few catchments were split after the
+    identifier was assigned, so the same value appears on more than one
+    polygon. A join from the flowlines is one-to-many, not one-to-one.
+  - >
+    115,730 flowlines have no catchment at all. A left join is the honest
+    one; an inner join silently drops them.
+  - >
+    `GridCode` is unique only within its processing unit, not across region
+    18 and not nationally.
+
+quirks:
+  - title: Two kinds of catchment in one table
+    text: >
+      `SourceFC` says which. 1,827,335 rows were generated from a flowline
+      (`NHDPlusBurnLineEvent`) and 1,865 from a sink point (`NHDPlusSink`).
+      A sink catchment drains to a point with no outlet, not to a reach, so
+      joining this table to `nhd-flowline` on `NHDPlusID` will never match
+      those rows.
+  - title: SHAPE_Length and SHAPE_Area are in degrees
+    text: >
+      They are the Esri shape fields as stored, in the units of the
+      coordinate system, which here is NAD83 geographic. They are not metres
+      and their ratio is not a shape index. `AreaSqKm` is the real area and
+      is what to use.
+  - title: The column names are shouted
+    text: >
+      `SHAPE_Length` and `SHAPE_Area` on this table, `Shape_Length` and
+      `Shape_Area` on the flowlines and waterbodies. That is how the source
+      geodatabase spells them and it was not normalised, because a client
+      that trusts a case-insensitive match would then be surprised somewhere
+      else. Quote them as written.
+
+quickstart:
+  - id: catchments-by-source
+    title: What the catchments were generated from
+    intro: >
+      Two groups over 1.8 million rows, reading one column: Parquet column
+      pruning means the 2 GB of geometry is never fetched.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      SELECT "SourceFC", count(*) AS catchments
+      FROM hydro.nhdplus_hr.nhdplus_catchment
+      GROUP BY 1
+      ORDER BY catchments DESC, 1;
+
+recipes:
+  - id: catchment-of-a-reach
+    title: The catchment of a named reach
+    intro: >
+      The join this table exists for, run the safe way round: pick the
+      flowlines first, then match. Note that the result can hold more rows
+      than the subquery, because `NHDPlusID` repeats here.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      ATTACH 'hydro' AS hydro (TYPE iceberg,
+        ENDPOINT 'https://data.source.coop/portolan-mirrors/iceberg-testbed/hydrography/iceberg-rest',
+        AUTHORIZATION_TYPE 'none');
+
+      WITH reach AS (
+        SELECT "NHDPlusID", "GNIS_Name"
+        FROM hydro.nhdplus_hr.nhd_flowline
+        WHERE "GNIS_Name" = 'Cache Creek'
+        ORDER BY "NHDPlusID"
+        LIMIT 3
+      )
+      SELECT r."GNIS_Name", c."SourceFC", round(c."AreaSqKm", 4) AS area_sq_km
+      FROM reach r
+      JOIN hydro.nhdplus_hr.nhdplus_catchment c ON c."NHDPlusID" = r."NHDPlusID"
+      ORDER BY area_sq_km DESC, c."NHDPlusID", c."SourceFC", c."GridCode";
+
+suggested_uses:
+  - >
+    Aggregating a raster or a point layer to the local drainage area of
+    each flowline, which is what the catchment is.
+  - >
+    Testing a reader on {nhdplus_catchment_rows} polygons with 3,746 invalid
+    geometries among them.
+
+inappropriate_uses:
+  - >
+    Treating a catchment as a watershed. It is the local area draining
+    to one flowline, not everything upstream; `nhdplus-flow` is how you
+    accumulate.
+  - >
+    Computing area from the polygon in degrees. `AreaSqKm` is the
+    published figure.
+
+sources:
+  - title: "Moore and others, 2025, User's Guide for the NHDPlus HR, table 4 (NHDPlusCatchment)"
+    url: https://doi.org/10.3133/sir20255031
+    note: Defines NHDPlusID, SourceFC, GridCode and AreaSqKm on this feature class.

@@ -1,0 +1,165 @@
+# Authored content for standalone/firms-detections-2025.
+
+lede: >
+  A closed year of NASA FIRMS active fire detections: the MODIS and VIIRS
+  thermal anomalies FIRMS published worldwide for 2025, in one snapshot that
+  is never written to again. It is by far the largest table in this catalog,
+  and the only way to use it is to prune.
+
+licence_note: >
+  NASA's own words, on the Earthdata data use and citation guidance the
+  collection's `rel: license` link points at: "Unless the content is marked
+  with a use restriction or license, data provided from a NASA-led mission
+  are licensed as Creative Commons Zero (CC0)." The same page asks that data
+  users cite what they used, which it calls strongly urged rather than
+  required.
+
+world: >
+  One row is one satellite pixel that a fire-detection algorithm flagged as
+  anomalously hot: a 1 km MODIS footprint from Terra or Aqua, or a 375 m
+  VIIRS footprint from Suomi-NPP, NOAA-20 or NOAA-21. A detection is not a
+  fire. One fire produces many detections across overpasses and sensors, a
+  gas flare produces one every day, and a fire under cloud produces none.
+
+
+  The table is the 2025 slice of a year-partitioned archive that runs from
+  2000 to 2026. Because 2025 is finished, NASA has replaced most of its
+  near-real-time rows with science-quality ones, so this table holds both
+  kinds and the `quality` column says which. Rows are ordered along a Hilbert
+  curve over the geometry, which is what makes a bounding-box filter cheap.
+
+vintage: >
+  Calendar year 2025, one partition of the source archive. One snapshot,
+  never appended to.
+
+creator: >
+  NASA LANCE FIRMS, part of NASA's Earth Observing System Data and
+  Information System.
+
+limitations:
+  - >
+    `confidence` mixes two incompatible encodings in one VARCHAR column:
+    MODIS writes an integer from 0 to 100 and VIIRS writes a letter, `l`,
+    `n` or `h`. No crosswalk between them is published. `confidence_pct` is
+    the numeric column, and it is only populated where the source value was
+    numeric.
+  - >
+    `type` is NULL on every near-real-time row. FIRMS does not attribute a
+    detection to a fire type until a scene is finalised, so the NULLs track
+    the `quality` column rather than marking a data gap.
+  - >
+    `version` holds three differently shaped strings in this one year
+    (`2`, `2.0NRT`, `61.03`), reflecting the different processing pipelines
+    that feed the same column.
+  - >
+    `sensor`, `satellite` and `instrument` are three granularities of the
+    same five-platform fleet. Grouping by one without the others will either
+    double-count a platform or lose it.
+  - >
+    A fire's size and intensity are not in here. `frp` is the fire radiative
+    power of the pixel at the moment of overpass, and `brightness`,
+    `bright_t31`, `bright_ti4` and `bright_ti5` are channel temperatures,
+    half of them MODIS-only and half VIIRS-only.
+
+quirks:
+  - title: Prune or wait
+    text: >
+      Fifty-eight million rows in 1.1 GB and 1,584 row groups, read over HTTP. A filter on the geometry hits the row-group statistics, because the rows are
+      ordered along a space-filling curve; a filter on `acq_date` alone prunes
+      very little, so it still reads most of the table. Counting every detection on a single day takes minutes over HTTP; the same
+      predicate with a `LIMIT 5` comes back several times faster, because the
+      scan stops as soon as five rows match. Both depend on the link, so
+      measure rather than quote a figure.
+  - title: A bbox predicate is the cheap filter, because of the Hilbert order
+    text: >
+      Rows are sorted along a space-filling curve, so geographically close
+      detections sit in the same row groups. A month-long window over a two-degree box answers in well under a minute
+      against the full table, where an unfiltered aggregate reads all 1.1 GB. A
+      filter on `satellite` or `confidence` prunes nothing, because those
+      values are spread across every row group.
+  - title: What separates this from the live table
+    text: >
+      Same source, same 19 columns, different contract. This table is a
+      finished year: one snapshot, no further writes, both near-real-time and
+      science-quality rows, and the size that makes pruning mandatory.
+      `firms-detections-live` is a rolling window that gains a snapshot each time
+      its schedule runs, holds only near-real-time rows, and is a small
+      fraction of the row count.
+      Use this one to query 2025 or to test scale; use the live one to test
+      snapshot growth or to see what is burning now.
+
+recipes:
+  - id: modis-confidence
+    title: The MODIS confidence encoding
+    intro: >
+      MODIS rows, where `confidence` is a number from 0 to 100 and
+      `confidence_pct` repeats it numerically. `DISTINCT` and an `ORDER BY`
+      over every column selected make the three rows the same on every run;
+      a bare `LIMIT` hands back whichever rows the parallel scan reached
+      first, which is no result to state.
+    code: |
+      INSTALL iceberg; LOAD iceberg;
+
+      SELECT DISTINCT sensor, satellite, confidence, confidence_pct
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table')
+      WHERE sensor = 'MODIS'
+      ORDER BY confidence_pct DESC, satellite, confidence, sensor
+      LIMIT 3;
+  - id: one-box-one-month
+    title: A month of detections over one two-degree box
+    intro: >
+      August 2025 over the southern Aegean and the Peloponnese. The date
+      range and the spatial predicate both prune row groups, which is why an
+      aggregate over 58 million rows answers in seconds. The VIIRS platforms
+      dominate the count because their pixel is smaller; the MODIS rows carry
+      the highest fire radiative power.
+    code: |
+      INSTALL iceberg; LOAD iceberg; INSTALL spatial; LOAD spatial;
+
+      SELECT satellite, count(*) AS detections, round(max(frp), 1) AS max_fire_power
+      FROM iceberg_scan('https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-2025/table')
+      WHERE acq_date BETWEEN DATE '2025-08-01' AND DATE '2025-08-31'
+        AND ST_Intersects(geometry, ST_MakeEnvelope(22.0, 37.0, 24.0, 39.0))
+      GROUP BY 1
+      ORDER BY 2 DESC, 1
+      LIMIT 5;
+
+suggested_uses:
+  - >
+    Testing whether a client prunes: this is the table where the difference
+    between reading statistics and reading data is seconds against minutes.
+  - >
+    Fire activity over a region and a time window in 2025, as detection
+    counts rather than as burned area.
+  - >
+    Checking how a reader handles a column whose values use two encodings,
+    and a column that is NULL for a documented reason.
+
+inappropriate_uses:
+  - >
+    Counting fires. A detection is a hot pixel at one overpass; fires span
+    many, and flares repeat daily.
+  - >
+    Burned-area estimation. Use a burned-area product; this is active fire
+    detection.
+  - >
+    Comparing counts between MODIS and VIIRS platforms directly. Different
+    pixel sizes and overpass times give different detection rates for the
+    same fire.
+  - >
+    Averaging `confidence`. Nineteen rows in twenty are VIIRS letters; only the
+    MODIS rows hold a number.
+
+sources:
+  - title: "NASA FIRMS"
+    url: https://firms.modaps.eosdis.nasa.gov/
+  - title: "NASA Earthdata data use and citation guidance"
+    url: https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance
+    note: >
+      Where the `CC0-1.0` field comes from, in NASA's own words, and the
+      page this collection links as its licence.
+  - title: "The source collection this table was converted from"
+    url: https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json
+    note: >
+      The full year-partitioned archive, 2000 to 2026, from which this table
+      is the 2025 partition.
