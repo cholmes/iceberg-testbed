@@ -16,7 +16,7 @@ Measured from the tables as written, 2026-12-10. Rebuild with `scripts/build_cat
 | [`firms-detections-2025`](standalone/firms-detections-2025/collection.json) | standalone | 58,352,900 | 18 | 1584 | 1,156.9 MB | OGC:CRS84 | point | 1 | points, very-large, timestamp, date |
 | [`airports-edits`](standalone/airports-edits/collection.json) | standalone | 2,290 | 5 | 5 | 2.5 MB | OGC:CRS84 | multipolygon, point, polygon | 6 | snapshots, time-travel, append, delete, update, schema-evolution |
 | [`mangrove-extent-annual`](standalone/mangrove-extent-annual/collection.json) | standalone | 1,551,714 | 25 | 341 | 616.6 MB | EPSG:4326 | polygon | 3 | snapshots, time-travel, overwrite, polygons, annual-releases |
-| [`firms-detections-live`](standalone/firms-detections-live/collection.json) | standalone | 1,032,150 | — | — | — | OGC:CRS84 | Point | 3 | snapshots, time-travel, append-only, points, growing, scheduled |
+| [`firms-detections-live`](standalone/firms-detections-live/collection.json) | standalone | grows | — | — | — | OGC:CRS84 | Point | grows | snapshots, time-travel, append-only, points, growing, scheduled |
 | [`nhd-flowline`](hydrography/nhd-flowline/collection.json) | hydrography | 1,943,065 | 8 | 121 | 489.9 MB | EPSG:4269 | multilinestring | 1 | lines, large, california |
 | [`nhdplus-catchment`](hydrography/nhdplus-catchment/collection.json) | hydrography | 1,829,200 | 31 | 513 | 1,984.1 MB | EPSG:4269 | multipolygon | 1 | polygons, large, california |
 | [`nhd-waterbody`](hydrography/nhd-waterbody/collection.json) | hydrography | 112,407 | 2 | 22 | 53.1 MB | EPSG:4269 | multipolygon | 1 | polygons, medium, california |
@@ -32,3 +32,5 @@ Measured from the tables as written, 2026-12-10. Rebuild with `scripts/build_cat
 | [`wbd-hu8`](hydrography/wbd-hu8/collection.json) | hydrography | 131 | 1 | 5 | 13.0 MB | EPSG:4269 | multipolygon | 1 | polygons, small, watershed-boundary, california |
 | [`wbd-hu10`](hydrography/wbd-hu10/collection.json) | hydrography | 1,024 | 1 | 13 | 29.4 MB | EPSG:4269 | multipolygon | 1 | polygons, small, watershed-boundary, california |
 | [`wbd-hu12`](hydrography/wbd-hu12/collection.json) | hydrography | 4,453 | 2 | 23 | 51.3 MB | EPSG:4269 | multipolygon | 1 | polygons, medium, watershed-boundary, california |
+
+A `grows` cell is a table a scheduled job appends to, outside any run of this generator: `firms-detections-live`. Its row count and its snapshot list are in its own `collection.json`, which that job rewrites and republishes on every run.

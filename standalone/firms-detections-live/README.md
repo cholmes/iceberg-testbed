@@ -4,7 +4,7 @@
 
 The table that is still being written. A scheduled workflow appends a snapshot of newer NASA FIRMS fire detections whenever it runs, so its snapshot list, its row count and its temporal extent are different every time somebody looks.
 
-1,032,150 rows. Produced by [NASA LANCE FIRMS](https://firms.modaps.eosdis.nasa.gov/). The data covers 2026-11-19 to 2026-12-09; the current snapshot was committed 2026-12-09.
+Small enough to scan whole, and bigger after every run of its job: the row count, the snapshot list and the temporal extent are in [the collection JSON](collection.json) beside this document, as of the last append. Produced by [NASA LANCE FIRMS](https://firms.modaps.eosdis.nasa.gov/).
 
 **Licence:** `CC0-1.0`. The [publisher's own terms](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance) are the licence. NASA's own words, on the Earthdata data use and citation guidance the collection's `rel: license` link points at: "Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0)." The same page asks that data users cite what they used, which it calls strongly urged rather than required.
 
@@ -16,7 +16,7 @@ One row is one satellite pixel flagged as anomalously hot, the same unit as in `
 
 Everything in it is near-real-time quality. FIRMS replaces near-real-time rows with science-quality ones in its own archive weeks later, and this table never rewrites a file it has published, so what is here is the first look at each detection and stays that way.
 
-There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table/metadata/v3.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
+There is no catalog server over this table, and no metadata file worth naming here: a scheduled job publishes a new one on every run. A reader hands [the table's directory](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table) to DuckDB's `iceberg_scan()`, which follows the `version-hint.text` beside the metadata to the current snapshot. A client that insists on a metadata location -- PyIceberg's `StaticTable`, for one -- should read that hint first, or take `iceberg:metadata_location` from the collection JSON beside this document, which the same job keeps current. No credential is involved.
 
 ## Quickstart
 
@@ -67,21 +67,24 @@ The values these columns hold, as the publisher's code list defines them.
 
 `sensor` ([https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json](https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json)):
 
-- `MODIS (satellite=Aqua)`: 49081
-- `MODIS (satellite=Terra)`: 10112
-- `VIIRS_NOAA20 (satellite=NOAA-20)`: 457859
-- `VIIRS_NOAA21 (satellite=NOAA-21)`: 436525
+- `MODIS (satellite=Aqua)`: MODIS on Aqua, 1 km
+- `MODIS (satellite=Terra)`: MODIS on Terra, 1 km
+- `VIIRS_NOAA20 (satellite=NOAA-20)`: VIIRS on NOAA-20, 375 m
+- `VIIRS_NOAA21 (satellite=NOAA-21)`: VIIRS on NOAA-21, 375 m
+- `VIIRS_SNPP (satellite=Suomi-NPP)`: VIIRS on Suomi-NPP, 375 m
 
 `satellite` ([https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json](https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json)):
 
-- `Aqua`: 49081
-- `NOAA-20`: 457859
-- `NOAA-21`: 436525
-- `Terra`: 10112
+- `Aqua`: NASA Aqua, carrying MODIS
+- `NOAA-20`: NOAA-20, carrying VIIRS
+- `NOAA-21`: NOAA-21, carrying VIIRS
+- `Suomi-NPP`: Suomi-NPP, carrying VIIRS
+- `Terra`: NASA Terra, carrying MODIS
 
 `quality` ([https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json](https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json)):
 
-- `nrt`: 953577
+- `nrt`: near-real-time, which every row of this table is
+- `sp`: science-quality; no row here carries it, because this table never rewrites a file it has published
 
 `daynight` ([https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json](https://data.source.coop/portolan-mirrors/firms-catalog/detections/collection.json)):
 
