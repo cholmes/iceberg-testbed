@@ -4,7 +4,7 @@
 
 The table that is still being written. A scheduled workflow appends a snapshot of newer NASA FIRMS fire detections whenever it runs, so its snapshot list, its row count and its temporal extent are different every time somebody looks.
 
-953,577 rows. Produced by [NASA LANCE FIRMS](https://firms.modaps.eosdis.nasa.gov/). The data covers 2026-11-19 to 2026-12-08; the current snapshot was committed 2026-12-09.
+1,032,150 rows. Produced by [NASA LANCE FIRMS](https://firms.modaps.eosdis.nasa.gov/). The data covers 2026-11-19 to 2026-12-09; the current snapshot was committed 2026-12-09.
 
 **Licence:** `CC0-1.0`. The [publisher's own terms](https://www.earthdata.nasa.gov/engage/open-data-services-software-policies/data-use-guidance) are the licence. NASA's own words, on the Earthdata data use and citation guidance the collection's `rel: license` link points at: "Unless the content is marked with a use restriction or license, data provided from a NASA-led mission are licensed as Creative Commons Zero (CC0)." The same page asks that data users cite what they used, which it calls strongly urged rather than required.
 
@@ -16,7 +16,7 @@ One row is one satellite pixel flagged as anomalously hot, the same unit as in `
 
 Everything in it is near-real-time quality. FIRMS replaces near-real-time rows with science-quality ones in its own archive weeks later, and this table never rewrites a file it has published, so what is here is the first look at each detection and stays that way.
 
-There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table/metadata/v2.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
+There is no catalog server over this table. A reader takes [its `metadata.json`](https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table/metadata/v3.metadata.json) directly: DuckDB's `iceberg_scan()`, PyIceberg's `StaticTable`, or any client that accepts a metadata location. No credential is involved.
 
 ## Quickstart
 

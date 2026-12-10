@@ -1,6 +1,6 @@
 # Tables
 
-Measured from the tables as written, 2026-12-09. Rebuild with `scripts/build_catalog.py`.
+Measured from the tables as written, 2026-12-10. Rebuild with `scripts/build_catalog.py`.
 
 | Table | Group | Rows | Data files | Row groups | Size | CRS | Geometry | Snapshots | What it tests |
 | ----- | ----- | ---: | ---------: | ---------: | ---: | --- | -------- | --------: | ------------- |
@@ -16,7 +16,7 @@ Measured from the tables as written, 2026-12-09. Rebuild with `scripts/build_cat
 | [`firms-detections-2025`](standalone/firms-detections-2025/collection.json) | standalone | 58,352,900 | 18 | 1584 | 1,156.9 MB | OGC:CRS84 | point | 1 | points, very-large, timestamp, date |
 | [`airports-edits`](standalone/airports-edits/collection.json) | standalone | 2,290 | 5 | 5 | 2.5 MB | OGC:CRS84 | multipolygon, point, polygon | 6 | snapshots, time-travel, append, delete, update, schema-evolution |
 | [`mangrove-extent-annual`](standalone/mangrove-extent-annual/collection.json) | standalone | 1,551,714 | 25 | 341 | 616.6 MB | EPSG:4326 | polygon | 3 | snapshots, time-travel, overwrite, polygons, annual-releases |
-| [`firms-detections-live`](standalone/firms-detections-live/collection.json) | standalone | 953,577 | — | — | — | OGC:CRS84 | Point | 2 | snapshots, time-travel, append-only, points, growing, scheduled |
+| [`firms-detections-live`](standalone/firms-detections-live/collection.json) | standalone | 1,032,150 | — | — | — | OGC:CRS84 | Point | 3 | snapshots, time-travel, append-only, points, growing, scheduled |
 | [`nhd-flowline`](hydrography/nhd-flowline/collection.json) | hydrography | 1,943,065 | 8 | 121 | 489.9 MB | EPSG:4269 | multilinestring | 1 | lines, large, california |
 | [`nhdplus-catchment`](hydrography/nhdplus-catchment/collection.json) | hydrography | 1,829,200 | 31 | 513 | 1,984.1 MB | EPSG:4269 | multipolygon | 1 | polygons, large, california |
 | [`nhd-waterbody`](hydrography/nhd-waterbody/collection.json) | hydrography | 112,407 | 2 | 22 | 53.1 MB | EPSG:4269 | multipolygon | 1 | polygons, medium, california |

@@ -11,7 +11,7 @@
   ],
   "id": "firms-detections-live",
   "title": "Active Fire Detections, a growing table of appended snapshots (MODIS and VIIRS)",
-  "description": "A table that keeps growing: a scheduled workflow appends one snapshot of newer fire detections per run, so the snapshot list is never the same twice.\n\n**Source.** Active Fire Detections (MODIS and VIIRS). Global satellite active fire and thermal anomaly detections from NASA FIRMS, as one year-partitioned GeoParquet 2.0 table of 632,265,577 rows covering 2000 to 2026. Carries MODIS (Terra and Aqua, 1 km) and VIIRS (Suomi-NPP, NOAA-20, NOAA-21, 375 m). Near-real-time rows are appended hourly and replaced by science-quality rows as NASA finalizes them; the `quality` column says which is which. Rows are ordered along a Hilbert curve, so a bounding-box filter prunes row groups; the year in the path is what prunes time. Read from the mirror's rolling 7-day window file (year=<YYYY>/live.parquet), not the 938 MB year archive.\n\n**The table, as written.** 281,201 rows in 1 data file (9.3 MB, 65 row groups, SNAPPY). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding point. 19 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.\n\n**Snapshots, oldest first.**\n\n1. `3062601579892459924` (append, 281,201 rows): Seed the table with the oldest 3 days of the FIRMS rolling 7-day window, Hilbert-ordered.\n\n**Live.** 2 snapshots, 953,577 rows, newest detection 2026-12-08T14:46:00Z, last appended 2026-12-09T00:08:43Z (+672,376 rows).",
+  "description": "A table that keeps growing: a scheduled workflow appends one snapshot of newer fire detections per run, so the snapshot list is never the same twice.\n\n**Source.** Active Fire Detections (MODIS and VIIRS). Global satellite active fire and thermal anomaly detections from NASA FIRMS, as one year-partitioned GeoParquet 2.0 table of 632,265,577 rows covering 2000 to 2026. Carries MODIS (Terra and Aqua, 1 km) and VIIRS (Suomi-NPP, NOAA-20, NOAA-21, 375 m). Near-real-time rows are appended hourly and replaced by science-quality rows as NASA finalizes them; the `quality` column says which is which. Rows are ordered along a Hilbert curve, so a bounding-box filter prunes row groups; the year in the path is what prunes time. Read from the mirror's rolling 7-day window file (year=<YYYY>/live.parquet), not the 938 MB year archive.\n\n**The table, as written.** 281,201 rows in 1 data file (9.3 MB, 65 row groups, SNAPPY). Geometry column `geometry` of type `geometry(OGC:CRS84)`, holding point. 19 top-level columns. 1 snapshot. 1 of 1 data files carry geometry bounds in the manifest.\n\n**Snapshots, oldest first.**\n\n1. `3062601579892459924` (append, 281,201 rows): Seed the table with the oldest 3 days of the FIRMS rolling 7-day window, Hilbert-ordered.\n\n**Live.** 3 snapshots, 1,032,150 rows, newest detection 2026-12-09T13:46:00Z, last appended 2026-12-09T19:27:27Z (+78,573 rows).",
   "keywords": [
     "standalone",
     "versioned",
@@ -58,7 +58,7 @@
       "interval": [
         [
           "2026-11-19T00:00:00Z",
-          "2026-12-08T14:46:00Z"
+          "2026-12-09T13:46:00Z"
         ]
       ]
     }
@@ -67,11 +67,11 @@
   "iceberg:catalog_type": "static",
   "iceberg:authorization_type": "none",
   "iceberg:table_id": "testbed.firms_detections_live",
-  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table/metadata/v2.metadata.json",
+  "iceberg:metadata_location": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table/metadata/v3.metadata.json",
   "iceberg:format_version": 3,
-  "iceberg:current_snapshot_id": "1530721621403127679",
+  "iceberg:current_snapshot_id": "3062100978577329710",
   "table:primary_geometry": "geometry",
-  "table:row_count": 953577,
+  "table:row_count": 1032150,
   "table:columns": [
     {
       "name": "acq_datetime",
@@ -171,7 +171,7 @@
   ],
   "assets": {
     "iceberg": {
-      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table/metadata/v2.metadata.json",
+      "href": "https://data.source.coop/portolan-mirrors/iceberg-testbed/standalone/firms-detections-live/table/metadata/v3.metadata.json",
       "type": "application/vnd.apache.iceberg+json",
       "title": "Iceberg v3 table metadata",
       "roles": [
@@ -179,8 +179,8 @@
         "metadata"
       ],
       "description": "The table's current metadata.json: its schema, its snapshot history and the manifest list a reader follows to the data files. A new one is published by every append.",
-      "file:size": 5601,
-      "file:checksum": "1220c62b85ca25009ead14d6c7b5cb041965b0cc49cabdc3358b301207b0d31106b7"
+      "file:size": 6790,
+      "file:checksum": "1220c007968b2c1f9d38792d628b1fe3eab2dbb610844f16fe19ba4fd87dcd56bdb0"
     },
     "firms-detections-live-tiles": {
       "href": "./firms-detections-live.pmtiles",
@@ -285,5 +285,5 @@
       "title": "The publisher's statement of the terms this data is under"
     }
   ],
-  "updated": "2026-12-09T00:08:42Z"
+  "updated": "2026-12-09T19:27:27Z"
 }
